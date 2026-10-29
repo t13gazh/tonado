@@ -222,9 +222,12 @@ class CaptivePortalService(BaseService):
                 pass
         self._timeout_task = None
 
-        # `setup-ap.sh stop` is idempotent (pkill || true, managed yes) so it's
-        # safe to call even if start() never fully brought the AP up.
-        await self._run_ap("stop")
+        # Only tear down an AP this instance started. The first-boot setup AP is
+        # owned by systemd (tonado-ap.service); an unconditional `setup-ap.sh stop`
+        # here killed it on every service stop/restart/crash during setup and left
+        # the parents without any network until the next reboot.
+        if self._active:
+            await self._run_ap("stop")
 
         self._active = False
         self._started_at = None

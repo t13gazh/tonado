@@ -5,7 +5,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from core.dependencies import (
     get_auth_service,
@@ -136,6 +136,54 @@ async def test_wifi(
     return result
 
 
+async def _finalize_online(
+    wifi: WifiService,
+    wizard: SetupWizard,
+    monitor: ConnectivityMonitor,
+    config: ConfigService,
+    system: SystemService,
+) -> None:
+    """Complete the online setup (PIN gate, state, AP teardown, monitor, reboot).
+
+    Shared by /confirm-complete and the background home-WiFi switch. Raises
+    HTTPException (400 PIN missing, 500 teardown failed) like the endpoint did.
+    """
+    # PIN gate + wizard/auth completion FIRST. complete_setup() raises a
+    # German ValueError when the parent PIN is unset (HIGH-2): we must not
+    # finalize anything in that case — leave the setup AP up so parents can
+    # still set a PIN. Setting COMPLETED state before teardown also means a
+    # PIN-missing call leaves marker + AP untouched.
+    try:
+        await wizard.complete_setup()
+    except ValueError as exc:
+        # Curated German user message (see setup_wizard.complete_setup).
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        await wifi.finalize_setup_ap_teardown()
+    except RuntimeError as exc:
+        # Translate the teardown failure into an HTTP 500 so the client
+        # knows the AP may still be up. The marker has been written
+        # atomically earlier in finalize, so the system won't come back
+        # up in AP mode after a reboot anyway. Wizard/auth state is already
+        # COMPLETED; a retry hits the 409 guard and returns ok.
+        raise HTTPException(500, str(exc)) from exc
+
+    # Arm the auto-fallback monitor so home-WiFi loss later recovers into a
+    # recovery AP. Held back in main.py during the wizard because the setup
+    # AP and the monitor can't share wlan0. Only arm when auto-fallback is
+    # enabled (default True online; offline persists it False).
+    if await config.get("wifi.auto_fallback_enabled") and not monitor.is_running:
+        await monitor.start()
+
+    # Deferred audio-overlay reboot — LAST, after marker + teardown + state.
+    # Consume + clear the flag so a retry / next boot can't loop-reboot.
+    if await config.get("audio.reboot_pending"):
+        await config.set("audio.reboot_pending", False)
+        logger.info("Audio overlay reboot pending — rebooting box")
+        await system.reboot()
+
+
 class ConfirmCompleteRequest(BaseModel):
     # Token issued by /test-wifi (or /wifi/connect) on a successful
     # probe. Kept optional so we can return a clean 403 explaining the
@@ -201,42 +249,67 @@ async def confirm_complete(
             "Ungültiges oder abgelaufenes Token. Bitte WLAN-Test erneut ausführen.",
         )
 
-    # PIN gate + wizard/auth completion FIRST. complete_setup() raises a
-    # German ValueError when the parent PIN is unset (HIGH-2): we must not
-    # finalize anything in that case — leave the setup AP up so parents can
-    # still set a PIN. Setting COMPLETED state before teardown also means a
-    # PIN-missing call leaves marker + AP untouched.
-    try:
-        await wizard.complete_setup()
-    except ValueError as exc:
-        # Curated German user message (see setup_wizard.complete_setup).
-        raise HTTPException(400, str(exc)) from exc
-
-    try:
-        await wifi.finalize_setup_ap_teardown()
-    except RuntimeError as exc:
-        # Translate the teardown failure into an HTTP 500 so the client
-        # knows the AP may still be up. The marker has been written
-        # atomically earlier in finalize, so the system won't come back
-        # up in AP mode after a reboot anyway. Wizard/auth state is already
-        # COMPLETED; a retry hits the 409 guard and returns ok.
-        raise HTTPException(500, str(exc)) from exc
-
-    # Arm the auto-fallback monitor so home-WiFi loss later recovers into a
-    # recovery AP. Held back in main.py during the wizard because the setup
-    # AP and the monitor can't share wlan0. Only arm when auto-fallback is
-    # enabled (default True online; offline persists it False).
-    if await config.get("wifi.auto_fallback_enabled") and not monitor.is_running:
-        await monitor.start()
-
-    # Deferred audio-overlay reboot — LAST, after marker + teardown + state.
-    # Consume + clear the flag so a retry / next boot can't loop-reboot.
-    if await config.get("audio.reboot_pending"):
-        await config.set("audio.reboot_pending", False)
-        logger.info("Audio overlay reboot pending — rebooting box")
-        await system.reboot()
+    await _finalize_online(wifi, wizard, monitor, config, system)
 
     return {"status": "ok"}
+
+
+class WifiSwitchRequest(BaseModel):
+    ssid: str
+    password: str = ""
+
+    @field_validator("password")
+    @classmethod
+    def _psk_length(cls, value: str) -> str:
+        # Empty = open network; otherwise WPA-PSK needs 8-63 characters.
+        if value and not 8 <= len(value) <= 63:
+            raise ValueError("Das WLAN-Passwort muss 8 bis 63 Zeichen lang sein.")
+        return value
+
+
+@router.post("/wifi/switch", status_code=202)
+async def wifi_switch(
+    req: WifiSwitchRequest,
+    wifi: WifiService = Depends(get_wifi_service),
+    wizard: SetupWizard = Depends(get_setup_wizard),
+    monitor: ConnectivityMonitor = Depends(get_connectivity_monitor),
+    config: ConfigService = Depends(get_config_service),
+    system: SystemService = Depends(get_system_service),
+) -> dict:
+    """Switch the box from the setup AP to the home WiFi (single radio).
+
+    All checks run BEFORE the AP is touched. The switch itself runs in the
+    background: once the AP is down the phone cannot receive an answer, so it
+    polls GET /wifi/switch-result instead. On failure the setup AP comes back.
+    """
+    _require_setup_incomplete(wizard)
+    if WifiService.SETUP_COMPLETE_MARKER.exists():
+        raise HTTPException(409, "Setup wurde bereits abgeschlossen.")
+    if wifi.switch_in_flight():
+        raise HTTPException(409, "Die Verbindung wird gerade hergestellt.")
+    if wifi.probe_locked():
+        raise HTTPException(
+            429, "Zu viele Fehlversuche. Bitte die Box neu starten."
+        )
+    try:
+        await wizard.require_pin()
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    async def on_success() -> None:
+        await config.set("wifi.ssid", req.ssid)
+        await _finalize_online(wifi, wizard, monitor, config, system)
+
+    wifi.start_switch(req.ssid, req.password, on_success)
+    return {"status": "started"}
+
+
+@router.get("/wifi/switch-result")
+async def wifi_switch_result(
+    wifi: WifiService = Depends(get_wifi_service),
+) -> dict:
+    """State of the home-WiFi switch: idle | running | ok | failed (+ error, ip)."""
+    return wifi.switch_result()
 
 
 @router.post("/cancel-probe")

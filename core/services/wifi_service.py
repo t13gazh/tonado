@@ -136,8 +136,14 @@ class WifiService(BaseService):
         # and a late test-wifi can't interleave and leave a half-torn AP.
         self._finalize_lock = asyncio.Lock()
         self._probe_fail_count = 0
+        # Home-WiFi switch (single radio: the setup AP is stopped while the
+        # box tries the home network, so the phone cannot receive the answer;
+        # it polls switch_result() instead).
+        self._switch_task: asyncio.Task | None = None
+        self._switch_state: dict = {"state": "idle", "error": None, "ip": None}
 
     async def start(self) -> None:
+        await self._recover_interrupted_switch()
         if self._mock:
             logger.info("WiFi service started in mock mode (no nmcli/wpa_cli)")
         elif self._use_nmcli:
@@ -733,6 +739,125 @@ class WifiService(BaseService):
             "token": _issue_confirm_token(),
         }
 
+    # --- Home-WiFi switch with setup-AP fallback ---
+
+    # tmpfs and world-writable: the service runs as pi and cannot write to
+    # /run/tonado (root-owned). Survives a service restart, not a reboot (a
+    # reboot without marker brings the setup AP back by itself).
+    SWITCH_STATE_PATH = Path("/dev/shm/tonado-wifi-switch.json")
+
+    def switch_result(self) -> dict:
+        """Current state of the home-WiFi switch: idle | running | ok | failed."""
+        return dict(self._switch_state)
+
+    def switch_in_flight(self) -> bool:
+        return self._switch_task is not None and not self._switch_task.done()
+
+    def probe_locked(self) -> bool:
+        return self._probe_fail_count >= self.PROBE_FAIL_LOCKOUT
+
+    def _set_switch_state(
+        self, state: str, error: str | None = None, ip: str | None = None
+    ) -> None:
+        self._switch_state = {"state": state, "error": error, "ip": ip}
+        if self._mock:
+            return
+        try:
+            self.SWITCH_STATE_PATH.write_text(json.dumps(self._switch_state))
+        except OSError:
+            logger.warning("Could not persist WiFi switch state", exc_info=True)
+
+    def start_switch(self, ssid: str, password: str, on_success) -> None:
+        """Start the switch in the background and return immediately.
+
+        `on_success` is an async callable that finalizes the setup once the
+        box is on the home WiFi. The caller must have checked
+        switch_in_flight() / probe_locked() beforehand.
+        """
+        self._set_switch_state("running")
+        self._switch_task = asyncio.create_task(
+            self._switch_to_home_wifi(ssid, password, on_success)
+        )
+
+    async def _switch_to_home_wifi(self, ssid: str, password: str, on_success) -> None:
+        ok = False
+        error: str | None = None
+        ip: str | None = None
+        try:
+            if not self._mock:
+                # Stopping the AP unit runs setup-ap.sh stop, which hands
+                # wlan0 back to NetworkManager.
+                rc = await self._run_silent(
+                    ["sudo", "-n", "systemctl", "stop", "tonado-ap.service"]
+                )
+                if rc != 0:
+                    error = "Der Einrichtungs-WLAN konnte nicht beendet werden."
+                else:
+                    # NM reports "no network with ssid" right after the AP stops
+                    # unless it rescans first.
+                    await asyncio.sleep(2)
+                    await self._run_silent(["nmcli", "device", "wifi", "rescan"])
+                    await asyncio.sleep(3)
+            if error is None:
+                result = await self.probe_home_wifi(ssid, password)
+                ok = bool(result.get("ok"))
+                error = result.get("error")
+                ip = result.get("ip")
+            if ok:
+                if not self._mock:
+                    # The probe profile is autoconnect=no; make it permanent so
+                    # the box rejoins the home WiFi after a reboot. Rename it too:
+                    # the next probe deletes PROBE_CONNECTION_NAME first, which
+                    # would otherwise delete this saved profile.
+                    await self._run_silent([
+                        "nmcli", "connection", "modify",
+                        self.PROBE_CONNECTION_NAME,
+                        "connection.autoconnect", "yes",
+                        "connection.id", ssid,
+                    ])
+                await on_success()
+        except Exception:
+            logger.exception("Home WiFi switch failed")
+            ok = False
+            error = error or "Die Einrichtung konnte nicht abgeschlossen werden."
+        if not ok:
+            # Shielded: the parents are locked out until the AP is back.
+            await asyncio.shield(self._restore_setup_ap())
+        self._set_switch_state("ok" if ok else "failed", error, ip)
+
+    async def _restore_setup_ap(self) -> None:
+        """Bring the open setup AP back after a failed switch."""
+        if self._mock or self.SETUP_COMPLETE_MARKER.exists():
+            return
+        await self._nmcli_delete_connection(self.PROBE_CONNECTION_NAME)
+        # tonado-ap.service carries ConditionPathExists=!home-wifi-active; a
+        # stale flag would make the start below a silent no-op.
+        try:
+            Path("/run/tonado/home-wifi-active").unlink(missing_ok=True)
+        except OSError:
+            pass
+        rc = await self._run_silent(
+            ["sudo", "-n", "systemctl", "start", "tonado-ap.service"]
+        )
+        if rc != 0:
+            logger.error("Could not restart the setup AP (rc=%s)", rc)
+
+    async def _recover_interrupted_switch(self) -> None:
+        """A service restart mid-switch would leave the box without any AP."""
+        if self._mock:
+            return
+        try:
+            state = json.loads(self.SWITCH_STATE_PATH.read_text())
+        except (OSError, ValueError):
+            return
+        if not isinstance(state, dict) or state.get("state") != "running":
+            return
+        logger.warning("WiFi switch was interrupted — restoring the setup AP")
+        await self._restore_setup_ap()
+        self._set_switch_state(
+            "failed", "Die Verbindung wurde unterbrochen. Bitte erneut versuchen."
+        )
+
     async def finalize_setup_ap_teardown(self) -> None:
         """Tear down the setup AP after the wizard has fully completed.
 
@@ -955,8 +1080,12 @@ class WifiService(BaseService):
     def _translate_nmcli_error(stderr: str) -> str:
         """Map an nmcli error message to a German user-facing string."""
         text = stderr.lower()
+        # Wrong password first: nmcli's "password for '802-11-wireless-security.psk'
+        # not given" warning accompanies it and must not be read as a length error.
         if "secrets were required" in text or "no key available" in text:
             return "Das WLAN-Passwort ist falsch."
+        if "property is invalid" in text:
+            return "Das WLAN-Passwort muss 8 bis 63 Zeichen lang sein."
         if "no network with ssid" in text or "not found" in text:
             return "Das WLAN wurde nicht gefunden. SSID prüfen."
         if "timeout" in text:

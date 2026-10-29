@@ -301,6 +301,12 @@ else
 fi
 rm -f "$SUDOERS_TMP"
 
+# polkit rule: lets the tonado service (group netdev) add WiFi profiles via
+# nmcli. Prefix 40 sorts before the pkla-compat rule (49) that would deny it.
+install -o root -g root -m 0644 "$TONADO_DIR/system/polkit.d/40-tonado-networkmanager.rules" \
+    /etc/polkit-1/rules.d/40-tonado-networkmanager.rules
+echo "  -> polkit-Regel installiert (/etc/polkit-1/rules.d/)"
+
 # The Raspberry Pi Imager provisions /etc/sudoers.d/010_pi-nopasswd which
 # grants the configured user unrestricted NOPASSWD:ALL. With our minimal
 # drop-in above, that pauschal rule bypasses every hardening we just did.

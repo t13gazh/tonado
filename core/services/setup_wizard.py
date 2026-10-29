@@ -326,16 +326,24 @@ class SetupWizard(BaseService):
         await self._save_step(SetupStep.RECOVERY_WIFI)
         return {"success": True}
 
+    async def require_pin(self) -> None:
+        """Raise ValueError (German message) unless the parent PIN is set.
+
+        Non-mutating, so callers can check before doing anything irreversible
+        (e.g. stopping the setup AP).
+        """
+        if self._auth is not None and not await self._auth.is_pin_set(AuthTier.PARENT):
+            raise ValueError(
+                "Eltern-PIN muss gesetzt sein, bevor die Einrichtung abgeschlossen wird."
+            )
+
     async def complete_setup(self) -> dict[str, Any]:
         """Mark setup as fully complete.
 
         Requires a parent PIN to be set — a completed wizard without PIN
         would leave the whole LAN-exposed API wide open (see K1).
         """
-        if self._auth is not None and not await self._auth.is_pin_set(AuthTier.PARENT):
-            raise ValueError(
-                "Eltern-PIN muss gesetzt sein, bevor die Einrichtung abgeschlossen wird."
-            )
+        await self.require_pin()
 
         # Update fingerprint on completion
         if self._hardware:

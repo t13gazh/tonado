@@ -1864,3 +1864,122 @@ async def test_cancel_probe_returns_ok(client, tmp_path, monkeypatch):
     resp = await c.post("/api/setup/cancel-probe")
     assert resp.status_code == 200
     assert resp.json() == {"ok": True}
+
+
+# --- Home-WiFi switch (single radio: AP stops, background task, poll result) ---
+
+
+async def _wait_switch_done(wifi) -> None:
+    task = wifi._switch_task
+    assert task is not None
+    await task
+
+
+@pytest.mark.asyncio
+async def test_wifi_switch_requires_pin_and_leaves_ap_untouched(
+    client, tmp_path, monkeypatch
+):
+    from core.services import wifi_service as ws_mod
+
+    c, _auth = client
+    monkeypatch.setattr(
+        ws_mod.WifiService, "SETUP_COMPLETE_MARKER", tmp_path / ".setup-complete"
+    )
+    wifi = c._transport.app.state.wifi_service
+    resp = await c.post(
+        "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "password1"}
+    )
+    assert resp.status_code == 400
+    assert wifi.switch_result()["state"] == "idle"
+
+
+@pytest.mark.asyncio
+async def test_wifi_switch_rejects_invalid_psk_length(client):
+    c, _auth = client
+    resp = await c.post(
+        "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "short"}
+    )
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_wifi_switch_success_finalizes_setup(client, tmp_path, monkeypatch):
+    from unittest.mock import AsyncMock
+    from core.services import wifi_service as ws_mod
+
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+    marker = tmp_path / "marker" / ".setup-complete"
+    monkeypatch.setattr(ws_mod.WifiService, "SETUP_COMPLETE_MARKER", marker)
+    app = c._transport.app
+    monkeypatch.setattr(app.state.connectivity_monitor, "start", AsyncMock())
+    wifi = app.state.wifi_service
+
+    resp = await c.post(
+        "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "password1"}
+    )
+    assert resp.status_code == 202
+    await _wait_switch_done(wifi)
+
+    result = (await c.get("/api/setup/wifi/switch-result")).json()
+    assert result["state"] == "ok"
+    assert marker.exists()
+    assert app.state.setup_wizard.is_complete is True
+
+
+@pytest.mark.asyncio
+async def test_wifi_switch_failure_restores_ap_and_reports_error(
+    client, tmp_path, monkeypatch
+):
+    from unittest.mock import AsyncMock
+    from core.services import wifi_service as ws_mod
+
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+    marker = tmp_path / "marker" / ".setup-complete"
+    monkeypatch.setattr(ws_mod.WifiService, "SETUP_COMPLETE_MARKER", marker)
+    wifi = c._transport.app.state.wifi_service
+    monkeypatch.setattr(
+        wifi,
+        "probe_home_wifi",
+        AsyncMock(return_value={"ok": False, "error": "Das WLAN-Passwort ist falsch."}),
+    )
+    restore = AsyncMock()
+    monkeypatch.setattr(wifi, "_restore_setup_ap", restore)
+
+    resp = await c.post(
+        "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "password1"}
+    )
+    assert resp.status_code == 202
+    await _wait_switch_done(wifi)
+
+    result = (await c.get("/api/setup/wifi/switch-result")).json()
+    assert result["state"] == "failed"
+    assert result["error"] == "Das WLAN-Passwort ist falsch."
+    restore.assert_awaited_once()
+    assert not marker.exists()
+
+
+@pytest.mark.asyncio
+async def test_wifi_switch_rejects_second_call_while_running(
+    client, tmp_path, monkeypatch
+):
+    import asyncio
+    from core.services import wifi_service as ws_mod
+
+    c, auth_svc = client
+    monkeypatch.setattr(
+        ws_mod.WifiService, "SETUP_COMPLETE_MARKER", tmp_path / ".setup-complete"
+    )
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+    wifi = c._transport.app.state.wifi_service
+    blocker = asyncio.create_task(asyncio.sleep(60))
+    monkeypatch.setattr(wifi, "_switch_task", blocker)
+    try:
+        resp = await c.post(
+            "/api/setup/wifi/switch",
+            json={"ssid": "HomeWiFi", "password": "password1"},
+        )
+        assert resp.status_code == 409
+    finally:
+        blocker.cancel()

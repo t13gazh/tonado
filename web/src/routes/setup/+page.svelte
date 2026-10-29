@@ -55,14 +55,10 @@
 
 	// WiFi
 	let wifiStatus = $state<WifiStatus | null>(null);
-	// Credentials captured from WifiStep for the final test-wifi call in CompleteStep.
+	// Credentials captured from WifiStep for the final WiFi switch in CompleteStep.
 	// Kept in memory only — never persisted on the client.
 	let capturedWifiSsid = $state('');
 	let capturedWifiPassword = $state('');
-	// If WifiStep already probed the home WiFi via /setup/wifi/connect
-	// (which no longer tears down the AP), CompleteStep
-	// skips the redundant /setup/test-wifi call and jumps straight to polling.
-	let capturedWifiProbe = $state<{ ok: boolean; error: string | null; ip: string | null; token?: string | null } | null>(null);
 
 	// Audio (hardware-detected outputs, not MPD outputs)
 	let hardwareAudio = $state<import('$lib/api').HardwareAudioOutput[]>([]);
@@ -370,7 +366,7 @@
 					{onError}
 					onWifiStatusChange={(status) => { wifiStatus = status; }}
 					onCredentialsCaptured={(ssid, password) => { capturedWifiSsid = ssid; capturedWifiPassword = password; }}
-					onWifiProbeCaptured={(probe) => { capturedWifiProbe = probe; }}
+					onSubmit={() => { if (capturedWifiSsid) void nextStep(); }}
 				/>
 			{:else}
 				<!-- Offline chosen: short confirmation, the box stays internet-free. -->
@@ -384,7 +380,7 @@
 					</div>
 					<button
 						type="button"
-						onclick={() => { internetMode = null; capturedWifiSsid = ''; capturedWifiPassword = ''; capturedWifiProbe = null; onClearError(); }}
+						onclick={() => { internetMode = null; capturedWifiSsid = ''; capturedWifiPassword = ''; onClearError(); }}
 						class="text-xs text-primary hover:text-primary-light transition-colors"
 					>
 						{t('setup.internet_change')}
@@ -446,7 +442,6 @@
 				{error}
 				wifiSsid={capturedWifiSsid}
 				wifiPassword={capturedWifiPassword}
-				wifiProbeResult={capturedWifiProbe}
 				recoverySsid={recoverySsid}
 				recoveryPassword={recoveryPassword}
 				onBackToWifi={() => goToStep('wifi')}
@@ -468,11 +463,11 @@
 
 		{:else if currentStep === 'wifi'}
 			<div class="flex gap-3">
-				<button onclick={() => { if (internetMode === 'online') { internetMode = null; capturedWifiSsid = ''; capturedWifiPassword = ''; capturedWifiProbe = null; onClearError(); } else { prevStep(); } }}
+				<button onclick={() => { if (internetMode === 'online') { internetMode = null; capturedWifiSsid = ''; capturedWifiPassword = ''; onClearError(); } else { prevStep(); } }}
 					class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
 					{t('general.back')}
 				</button>
-				<button onclick={nextStep} disabled={backendDown || internetMode === null}
+				<button onclick={nextStep} disabled={backendDown || internetMode === null || (internetMode === 'online' && !capturedWifiSsid)}
 					class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
 					{t('setup.next')}
 				</button>

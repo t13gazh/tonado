@@ -14,6 +14,13 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Online-Weg im Setup-Wizard funktioniert jetzt.** Auf echter Hardware (Pi 3B+) scheiterte „Mit Heim-WLAN verbinden“ immer: Der Test lief, während das Setup-WLAN das einzige Funkmodul belegte, und fand dadurch kein passendes Gerät. Jetzt sammelt der Wizard nur Netzwerk und Passwort; am Ende („Verbinden und weiter“) schaltet die Box das Setup-WLAN kurz ab (etwa 20–30 Sekunden) und verbindet sich mit dem Heim-WLAN. Klappt das nicht, kommt „Tonado-Setup“ von selbst zurück und der Wizard zeigt den Grund. Ein Hinweistext vorab erklärt die kurze Unterbrechung. Neu: `POST /api/setup/wifi/switch` (läuft im Hintergrund) und `GET /api/setup/wifi/switch-result`; ein Absturz-Rückfall stellt das Setup-WLAN wieder her.
+- **Setup-WLAN verschwand bei jedem Neustart des Dienstes.** Beim Beenden von `tonado.service` (Neustart, Absturz mit automatischem Neustart, Update) rief der Captive-Portal-Dienst immer `setup-ap.sh stop` auf und riss damit das von systemd gehaltene Setup-WLAN mit ab. Eltern waren bis zum nächsten Stromkreislauf ausgesperrt. Das Portal stoppt jetzt nur noch ein WLAN, das es selbst gestartet hat.
+- **Setup-WLAN startete nach einem Neustart des WLAN-Dienstes unsichtbar.** Folgte der Start direkt auf einen Stopp (Dienst-Neustart, fehlgeschlagener Wechsel ins Heim-WLAN), riss der noch angehängte `wpa_supplicant` die Schnittstelle nach dem Start wieder herunter: hostapd meldete „AP-ENABLED“, `wlan0` stand aber auf DOWN. `setup-ap.sh` wartet jetzt, bis der Supplicant `wlan0` losgelassen hat, prüft den Link und startet bei Bedarf bis zu dreimal neu.
+- **WLAN-Liste blieb leer.** Der Boot-Scan wartete nicht auf `wlan0`, und die Ergebnisdatei war nur für root lesbar (`0600`), der Dienst läuft aber als `pi`. Der Scan wartet jetzt auf das Gerät, wiederholt bei leerem Ergebnis und legt die Datei lesbar ab.
+- **„WLAN-Profil konnte nicht angelegt werden“.** Dem Dienst fehlte die polkit-Berechtigung für NetworkManager (`40-tonado-networkmanager.rules`).
+- **WLAN-Passwort zu kurz/zu lang:** klare Meldung („8 bis 63 Zeichen“) statt allgemeinem Fehler, schon im Formular geprüft.
+- **WLAN-Schritt:** Nach Auswahl eines Netzes verschwindet das Namensfeld, das Passwortfeld bekommt den Fokus, Enter geht weiter, und das Auge-Symbol schließt die Bildschirmtastatur nicht mehr.
 - **Versionsnummer im Paket stimmte nicht mit dem Release überein.** `pyproject.toml` und `web/package.json` standen nach `v0.4.1-beta` noch auf `0.4.0-beta`; App, Health-Endpoint und Update-Vergleich meldeten dadurch die alte Version. Beide stehen jetzt auf `0.4.1-beta`.
 
 ### Für Entwickler

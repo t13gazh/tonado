@@ -56,6 +56,13 @@ start_ap() {
 
     # Take wlan0 away from NetworkManager for the lifetime of the AP only.
     nmcli device set wlan0 managed no 2>/dev/null || true
+    # After a quick stop->start (service restart, failed home-WiFi switch) NM's
+    # wpa_supplicant is still attached to wlan0 and tears the interface down
+    # AFTER hostapd came up (link DOWN, SSID invisible). Wait until it let go.
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [ -S /run/wpa_supplicant/wlan0 ] || break
+        sleep 0.5
+    done
 
     # Configure wlan0 with a static IP.
     ip addr flush dev wlan0
@@ -95,7 +102,20 @@ dhcp-range=${AP_RANGE_START},${AP_RANGE_END},255.255.255.0,24h
 address=/#/${AP_IP}
 DNSMASQ
 
-    hostapd -B "${HOSTAPD_CONF}"
+    # Verify the radio really came up; a late supplicant teardown leaves the
+    # link DOWN although hostapd reports AP-ENABLED. Retry a few times.
+    local attempt
+    for attempt in 1 2 3; do
+        hostapd -B "${HOSTAPD_CONF}"
+        sleep 2
+        [ "$(cat /sys/class/net/wlan0/operstate 2>/dev/null)" != "down" ] && break
+        echo "setup-ap.sh: wlan0 still down after hostapd (attempt ${attempt}), retrying" >&2
+        pkill -f "hostapd.*tonado" 2>/dev/null || true
+        sleep 1
+        ip addr flush dev wlan0
+        ip addr add "${AP_IP}/24" dev wlan0
+        ip link set wlan0 up
+    done
     dnsmasq -C "${DNSMASQ_CONF}"
 
     echo "AP started: SSID='${ssid}', IP=${AP_IP}"

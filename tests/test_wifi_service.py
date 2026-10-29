@@ -579,3 +579,18 @@ async def test_finalize_offline_setup_mock_writes_marker(tmp_path: Path) -> None
     with patch.object(WifiService, "SETUP_COMPLETE_MARKER", marker):
         await service.finalize_offline_setup()
     assert marker.exists()
+
+
+def test_translate_invalid_psk_error() -> None:
+    err = "Error: Failed to add 'x' connection: 802-11-wireless-security.psk: property is invalid"
+    assert "8 bis 63" in WifiService._translate_nmcli_error(err)
+
+
+def test_translate_wrong_password_not_mistaken_for_length_error() -> None:
+    # Real nmcli output for a wrong PSK: the warning names the psk key.
+    err = (
+        "Warning: password for '802-11-wireless-security.psk' not given in "
+        "'passwd-file' and nmcli cannot ask without '--ask' option.\n"
+        "Error: Connection activation failed: Secrets were required, but not provided"
+    )
+    assert WifiService._translate_nmcli_error(err) == "Das WLAN-Passwort ist falsch."

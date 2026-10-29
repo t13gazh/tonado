@@ -224,3 +224,14 @@ async def test_status_reports_timeout_and_password_flag(
     status = portal.status()
     assert status["active"] is False
     assert status["seconds_until_timeout"] is None
+
+
+@pytest.mark.asyncio
+async def test_stop_without_start_leaves_systemd_owned_setup_ap_alone(
+    config_service: ConfigService,
+) -> None:
+    """A service stop/restart during setup must not tear down tonado-ap.service."""
+    portal = CaptivePortalService(config_service=config_service)
+    with _portal_env() as calls:
+        await portal.stop()
+    assert not any(SETUP_AP_SCRIPT in c for c in calls)

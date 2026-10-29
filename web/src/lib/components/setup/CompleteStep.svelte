@@ -2,7 +2,7 @@
 	/**
 	 * Exported so the parent wizard can branch on CompleteStep's internal state.
 	 * `intro`    → informed-consent screen, waits for primary button click
-	 * `testing`  → verifying WiFi credentials against /setup/test-wifi
+	 * `testing`  → the box is switching to the home WiFi (polling the result)
 	 * `failed`   → test failed, user may retry or go back to WiFi step
 	 * `switching`→ WiFi OK, waiting for the phone to reach the box on the new net
 	 * `timeout`  → 5 min of polling without the phone finding the box
@@ -19,38 +19,20 @@
 	import InlineError from '$lib/components/InlineError.svelte';
 	import QRCode from '$lib/components/setup/QRCode.svelte';
 
-	/** Shape of the /setup/test-wifi result. Re-declared here so the
-	 *  parent can stash it in +page.svelte without pulling the whole setupApi
-	 *  namespace. Mirror of `setupApi.testWifi`'s return type. */
-	export interface WifiProbeResult {
-		ok: boolean;
-		error: string | null;
-		ip: string | null;
-		/** One-shot token that the backend expects back on /setup/confirm-complete.
-		 *  May be absent in older backends — we tolerate that. */
-		token?: string | null;
-	}
-
 	interface Props {
 		hardware: HardwareDetection | null;
 		sysInfo: SystemInfoData | null;
 		wifiStatus: WifiStatus | null;
 		/** Offline-first fork result. `offline` → terminal success screen, the
-		 *  box opens its own secured recovery network (no test/poll/QR-rejoin).
-		 *  `online` (or null) → the existing test→poll→confirm-complete flow. */
+		 *  box opens its own secured recovery network (no switch/poll/QR-rejoin).
+		 *  `online` (or null) → switch to the home WiFi, then poll for the box. */
 		internetMode?: 'online' | 'offline' | null;
 		buttonCount: number;
 		buttonLabels: string[];
 		error: string;
-		/** Credentials captured by WifiStep — needed for the final test-wifi call.
-		 *  If unavailable, CompleteStep tests with password='' (the backend may still
-		 *  validate against cached credentials). */
+		/** Credentials captured by WifiStep — sent with the final WiFi switch. */
 		wifiSsid?: string;
 		wifiPassword?: string;
-		/** If WifiStep already probed the home WiFi via the same internal helper
-		 *  /setup/test-wifi uses, the parent can pass the result here
-		 *  so CompleteStep skips re-testing and jumps straight to switching. */
-		wifiProbeResult?: WifiProbeResult | null;
 		/** Recovery-WLAN credentials (offline mode only). These become the box's
 		 *  permanent network; shown on the offline finish screen so the parent can
 		 *  reconnect their phone after the box swaps from the open setup AP. */
@@ -71,7 +53,6 @@
 		error,
 		wifiSsid = '',
 		wifiPassword = '',
-		wifiProbeResult = null,
 		recoverySsid = '',
 		recoveryPassword = '',
 		onBackToWifi,
@@ -83,9 +64,6 @@
 	let status = $state<CompleteStepStatus>('intro');
 	let testError = $state<string>('');
 	let testedIp = $state<string>('');
-	/** Token handed over from /setup/test-wifi; forwarded to
-	 *  /setup/confirm-complete. Falsy = no token available. */
-	let confirmToken = $state<string | null>(null);
 
 	/** Progress-message bucket while polling: 0=<30s, 30=30–60s, 60=60–90s, 90=>=90s. */
 	let progressStage = $state<0 | 30 | 60 | 90>(0);
@@ -169,22 +147,6 @@
 
 	// ─── Intro → testing (informed-consent flow) ──────────────────────────
 	async function startTest() {
-		// If WifiStep already produced a probe result, skip the round-trip and
-		// jump straight to switching. This avoids double-testing and — more
-		// importantly — avoids tearing down the AP twice.
-		if (wifiProbeResult) {
-			if (wifiProbeResult.ok) {
-				if (wifiProbeResult.ip) testedIp = wifiProbeResult.ip;
-				if (wifiProbeResult.token) confirmToken = wifiProbeResult.token;
-				status = 'switching';
-				startPolling();
-				return;
-			}
-			// Cached probe failed → surface the error but still allow retry.
-			testError = mapBackendError(wifiProbeResult.error, wifiSsid || wifiStatus?.ssid || '');
-			status = 'failed';
-			return;
-		}
 		await runWifiTest();
 	}
 
@@ -194,41 +156,68 @@
 
 		const ssid = wifiSsid || wifiStatus?.ssid || '';
 		if (!ssid) {
-			// No credentials at all → skip to switching; the confirm-complete call
-			// will still happen when the client reaches the box on new IP.
+			// No credentials at all → skip to switching; the box may already be
+			// on the home WiFi.
 			status = 'switching';
 			startPolling();
 			return;
 		}
 
-		// Client-side hard timeout 25s (matches backend 20s + 5s buffer).
-		const TEST_TIMEOUT_MS = 25_000;
-		const timeoutPromise = new Promise<WifiProbeResult>((_, reject) =>
-			setTimeout(() => reject(new Error('__client_timeout__')), TEST_TIMEOUT_MS)
-		);
-
 		try {
-			const result = await Promise.race([
-				setupApi.testWifi(ssid, wifiPassword, TEST_TIMEOUT_MS) as Promise<WifiProbeResult>,
-				timeoutPromise,
-			]);
-			if (result.ok) {
-				if (result.ip) testedIp = result.ip;
-				if (result.token) confirmToken = result.token;
-				status = 'switching';
-				startPolling();
-			} else {
-				testError = mapBackendError(result.error, ssid) || t('setup.wifi_error');
-				status = 'failed';
-			}
+			// Returns at once (202). From here on the box drops its own network,
+			// so the answer cannot come back on this connection: we poll for it.
+			await setupApi.wifiSwitch(ssid, wifiPassword);
 		} catch (e) {
-			if (e instanceof Error && e.message === '__client_timeout__') {
-				testError = t('setup.complete_test_timeout_error');
-			} else {
-				testError = e instanceof Error ? e.message : t('setup.wifi_error');
-			}
+			testError = e instanceof Error ? e.message : t('setup.wifi_error');
 			status = 'failed';
+			return;
 		}
+		pollSwitchResult(ssid);
+	}
+
+	// While the setup network is down every request fails; the phone either
+	// rejoins "Tonado-Setup" (switch failed → result says why) or lands on the
+	// home WiFi (switch worked → the box is reachable via tonado.local / IP).
+	// Android cannot resolve tonado.local from a fetch, so on most phones this is the
+	// normal path: show the "reconnect your phone" screen (QR + address) soon after the
+	// switch instead of leaving a spinner running for minutes.
+	const SWITCH_TIMEOUT_MS = 45_000;
+	let switchTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function stopSwitchPolling() {
+		if (switchTimer) { clearTimeout(switchTimer); switchTimer = null; }
+	}
+
+	function pollSwitchResult(ssid: string) {
+		const startedAt = Date.now();
+		const tick = async () => {
+			switchTimer = null;
+			if (status !== 'testing' || redirecting) return;
+			try {
+				const res = await setupApi.wifiSwitchResult();
+				if (res.state === 'failed') {
+					testError = mapBackendError(res.error, ssid) || t('setup.wifi_error');
+					status = 'failed';
+					return;
+				}
+				if (res.state === 'ok') {
+					if (res.ip) testedIp = res.ip;
+					status = 'switching';
+					startPolling();
+					return;
+				}
+			} catch {
+				/* setup network is gone — keep trying, the box may be on the home WiFi */
+				await pollOnce();
+				if (redirecting) return;
+			}
+			if (Date.now() - startedAt > SWITCH_TIMEOUT_MS) {
+				status = 'timeout';
+				return;
+			}
+			switchTimer = setTimeout(tick, POLL_INTERVAL_MS);
+		};
+		switchTimer = setTimeout(tick, POLL_INTERVAL_MS);
 	}
 
 	// ─── Polling: wait for the box on the new network ──────────────────────
@@ -330,25 +319,6 @@
 		// Determine base (strip /api/health).
 		const base = reachedBaseHealthUrl.replace(/api\/health$/, '');
 
-		// Fire-and-forget the confirm-complete. We can't read the response body
-		// under `no-cors`, but that's fine — the backend writes .setup-complete either
-		// way. 409 is treated as success (already complete).
-		//
-		// The token (if any) is appended as both a query param and a body field;
-		// the confirm-complete endpoint accepts either transport.
-		try {
-			const qs = confirmToken ? `?token=${encodeURIComponent(confirmToken)}` : '';
-			await fetch(`${base}api/setup/confirm-complete${qs}`, {
-				method: 'POST',
-				mode: 'no-cors',
-				cache: 'no-store',
-				headers: confirmToken ? { 'Content-Type': 'application/json' } : undefined,
-				body: confirmToken ? JSON.stringify({ token: confirmToken }) : undefined,
-			});
-		} catch {
-			/* ignore — redirect will still work */
-		}
-
 		// Small success toast before the hard redirect. 1.5s is enough to register
 		// but short enough not to drag. A screen-reader-friendly role="status" is
 		// attached to the toast in the template.
@@ -365,7 +335,7 @@
 
 	// Cleanup on unmount.
 	$effect(() => {
-		return () => { stopPolling(); };
+		return () => { stopPolling(); stopSwitchPolling(); };
 	});
 
 	// Combine an external error from the page with our internal testError.
@@ -489,6 +459,7 @@
 		{#if wifiName}
 			<p class="text-sm text-text-muted">&bdquo;{wifiName}&ldquo;</p>
 		{/if}
+		<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_testing_hint')}</p>
 
 	{:else if status === 'failed'}
 		<!-- State 2: test failed — retry or back to WiFi step -->

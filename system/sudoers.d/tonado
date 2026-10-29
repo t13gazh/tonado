@@ -20,6 +20,7 @@
 # Stopping the unit runs its ExecStop (setup-ap.sh stop), which hands wlan0
 # back to NetworkManager — so no separate unmanaged-conf removal is needed.
 %TONADO_USER% ALL=(root) NOPASSWD: /usr/bin/systemctl stop tonado-ap.service
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/bin/systemctl start tonado-ap.service
 %TONADO_USER% ALL=(root) NOPASSWD: /usr/bin/systemctl disable tonado-ap.service
 
 # Recovery AP: CaptivePortalService (runs as the unprivileged tonado user)

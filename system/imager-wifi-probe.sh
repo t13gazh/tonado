@@ -107,10 +107,20 @@ write_scan_cache() {
     # Run the scan under a hard timeout. nmcli's -t (terse) mode escapes field
     # separators inside values as '\:', so a colon in an SSID arrives as '\:'.
     # --rescan yes forces a fresh scan rather than returning a stale cache.
-    local raw=""
-    raw="$(timeout "${SCAN_TIMEOUT}" \
-        nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes \
-        2>/dev/null || true)"
+    # NM reports startup before wlan0 leaves "unavailable"; a scan in that window
+    # returns nothing (seen on Pi 3B+: scan at :33, wlan0 ready at :34). Wait for
+    # the device, then retry once on an empty result.
+    local i raw=""
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        nmcli -t -f DEVICE,STATE device 2>/dev/null | grep -q '^wlan0:\(disconnected\|connected\)' && break
+        sleep 1
+    done
+    for i in 1 2; do
+        raw="$(timeout "${SCAN_TIMEOUT}" \
+            nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes \
+            2>/dev/null || true)"
+        [ -n "${raw}" ] && break
+    done
 
     # Build the networks array. Dedupe by SSID (first/strongest wins — nmcli
     # already orders strongest-first), skip hidden/empty SSIDs.
@@ -176,6 +186,8 @@ write_scan_cache() {
     tmpfile="$(mktemp "${SCAN_FILE}.XXXXXX")" || return 0
     printf '{"scanned_at":%s,"networks":[%s]}\n' "${scanned_at}" "${networks}" \
         > "${tmpfile}" 2>/dev/null || { rm -f "${tmpfile}"; return 0; }
+    # mktemp creates 0600 root; the tonado service runs as pi and must read it.
+    chmod 644 "${tmpfile}" 2>/dev/null || true
     mv -f "${tmpfile}" "${SCAN_FILE}" 2>/dev/null || { rm -f "${tmpfile}"; return 0; }
     return 0
 }

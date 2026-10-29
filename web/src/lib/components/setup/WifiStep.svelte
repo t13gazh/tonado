@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { setupApi, type WifiNetwork, type WifiScanSource, type WifiStatus } from '$lib/api';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
@@ -11,13 +11,11 @@
 		error: string;
 		onError: (msg: string) => void;
 		onWifiStatusChange: (status: WifiStatus | null) => void;
-		/** Lifted to the page so CompleteStep can re-verify the credentials
-		 *  against /setup/test-wifi before switching the phone. */
+		/** Lifted to the page; CompleteStep sends them with the final switch. Called
+		 *  with an empty ssid while the input is incomplete or invalid. */
 		onCredentialsCaptured?: (ssid: string, password: string) => void;
-		/** /setup/wifi/connect now uses probe_home_wifi
-		 *  internally (AP stays up). We stash the successful connect result so
-		 *  CompleteStep can skip the redundant /setup/test-wifi round-trip. */
-		onWifiProbeCaptured?: (probe: { ok: boolean; error: string | null; ip: string | null; token?: string | null }) => void;
+		/** Enter in the password field advances the wizard. */
+		onSubmit?: () => void;
 	}
 
 	let {
@@ -26,7 +24,7 @@
 		onError,
 		onWifiStatusChange,
 		onCredentialsCaptured,
-		onWifiProbeCaptured,
+		onSubmit,
 	}: Props = $props();
 
 	// ─── Scan state ─────────────────────────────────────────────────────────
@@ -45,12 +43,23 @@
 	let selectedSsid = $state('');
 	let manualSsid = $state('');
 	let wifiPassword = $state('');
-	let wifiConnecting = $state(false);
+	let passwordInput = $state<HTMLInputElement | null>(null);
 	let showPassword = $state(false);
 
 	// The SSID we actually connect with: a picked network wins, otherwise the
 	// manually typed name. Manual typing clears any list selection (see below).
 	const activeSsid = $derived(selectedSsid || manualSsid.trim());
+
+	// WPA-PSK is 8-63 characters; empty means an open network.
+	const passwordInvalid = $derived(
+		wifiPassword.length > 0 && (wifiPassword.length < 8 || wifiPassword.length > 63)
+	);
+
+	// Hand valid credentials to the page (no network call here: the box can only
+	// try the home WiFi at the very end, because it drops its own network).
+	$effect(() => {
+		onCredentialsCaptured?.(activeSsid && !passwordInvalid ? activeSsid : '', wifiPassword);
+	});
 
 	const showEmptyState = $derived(
 		!wifiScanning && !scanFailed && wifiNetworks.length === 0
@@ -91,48 +100,19 @@
 		manualSsid = '';
 		wifiPassword = '';
 		onError('');
+		// The password field is the next thing to do — move focus there so it
+		// is not overlooked (it renders once a network is active).
+		void tick().then(() => passwordInput?.focus());
+	}
+
+	function chooseOtherNetwork() {
+		selectedSsid = '';
+		wifiPassword = '';
 	}
 
 	function onManualInput() {
 		// Typing a manual name takes over from a list selection.
 		if (manualSsid.trim()) selectedSsid = '';
-	}
-
-	async function connectWifi() {
-		const ssid = activeSsid;
-		if (!ssid) return;
-		wifiConnecting = true;
-		onError('');
-		try {
-			const result = await setupApi.wifiConnect(ssid, wifiPassword);
-			if (result.ok) {
-				// /setup/wifi/connect now uses probe_home_wifi — AP stays up, so we keep the
-				// existing wifiStatus snapshot and capture credentials/token for
-				// the final confirm-complete handshake after the phone switches
-				// networks.
-				onCredentialsCaptured?.(ssid, wifiPassword);
-				onWifiProbeCaptured?.({
-					ok: true,
-					error: null,
-					ip: result.ip,
-					token: result.token ?? null,
-				});
-				selectedSsid = '';
-				manualSsid = '';
-				wifiPassword = '';
-			} else {
-				onError(result.error ?? t('setup.wifi_error'));
-				onWifiProbeCaptured?.({
-					ok: false,
-					error: result.error,
-					ip: null,
-				});
-			}
-		} catch (e) {
-			onError(e instanceof Error ? e.message : t('setup.wifi_error'));
-		} finally {
-			wifiConnecting = false;
-		}
 	}
 
 	onMount(() => {
@@ -206,7 +186,8 @@
 		{/if}
 	</div>
 
-	<!-- ─── Manual SSID entry — always visible, co-equal path ─────────────── -->
+	<!-- ─── Manual SSID entry — hidden once a listed network is chosen ───── -->
+	{#if !selectedSsid}
 	<div class="space-y-2 pt-1">
 		<label for="wifi-manual-ssid" class="text-sm font-medium text-text block">{t('setup.wifi_manual_title')}</label>
 		<input
@@ -220,17 +201,31 @@
 			class="w-full px-3 py-2.5 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary placeholder:text-text-muted/50"
 		/>
 	</div>
+	{/if}
 
 	<!-- ─── Password + connect (shared by list + manual paths) ───────────── -->
 	{#if activeSsid}
 		<div class="space-y-3 pt-1">
-			<p class="text-xs text-text-muted">&bdquo;{activeSsid}&ldquo;</p>
+			<div class="flex items-center justify-between gap-2">
+				<p class="text-sm font-medium text-text">&bdquo;{activeSsid}&ldquo;</p>
+				{#if selectedSsid}
+					<button type="button" onclick={chooseOtherNetwork}
+						class="text-xs text-primary hover:text-primary-light transition-colors">
+						{t('setup.wifi_other_network')}
+					</button>
+				{/if}
+			</div>
 			<label class="block">
 				<span class="text-xs text-text-muted mb-1 block">{t('setup.wifi_password')}</span>
 				<div class="relative">
-					<input type={showPassword ? 'text' : 'password'} bind:value={wifiPassword} placeholder="..."
+					<input bind:this={passwordInput} type={showPassword ? 'text' : 'password'} bind:value={wifiPassword} placeholder="..."
+						autocomplete="off"
+						onkeydown={(e) => { if (e.key === 'Enter') onSubmit?.(); }}
 						class="w-full px-3 py-2.5 pr-10 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary placeholder:text-text-muted/50" />
+					<!-- preventDefault on pointerdown keeps focus in the input, so the
+					     on-screen keyboard stays open when toggling visibility. -->
 					<button type="button"
+						onpointerdown={(e) => e.preventDefault()}
 						onclick={() => showPassword = !showPassword}
 						aria-label={showPassword ? t('setup.wifi_password_hide') : t('setup.wifi_password_show')}
 						class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded transition-colors">
@@ -238,11 +233,9 @@
 					</button>
 				</div>
 			</label>
-			<button onclick={connectWifi} disabled={wifiConnecting}
-				class="w-full py-2.5 bg-primary hover:bg-primary-light disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors">
-				{#if wifiConnecting}<span class="animate-pulse">{t('setup.connect')}...</span>
-				{:else}{t('setup.connect')}{/if}
-			</button>
+			{#if passwordInvalid}
+				<p class="text-xs text-red-400" role="alert">{t('setup.wifi_password_length')}</p>
+			{/if}
 		</div>
 	{/if}
 

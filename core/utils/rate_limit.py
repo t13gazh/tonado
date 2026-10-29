@@ -72,6 +72,7 @@ _SLEEP_TIMER_PATHS = frozenset({
 _WIFI_PROBE_PATHS = frozenset({
     "/api/setup/test-wifi",
     "/api/setup/wifi/connect",
+    "/api/setup/wifi/switch",
 })
 
 

@@ -571,14 +571,6 @@ export interface RecoveryWifiCredentials {
 export const setupApi = {
 	status: () => request<SetupStatus>('/setup/status'),
 	detectHardware: () => request<HardwareDetection>('/setup/detect-hardware', { method: 'POST' }),
-	// /setup/wifi/connect routes through probe_home_wifi, so the
-	// response shape matches /setup/test-wifi: the AP stays up, credentials
-	// get stashed, and a single-use token is returned for /confirm-complete.
-	wifiConnect: (ssid: string, password: string = '') =>
-		request<{ ok: boolean; error: string | null; ip: string | null; token?: string | null; locked?: boolean }>('/setup/wifi/connect', {
-			method: 'POST',
-			body: JSON.stringify({ ssid, password }),
-		}),
 	wifiScan: () => request<WifiScanResult>('/setup/wifi/scan'),
 	wifiStatus: () => request<WifiStatus>('/setup/wifi/status'),
 	setupAudio: (device: string) =>
@@ -610,27 +602,16 @@ export const setupApi = {
 	reset: () => request<{ status: string }>('/setup/reset', { method: 'POST' }),
 	portalCredentials: () =>
 		request<{ ssid: string; password: string }>('/setup/portal/credentials'),
-	// /setup/test-wifi returns ok/error/ip plus an optional `token` that must be
-	// passed back to /setup/confirm-complete. Client timeout 25s = backend 20s + buffer.
-	testWifi: (ssid: string, password: string = '', timeoutMs = 25_000) =>
-		request<{ ok: boolean; error: string | null; ip: string | null; token?: string | null }>('/setup/test-wifi', {
+	/** Start the switch from the setup AP to the home WiFi. Returns at once (202);
+	 *  the box then drops its own network, so the answer is polled afterwards. */
+	wifiSwitch: (ssid: string, password: string = '') =>
+		request<{ status: string }>('/setup/wifi/switch', {
 			method: 'POST',
 			body: JSON.stringify({ ssid, password }),
-			timeoutMs,
 		}),
-	/**
-	 * Final marker endpoint called AFTER the phone has reconnected to the home
-	 * network and reached the box again. Returns 409 if `.setup-complete` was
-	 * already written — treat that as success.
-	 *
-	 * /setup/test-wifi issues a one-shot token. It is sent as both a query param
-	 * and a body field; the confirm-complete endpoint accepts either.
-	 */
-	confirmComplete: (token?: string | null) => {
-		const qs = token ? `?token=${encodeURIComponent(token)}` : '';
-		return request<{ success: boolean }>(`/setup/confirm-complete${qs}`, {
-			method: 'POST',
-			body: token ? JSON.stringify({ token }) : undefined,
-		});
-	},
+	wifiSwitchResult: () =>
+		request<{ state: 'idle' | 'running' | 'ok' | 'failed'; error: string | null; ip: string | null }>(
+			'/setup/wifi/switch-result',
+			{ timeoutMs: 4_000 }
+		),
 };

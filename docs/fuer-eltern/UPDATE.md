@@ -13,7 +13,9 @@ Tonado bekommt regelmäßig neue Funktionen und Fehlerbehebungen. Du musst nicht
 
 ## Was passiert beim Update
 
-Die Box holt sich die neue Version, installiert sie und startet sich frisch. Falls dabei etwas schief geht, kehrt sie automatisch zur vorherigen Version zurück — und meldet sich mit einer Fehlermeldung. Du verlierst also nichts.
+Die Box holt sich die neue Version, installiert sie und startet sich frisch. Deine Musik, die Figuren-Zuordnungen und alle Einstellungen bleiben dabei unangetastet — die liegen getrennt von der Programm-Version.
+
+Eine automatische Rückkehr zur alten Version gibt es noch **nicht**. Bleibt die Box nach einem Update stumm oder unerreichbar, hilft dir die [Update-Anleitung für Bastler](../fuer-bastler/update-details.md) weiter. Deshalb der Rat: nicht updaten, wenn du die Box in der nächsten Stunde brauchst.
 
 Der Audio-Ausgang ist während des Neustarts kurz weg (ein paar Sekunden). Danach spielt deine Musik weiter, deine Figuren-Zuordnungen und Einstellungen bleiben erhalten.
 

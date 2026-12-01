@@ -30,7 +30,7 @@ Dokumentiert in [`../fuer-bastler/installation.md`](../fuer-bastler/installation
 1. Raspberry Pi Imager installieren.
 2. „Tonado"-Image (aus unseren Releases) auf SD-Karte schreiben.
 3. Pi booten.
-4. Handy mit dem AP „Tonado-Setup" verbinden, Browser öffnet sich automatisch.
+4. Handy mit dem AP „Tonado-Setup" verbinden, Browser auf `http://192.168.4.1` (der Captive-Portal-Redirect greift nicht auf allen Handys — auf Android-Geräten regelmäßig nicht, UAT 2026-10-29).
 5. Hardware-Wizard läuft durch, Eltern klicken sich durch, Box ist einsatzbereit.
 
 **Was dafür gebaut wurde:**

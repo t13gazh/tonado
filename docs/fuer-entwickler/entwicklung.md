@@ -79,7 +79,9 @@ cd web && npm run build
 Alternativ manuell per scp:
 
 ```bash
-scp -r web/build/ pi@<hostname>.local:/opt/tonado/web/
+ssh pi@<hostname>.local "sudo rm -rf /opt/tonado/web/build && sudo mkdir -p /opt/tonado/web/build"
+# Inhalt kopieren, NICHT das Verzeichnis selbst — "scp -r web/build/" erzeugt web/build/build/
+scp -r web/build/* pi@<hostname>.local:/opt/tonado/web/build/
 ssh pi@<hostname>.local "sudo systemctl restart tonado"
 ```
 

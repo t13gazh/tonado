@@ -69,7 +69,7 @@ Erste echte Headless-UAT des geflashten arm64-Images auf Pi 3B+ (kein Monitor/Ta
 
 - [x] **Exec-Bit auf `system/*.sh`** (`a6b6aca`). Windows-Git committete die Runtime-Skripte `100644` → systemd `ExecStart` scheiterte `203/EXEC`, firstrun + Setup-AP starteten nie, Box headless-unerreichbar. Fix 3-schichtig (git +x, Stage-02-`chmod`, qemu-Smoke-Assert).
 - [x] **systemd-Deadlock in `firstrun.sh`** (`32e38b2`). `Before=ssh.service`, rief aber synchron `systemctl start ssh.service` von innen → zirkulärer Deadlock, wedgte die ganze systemd-Job-Queue, `multi-user.target` nie erreicht. War hinter dem Exec-Bit-Bug maskiert. Fix: firstrun fasst `ssh*` nicht mehr per systemctl an; `Before=` (jetzt inkl. `ssh.socket`) regelt die Reihenfolge ohnehin.
-- **Folge:** Tag `v0.4.0-beta` (@ `c05fef1`) enthielt diese Fixes **nicht**; sie sind mit `v0.4.1-beta` ausgeliefert. Headless-Boot bis „Tonado-Setup"-AP + Captive-Portal-Auto-Open ist auf Pi 3B+ jetzt bewiesen.
+- **Folge:** Tag `v0.4.0-beta` (@ `c05fef1`) enthielt diese Fixes **nicht**; sie sind mit `v0.4.1-beta` ausgeliefert. Headless-Boot bis zum „Tonado-Setup"-AP ist auf Pi 3B+ bewiesen (UAT 2026-10-29, Schritte 1-3). Das automatische Öffnen der Setup-Seite **nicht**: Android zeigt die Seite nicht von selbst, `http://192.168.4.1` muss von Hand aufgerufen werden (offener Punkt, siehe unten).
 
 ### Umgesetzt (Wizard-Rework, 2026-06-11 — mit v0.4.1-beta ausgeliefert, echte-HW-Re-UAT offen)
 
@@ -85,6 +85,17 @@ Produktentscheidung 2026-06-11: **Offline-First-Fork.** Tests grün, Frontend ba
 
 - [x] **QEMU-Smoke-Test (`scripts/ci/qemu-smoke.sh`) Check-Bugs gefixt — CI-Validierung beim nächsten Build ausstehend.** Der Job ist `continue-on-error: true` und war bei JEDEM Build rot (auch dem ersten grünen), lieferte also kein echtes Gate — alle FAILs waren Check-Fehler, nicht Image-Fehler. Gefixt: (a) **Unit-Check** `[ -e … ]` → `[ -L … ]` (die Stage legt ABSOLUTE Symlinks, denen `-e` vom Mount auf den CI-Host folgt). (b) **cmdline.txt-Checks** lesen jetzt von der gemounteten Boot-Partition `p1` (vorher leerer `/boot`-Mountpoint im Rootfs). (c) **dnsmasq „not enabled"**-Check entfernt (redundant — `mask` überstimmt einen `*.wants`-Überrest, war False-Positive; der „masked"-Check bleibt). (d) **build-essential**-Check auf `find -type f -name 'gcc*'` umgestellt (folgt keinen Symlinks auf den Host mehr; fängt aber ein echtes gcc-Binary). **Offen:** beim nächsten Image-Build prüfen, ob der Smoke-Test grün wird; falls `build-essential purged` dann noch failt, ist gcc real im Image (autoremove unvollständig) — echtes Finding, separat behandeln. `bash -n` clean, lokal nicht ausführbar (braucht Linux+root+losetup).
 - [ ] **DAC-Overlay-Aktivierung von der Wizard-UI aus unerreichbar (MEDIUM).** `setup_audio` kann ein noch-inaktives I2S-Overlay aktivieren, aber die UI sendet immer `hw:N` aus den **erkannten** (= bereits aktiven) Outputs, nie einen logischen DAC-Token. Das Image bäckt **kein** `dtoverlay=hifiberry-dac` vor (in `scripts/pi-gen-stage/` nicht vorhanden) — Auswirkung für Boxen mit HifiBerry neu bewerten. Sauber wäre: Frontend bietet eine synthetische „HifiBerry DAC"-Option, die `"i2s"` postet, wenn keine I2S-Karte erkannt ist — ODER den toten Heuristik-Zweig entfernen.
+
+## Pi-Image Re-UAT (Pi 3B+, 2026-10-29) — offene Befunde
+
+Quelle: Gerätetest am 29.10.2026, Image aus dem Dry-Run zum Stand `0701d2c`. Schritte 1-4 durchlaufen, Schritt 5 (Weg ohne Internet) und alles danach offen.
+
+- [ ] **Radio und Podcasts im Image nicht nutzbar (HOCH).** `Service 'stream' failed to start: Permission denied: /home/pi/tonado/podcasts`. Der Dienst läuft als `pi`, das Verzeichnis gehört nicht ihm bzw. existiert nicht. Betrifft nur die Image-Installation, nicht den SSH-Install-Pfad. Fix gehört ins pi-gen-Stage-Skript (Verzeichnis anlegen + `chown`), nicht in den Laufzeit-Code. Wirkung am Pi noch unbelegt.
+- [ ] **Setup-Seite öffnet sich auf Android nicht von selbst (MITTEL).** Captive-Portal-Weiterleitung ist eingerichtet, greift aber nicht; `http://192.168.4.1` muss manuell aufgerufen werden. In der Eltern-Doku jetzt ehrlich beschrieben, technisch offen. Nächster Schritt: prüfen, ob dnsmasq/nginx die von Android erwarteten Prüf-Adressen überhaupt beantworten (`connectivitycheck.gstatic.com/generate_204`).
+- [ ] **Hinweisseite nach dem WLAN-Wechsel am Handy ungeprüft (MITTEL).** Nach 45 s erscheint „Handy wieder verbinden" mit QR-Code. Code ist da, am Android-Gerät nie gesehen. Gehört in den Re-UAT.
+- [ ] **Stromausfall mitten im WLAN-Wechsel nur per Test abgedeckt (MITTEL).** `_recover_interrupted_switch` ist durch Tests gedeckt, am Gerät nie ausgelöst. Prüfen: Stecker ziehen und Prozess abschießen, je während des Wechsels — die Box muss mit Setup-WLAN wiederkommen.
+- [ ] **`userconf.txt` wirkt im Image nicht (NIEDRIG).** Bei `DISABLE_FIRST_BOOT_USER_RENAME=1` wird die Datei nicht verarbeitet, der Benutzer `pi` behält ein Zufallspasswort — SSH-Login per Passwort scheitert. Der Kommentar im Workflow behauptet das Gegenteil und muss berichtigt werden. Für Eltern ohne Belang, für Bastler-Diagnose relevant.
+- [ ] **Harmlose Warnung `ignored null byte` in `imager-wifi-probe.sh:79` (NIEDRIG).** `json_escape` liefert Rückgabewert 0, die Warnung stört nur im Journal.
 
 ## UX-Polish (Post-Beta)
 

@@ -292,13 +292,34 @@
 
 	async function handleBackupImport(e: Event) {
 		const input = e.target as HTMLInputElement;
-		if (!input.files?.[0]) return;
-		const result = await systemApi.importBackup(input.files[0]);
-		if (result.imported) {
-			message = t('system.backup_done', {
-				cards: result.imported.cards,
-				config: result.imported.config,
-			});
+		const file = input.files?.[0];
+		// Clear the picker either way, so picking the same file again still
+		// fires a change event after a cancel or a failure.
+		input.value = '';
+		if (!file) return;
+
+		// Restoring overwrites every figure assignment and setting there is.
+		// It used to happen the instant a file was picked, with no way back.
+		if (!confirm(t('system.backup_import_confirm'))) return;
+
+		try {
+			const result = await systemApi.importBackup(file);
+			if (result.imported) {
+				message = t('system.backup_done', {
+					cards: result.imported.cards,
+					config: result.imported.config,
+				});
+			} else {
+				// A reply without `imported` means the server refused the file.
+				message = t('system.backup_import_failed');
+			}
+		} catch (err) {
+			// Without this the whole thing failed silently: no message, no hint,
+			// and the parent has no idea whether their figures survived.
+			message =
+				err instanceof ApiError && err.message
+					? err.message
+					: t('system.backup_import_failed');
 		}
 	}
 </script>

@@ -378,12 +378,12 @@
 			<div class="w-full max-w-sm bg-surface-light rounded-xl p-4 space-y-3 text-left">
 				<div>
 					<p class="text-xs text-text-muted mb-1">{t('setup.complete_offline_network_label')}</p>
-					<p class="text-base font-semibold text-text break-all">{recoverySsid}</p>
+					<p class="selectable text-base font-semibold text-text break-all">{recoverySsid}</p>
 				</div>
 				<div>
 					<p class="text-xs text-text-muted mb-1">{t('setup.complete_offline_password_label')}</p>
 					<div class="flex items-center gap-2">
-						<p class="text-base font-mono font-semibold text-text break-all flex-1">
+						<p class="selectable text-base font-mono font-semibold text-text break-all flex-1">
 							{showRecoveryPassword ? recoveryPassword : '•'.repeat(Math.max(recoveryPassword.length, 8))}
 						</p>
 						<button
@@ -570,14 +570,19 @@
 				</li>
 			</ol>
 
-			<!-- iOS-only deep link to WiFi settings. Harmless on Android (ignored). -->
-			<a
-				href="App-prefs:root=WIFI"
-				class="inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors min-h-11"
-			>
-				<Icon name="wifi" size={16} />
-				{t('setup.complete_wifi_settings_button')}
-			</a>
+			<!-- iOS-only deep link to the WiFi settings. It was rendered on every
+				 phone before: on Android the scheme is unknown, so tapping it did
+				 nothing at all — a dead button at the one moment the parent needs
+				 to get somewhere. Only offer it where it works. -->
+			{#if isIos}
+				<a
+					href="App-prefs:root=WIFI"
+					class="inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors min-h-11"
+				>
+					<Icon name="wifi" size={16} />
+					{t('setup.complete_wifi_settings_button')}
+				</a>
+			{/if}
 		{:else}
 			<p class="text-sm text-text-muted max-w-xs">{t('setup.complete_switch_generic')}</p>
 		{/if}

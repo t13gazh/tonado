@@ -275,7 +275,10 @@
 	function onClearError() { error = ''; }
 </script>
 
-<div class="flex flex-col h-dvh">
+<!-- h-full, not h-dvh: +layout.svelte already sizes to h-dvh AND adds the
+	 notch inset. A second h-dvh here makes this box taller than the space
+	 left over, which pushes the footer button off screen on notched phones. -->
+<div class="flex flex-col h-full">
 	<!-- Fixed header -->
 	<div class="shrink-0 px-4 pt-4 pb-2 relative z-10">
 		<h1 class="text-xl font-bold text-text text-center">{t('setup.title')}</h1>

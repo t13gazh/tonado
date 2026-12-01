@@ -153,8 +153,11 @@
 					aria-invalid={passwordTooShort ? 'true' : undefined}
 					class="w-full px-3 py-2.5 pr-12 bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
 				/>
+				<!-- preventDefault on pointerdown keeps focus in the input, so the
+					 on-screen keyboard stays open (same fix as in WifiStep). -->
 				<button
 					type="button"
+					onpointerdown={(e) => e.preventDefault()}
 					onclick={() => (showPassword = !showPassword)}
 					aria-label={showPassword ? t('setup.recovery_hide_password') : t('setup.recovery_show_password')}
 					class="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-text rounded-lg transition-colors"

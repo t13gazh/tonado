@@ -104,11 +104,14 @@ DNSMASQ
 
     # Verify the radio really came up; a late supplicant teardown leaves the
     # link DOWN although hostapd reports AP-ENABLED. Retry a few times.
-    local attempt
+    local attempt ap_up=0
     for attempt in 1 2 3; do
         hostapd -B "${HOSTAPD_CONF}"
         sleep 2
-        [ "$(cat /sys/class/net/wlan0/operstate 2>/dev/null)" != "down" ] && break
+        if [ "$(cat /sys/class/net/wlan0/operstate 2>/dev/null)" != "down" ]; then
+            ap_up=1
+            break
+        fi
         echo "setup-ap.sh: wlan0 still down after hostapd (attempt ${attempt}), retrying" >&2
         pkill -f "hostapd.*tonado" 2>/dev/null || true
         sleep 1
@@ -116,6 +119,17 @@ DNSMASQ
         ip addr add "${AP_IP}/24" dev wlan0
         ip link set wlan0 up
     done
+
+    # The loop kills hostapd before each retry, so falling out of it means no
+    # AP is running at all. Reporting success here told the caller "the setup
+    # network is back" while the family had nothing to connect to — the exact
+    # situation this fallback exists to prevent. Fail loudly instead.
+    if [ "${ap_up}" -ne 1 ]; then
+        echo "setup-ap.sh: wlan0 stayed down after 3 attempts — no AP running" >&2
+        pkill -f "hostapd.*tonado" 2>/dev/null || true
+        return 1
+    fi
+
     dnsmasq -C "${DNSMASQ_CONF}"
 
     echo "AP started: SSID='${ssid}', IP=${AP_IP}"

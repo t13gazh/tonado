@@ -31,7 +31,19 @@ body {
 	color: var(--color-text);
 	font-family: var(--font-sans);
 	overscroll-behavior: none;
+	/* App-like feel: no accidental text selection while tapping around.
+	 * Anything the user is meant to copy (recovery WiFi password, SSID,
+	 * host name) must opt back in with .selectable below. */
 	user-select: none;
+}
+
+/* Opt back into selection for values a parent has to read out or copy.
+ * Without this the recovery WiFi password could not be selected on the very
+ * screen that asks the family to write it down. */
+.selectable,
+.selectable * {
+	user-select: text;
+	-webkit-user-select: text;
 }
 
 /* Scrollbar styling */

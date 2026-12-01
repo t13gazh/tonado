@@ -74,9 +74,9 @@ Heutige Referenzen, die dieses Dokument voraussetzt:
 | 1 | Raspberry Pi Imager öffnen, „Tonado" im Custom-Image-Feld wählen | 1 min | Imager lädt `tonado-<tag>-<target>.img.xz` (`pi-3plus-4-5` oder `pi-zero-w`); die Prüfsumme steht im Release (`SHA256SUMS-<target>.txt`) |
 | 2 | SD-Karte flashen | 2–4 min | Imager schreibt Image, erweitert Root-Partition beim ersten Boot nicht nötig (siehe 2.4) |
 | 3 | SD-Karte rein, Strom an | 30–60 s | First-Boot-Expand, `firstrun.service` (SSH-Keys, rfkill-Unblock, Git-Trust), `tonado-ap.service` startet den **offenen** Setup-AP |
-| 4 | Handy → WLAN „Tonado-Setup" verbinden (**offen, kein Passwort** — siehe „Stand der Umsetzung") | 30 s | Captive-Portal-Redirect öffnet Setup-Wizard im Browser (`http://192.168.4.1`) |
+| 4 | Handy → WLAN „Tonado-Setup" verbinden (**offen, kein Passwort** — siehe „Stand der Umsetzung"), dann `http://192.168.4.1` aufrufen | 30 s | Captive-Portal-Redirect ist eingerichtet, greift aber nicht zuverlässig (Android öffnet die Seite nicht von selbst, UAT 2026-10-29) — der manuelle Aufruf ist der dokumentierte Weg |
 | 5 | Wizard durchklicken (Hardware, Heim-WLAN oder „Ohne Internet", Audio, Tasten, Figur, Eltern-PIN, Notfall-WLAN) | 3–5 min | Setup-Wizard, am Ende `touch /opt/tonado/config/.setup-complete` |
-| 6 | Pi wechselt ins Heim-WLAN, Handy **selbst** wieder mit Heim-WLAN verbinden, Box via QR-Code / `tonado.local` erreichen | 30 s | `confirm-complete` stoppt+disabled den Setup-AP aktiv → Handy fällt vom AP, App re-findet die Box per QR/mDNS; das `.setup-complete`-Flag unterdrückt den AP zusätzlich beim nächsten Boot |
+| 6 | Pi wechselt ins Heim-WLAN, Handy **selbst** wieder mit Heim-WLAN verbinden, Box via QR-Code / `tonado.local` erreichen | 30 s | `POST /api/setup/wifi/switch` stoppt den Setup-AP, verbindet (am Pi 3B+ ~24 s gemessen) und spannt ihn bei Fehlschlag wieder auf (~13 s). Nach Erfolg fällt das Handy vom AP; die Seite findet die Box **nicht** von selbst wieder (Android löst `tonado.local` per `fetch` nicht auf), daher nach 45 s eine Hinweisseite mit QR-Code. Das `.setup-complete`-Flag unterdrückt den AP beim nächsten Boot |
 
 **Was im Image vorbereitet ist (Bake-Time):**
 - Komplettes `/opt/tonado/` inkl. Git-History, `.venv` und `web/build/`

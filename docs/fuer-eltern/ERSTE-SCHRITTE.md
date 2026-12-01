@@ -14,11 +14,14 @@ Beim allerersten Mal kennt die Box dein WLAN noch nicht. Darum spannt sie selbst
 
 1. Am Handy die WLAN-Einstellungen öffnen.
 2. Nach einem Netz namens **Tonado-Setup** (oder ähnlich) suchen und verbinden. Es ist **offen — kein Passwort nötig**. Dein Handy meldet meist „kein Internet" und fragt, ob es verbunden bleiben soll — antworte mit **Ja** bzw. **Verbindung behalten**. Das ist völlig normal: Die Box ist kein Internet-Router, sie öffnet nur ihre eigene Einrichtungs-Seite.
-3. Dein Handy öffnet automatisch eine kleine Einrichtungs-Seite (falls nicht: Browser auf und `http://192.168.4.1` aufrufen — mit `http`, nicht `https`).
-4. Dein Heim-WLAN aus der Liste wählen, das Passwort eingeben.
-5. Eine Eltern-PIN vergeben — vier Ziffern, die du dir merken kannst. Damit schützt du später die Einstellungen.
+3. Browser öffnen und `http://192.168.4.1` aufrufen — mit `http`, nicht `https`. (Bei manchen Handys springt die Seite von selbst auf; auf Android meist nicht.)
+4. Die Box fragt zuerst, wie du sie nutzen willst: **mit deinem Heim-WLAN** oder **ohne Internet**. Ohne Internet funktionieren deine eigenen Dateien und die Figuren weiterhin, nur Radio und Podcasts fallen weg.
+5. Beim Weg mit Heim-WLAN: dein Netz aus der Liste wählen (oder den Namen eintippen) und das Passwort eingeben.
+6. Eine Eltern-PIN vergeben — vier Ziffern, die du dir merken kannst. Damit schützt du später die Einstellungen.
 
-Die Box schaltet ihr Einrichtungs-WLAN ab und verbindet sich mit deinem Heim-WLAN. Verbinde dein Handy danach selbst wieder mit dem Heim-WLAN — die App findet die Box per QR-Code (oder über `tonado.local`) wieder.
+Zum Abschluss schaltet die Box ihr Einrichtungs-WLAN ab und verbindet sich mit deinem Heim-WLAN. Das dauert rund eine halbe Minute, in der die Box im Funk nicht zu sehen ist — das ist normal. Stimmt das Passwort nicht, kommt das Einrichtungs-WLAN von selbst zurück und du siehst den Fehler.
+
+Danach verbindest du dein Handy selbst wieder mit dem Heim-WLAN. Die Einrichtungsseite zeigt dir dafür einen QR-Code; alternativ rufst du `tonado.local` im Browser auf.
 
 ## 3. Erste Musik hochladen
 
@@ -64,8 +67,10 @@ Das ist die ganze Bedienung. Dein Kind kann ab hier selbst.
 **Das Einrichtungs-WLAN „Tonado-Setup" taucht nicht auf.**
 Warte eine Minute und aktualisiere die WLAN-Liste auf dem Handy. Falls es nach zwei Minuten noch fehlt: Stecker kurz ziehen, wieder anschließen, erneut versuchen.
 
-**Ich habe die PIN vergessen.**
-Die PIN lässt sich über den Einrichtungs-Assistenten neu setzen. Dafür brauchst du einmal direkten Zugriff auf die Box (siehe Bastler-Anleitung) — die Kurzfassung: Box im Einrichtungs-Modus starten, PIN neu vergeben.
+**Ich habe die Eltern-PIN vergessen.**
+Hast du bei der Einrichtung zusätzlich eine Experten-PIN vergeben, kannst du damit in den Einstellungen eine neue Eltern-PIN setzen.
+
+Ist auch die Experten-PIN weg, kommst du im Moment nur über die Speicherkarte wieder hinein: Karte aus der Box nehmen, in den Rechner stecken und die Box neu einrichten. Eine bequemere Lösung fehlt noch — [als offener Punkt notiert](https://github.com/t13gazh/tonado/issues). Schreib dir die PINs deshalb am besten auf, solange die Box neu ist.
 
 **Die Figur wird nicht erkannt.**
 Die Figur muss direkt auf der markierten Stelle liegen (nicht seitlich daneben). Falls es weiter nicht klappt: andere Figur oder Karte ausprobieren — manche alten Chips sind nicht kompatibel. Details in der [Hardware-Anleitung](../fuer-bastler/hardware.md).

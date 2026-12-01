@@ -118,10 +118,12 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 | Raspberry Pi 4 | ❓ Ungetestet | Sollte funktionieren — Rückmeldungen willkommen. |
 | Raspberry Pi 5 | ❓ Ungetestet | Neuer GPIO-Controller (RP1); gpiod v2 sollte abstrahieren, nicht verifiziert. |
 
-**Performance (Pi 3B+):** API-Responses 15–25 ms, 50 MB RAM, 10s Startup, Frontend ca. 1,1 MB (ca. 160 KB gzipped).
+**Performance (Pi 3B+):** API-Responses 15–25 ms, 50 MB RAM, 10s Startup, Frontend ca. 1,1 MB (ca. 146 KB gzipped, gemessen am Build zu `51caf10`).
 
 **Known Issues:**
-- **Headless-Image-Erstboot noch nicht auf echter Hardware mit nicht-technischer Zielgruppe validiert.** Das flashbare Image baut in CI und die Setup-WLAN-/Captive-Portal-/Wizard-Kette ist code-reviewt + per Offline-Checks abgesichert, aber der „aus dem Karton flashen → booten → einrichten"-Pfad wird gerade erst auf Pi 3B+ field-getestet. Bis dahin ist der SSH-Install-Pfad die erprobte Route.
+- **Erstinbetriebnahme aus dem Image teilweise auf echter Hardware geprüft (Pi 3B+, 29.10.2026).** Bewiesen: flashen, Boot bis zum Setup-WLAN, Wizard erreichbar, Wechsel ins Heim-WLAN mit richtigem und mit falschem Passwort. Offen: der Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall. Bis zum vollständigen Durchlauf bleibt der SSH-Install-Pfad die erprobte Route.
+- **Die Setup-Seite öffnet sich nicht von selbst.** Nach dem Verbinden mit dem Netz „Tonado-Setup" muss `http://192.168.4.1` im Browser aufgerufen werden; auf Android greift die automatische Weiterleitung nicht.
+- **Radio und Podcasts im Image noch nicht nutzbar.** Der zuständige Dienst startet auf der Image-Installation wegen fehlender Schreibrechte am Podcast-Verzeichnis nicht (gemessen am 29.10.2026). Eigene Dateien und Figuren sind nicht betroffen.
 
 **Was noch fehlt:** Feld-Validierung des Image-Erstboots mit echten Eltern, PN532- und USB-RFID-Reader-Tests, Performance-Optimierung (Health-Endpoint, CPU-Idle-Last), Mehrsprachigkeit (Englisch vorbereitet).
 

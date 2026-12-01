@@ -1,16 +1,16 @@
 # Tonado pi-gen Stage
 
-Dieser Ordner enthaelt die pi-gen Stage `stage-tonado`, die nach `stage2` (Pi OS
-Lite Bookworm) ausgefuehrt wird und ein flashbares Tonado-Image erzeugt.
-Architektur-Referenz: [`docs/fuer-entwickler/pi-image-architecture.md`](../../../docs/fuer-entwickler/pi-image-architecture.md).
+Dieser Ordner enthält die pi-gen Stage `stage-tonado`, die nach `stage2` (Pi OS
+Lite Bookworm) ausgeführt wird und ein flashbares Tonado-Image erzeugt.
+Architektur-Referenz: [`docs/für-entwickler/pi-image-architecture.md`](../../../docs/für-entwickler/pi-image-architecture.md).
 
 > Zielgruppe dieser README: Maintainer, die lokal ein Image bauen wollen. Eltern
 > sehen nur das fertige `.img.xz` auf der GitHub-Releases-Seite.
 
 > Im Normalfall **muss niemand mehr lokal bauen**: GitHub Actions
 > (`.github/workflows/pi-image.yml`) baut beide Architekturen aus jedem
-> `v*`-Tag, signiert sie via Cosign keyless und haengt sie an das Release.
-> Die lokalen Schritte unten sind Backup fuer Debugging und Bring-up.
+> `v*`-Tag, signiert sie via Cosign keyless und hängt sie an das Release.
+> Die lokalen Schritte unten sind Backup für Debugging und Bring-up.
 
 ## Voraussetzungen
 
@@ -29,8 +29,8 @@ git clone https://github.com/RPi-Distro/pi-gen.git
 cd pi-gen
 
 # WICHTIG: pi-gen auf einen konkreten Commit-SHA pinnen, nicht auf den Branch.
-# Branch-HEADs koennen jederzeit aendern -- das bricht die Reproduzierbarkeit
-# unserer Image-Builds. Fuer die armhf-Variante (Pi Zero W) entsprechend den
+# Branch-HEADs können jederzeit ändern -- das bricht die Reproduzierbarkeit
+# unserer Image-Builds. Für die armhf-Variante (Pi Zero W) entsprechend den
 # master-HEAD pinnen.
 #
 # Aktueller bookworm-arm64-Pin (Stand 2026-06-02, wie im Workflow):
@@ -46,7 +46,7 @@ cp -r ~/Repos/tonado/scripts/pi-gen-stage/stage-tonado ./stage-tonado
 > Warum gepinnt? pi-gen zieht Debian-Pakete und Scripte aus seinem Tree. Ein
 > ungepinnter Branch-Checkout bedeutet: heute gebautes Image != morgen gebautes
 > Image, selbst bei gleichem Tonado-Tag. Supply-Chain-Risiko F6 aus dem
-> Security-Review. Vor dem v0.4.0-beta-Release sollte dieses Pinning zusaetzlich
+> Security-Review. Vor dem v0.4.0-beta-Release sollte dieses Pinning zusätzlich
 > in einen GitHub-Actions-Workflow wandern (actions/checkout@<sha> +
 > pi-gen checkout <sha>).
 
@@ -66,30 +66,30 @@ ENABLE_SSH=1
 # Reproduzierbarkeit: immer ein Tag, niemals 'main'.
 TONADO_VERSION='v0.4.1-beta'
 
-# Commit-SHA-Pin fuer Supply-Chain-Integritaet (Security-Review F7).
+# Commit-SHA-Pin für Supply-Chain-Integrität (Security-Review F7).
 # Ermittlung:
 #   git -C ~/Repos/tonado rev-parse v0.4.1-beta
 # Solange Release-Tags nicht GPG-signiert sind, ist dieser Pin die einzige
-# Absicherung gegen ein nachtraeglich force-gepushtes Tag. Wenn leer gelassen,
-# laeuft der Build mit Warning durch (Uebergangszeit).
+# Absicherung gegen ein nachträglich force-gepushtes Tag. Wenn leer gelassen,
+# läuft der Build mit Warning durch (Übergangszeit).
 TONADO_EXPECTED_SHA='7659797988...'   # volle 40-Zeichen-SHA eintragen
 
 # Optional: eigenen Repo-Fork verwenden.
 # TONADO_REPO='https://github.com/deinuser/tonado.git'
 
-# Wie im Workflow: =1 ist Pflicht fuer headless Boot (mit =0 haengt der
+# Wie im Workflow: =1 ist Pflicht für headless Boot (mit =0 hängt der
 # Konsolen-Prompt zur User-Umbenennung). pi-gen verlangt dann ein
-# FIRST_USER_PASS -- der Workflow setzt ein zufaelliges, verworfenes Passwort.
+# FIRST_USER_PASS -- der Workflow setzt ein zufälliges, verworfenes Passwort.
 # Der Raspberry Pi Imager zeigt seinen Customization-Dialog bei einem eigenen
-# .img.xz nicht; Eltern kommen ueber den Setup-AP rein, nie ueber eine Shell.
+# .img.xz nicht; Eltern kommen über den Setup-AP rein, nie über eine Shell.
 DISABLE_FIRST_BOOT_USER_RENAME=1
-FIRST_USER_PASS='<zufaelliges-Passwort>'
-# Benutzerdefinierte Variablen muessen exportiert werden (siehe Workflow).
+FIRST_USER_PASS='<zufälliges-Passwort>'
+# Benutzerdefinierte Variablen müssen exportiert werden (siehe Workflow).
 export TONADO_VERSION TONADO_EXPECTED_SHA
 ```
 
-Fuer die 32-bit-Variante (Pi Zero W Original): `IMG_NAME='tonado-0.3.1-beta-armhf'`
-und `ARCH=armhf` ergaenzen. Details siehe pi-gen-README.
+Für die 32-bit-Variante (Pi Zero W Original): `IMG_NAME='tonado-0.3.1-beta-armhf'`
+und `ARCH=armhf` ergänzen. Details siehe pi-gen-README.
 
 ## Build
 
@@ -115,14 +115,14 @@ Ergebnis:
    ```
 2. Auf Pi Zero W (armhf) UND Pi 3B+ (arm64) flashen, First-Boot testen.
 3. Release-Workflow (manuell, Welle-1): GitHub Release anlegen, beide `.img.xz`
-   plus `SHA256SUMS.txt` anhaengen.
+   plus `SHA256SUMS.txt` anhängen.
 
 ## Stage-Layout
 
 ```
 stage-tonado/
 ├── prerun.sh                           # Copy rootfs from stage2
-├── EXPORT_IMAGE                        # IMG_NAME + IMG_SUFFIX fuer pi-gen
+├── EXPORT_IMAGE                        # IMG_NAME + IMG_SUFFIX für pi-gen
 ├── 00-packages                         # apt Runtime + Build-Deps
 ├── 01-sys-tweaks/
 │   ├── 00-run.sh                       # config.txt.append (explizit kopiert,
@@ -149,7 +149,7 @@ stage-tonado/
 # /etc/systemd/system symlinkt. Single source of truth = Tonado-Repo.
 
 # Es gibt KEINE statische NetworkManager-Unmanaged-Conf mehr (WP1): wlan0 wird
-# nur dynamisch von setup-ap.sh unmanaged gesetzt, solange der AP laeuft.
+# nur dynamisch von setup-ap.sh unmanaged gesetzt, solange der AP läuft.
 ```
 
 ## Troubleshooting
@@ -158,9 +158,9 @@ stage-tonado/
   Internet. `docker run --rm -it busybox ping -c1 github.com` zuerst testen.
 - **`qemu: uncaught target signal 11`** auf ARM-Chroot: veraltetes
   `qemu-user-static`. `sudo apt install --reinstall qemu-user-static`.
-- **Build bricht in `02-tonado-code`**: meistens eine fehlende Systemabhaengigkeit
-  fuer `pip install -e ".[pi]"`. Logs in `work/<IMG_NAME>/stage-tonado/`
-  pruefen. Fix gehoert ggf. in `00-packages`.
+- **Build bricht in `02-tonado-code`**: meistens eine fehlende Systemabhängigkeit
+  für `pip install -e ".[pi]"`. Logs in `work/<IMG_NAME>/stage-tonado/`
+  prüfen. Fix gehört ggf. in `00-packages`.
 - **`web/build/index.html missing`**: Der auscheckte Tag hat kein committetes
   Frontend-Build. Im Repo: `cd web && npm install && npm run build`, committen,
-  Tag neu setzen (force-push des Tags waere destruktiv -- lieber neuen Tag).
+  Tag neu setzen (force-push des Tags wäre destruktiv -- lieber neuen Tag).

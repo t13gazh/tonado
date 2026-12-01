@@ -49,7 +49,7 @@ Beim ersten Mal kennt die Box dein Heim-WLAN noch nicht. Darum spannt sie ein ei
 3. Es ist **offen — kein Passwort nötig**. Das ist Absicht: Du hast ja noch keine Zugangsdaten, und gleich im Assistenten vergibst du selbst eine PIN.
 
 **„Kein Internet"? Keine Sorge — das ist richtig so.**
-Sobald du mit „Tonado-Setup" verbunden bist, warnt dein Handy meist: „Dieses WLAN hat keinen Internetzugang" und fragt, ob die Verbindung gehalten werden soll. Antworte mit **„Ja"** bzw. **„Verbindung behalten"** (bei Android). Auf dem iPhone tippe gegebenenfalls auf die entsprechende Benachrichtigung. Das ist völlig normal — die Box ist kein Internet-Router, sie öffnet nur ihre eigene Einrichtungs-Seite. In aller Regel öffnet sich die Tonado-Einrichtung danach von selbst im Browser. Falls nicht: Browser öffnen und `http://192.168.4.1` eingeben (mit `http`, **nicht** `https`).
+Sobald du mit „Tonado-Setup" verbunden bist, warnt dein Handy meist: „Dieses WLAN hat keinen Internetzugang" und fragt, ob die Verbindung gehalten werden soll. Antworte mit **„Ja"** bzw. **„Verbindung behalten"** (bei Android). Auf dem iPhone tippe gegebenenfalls auf die entsprechende Benachrichtigung. Das ist völlig normal — die Box ist kein Internet-Router, sie öffnet nur ihre eigene Einrichtungs-Seite. **So kommst du zur Einrichtung:** Öffne den Browser und gib `http://192.168.4.1` ein (mit `http`, **nicht** `https`). Bei manchen Handys springt die Seite auch von selbst auf — verlass dich aber nicht darauf, auf Android-Handys bleibt sie meist aus.
 
 ## 6. Der Einrichtungs-Assistent
 

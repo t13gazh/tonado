@@ -80,7 +80,7 @@ Tonado hat aktuell 21 Python-Services/Layer. Die wichtigsten neun sind unten det
 | `playback_dispatcher` | ~150 | Mappt Karten/Gesten/Buttons auf konkrete Player-Aktionen |
 | `base_service` | ~25 | Start/Stop-Lifecycle-Mixin für alle oben genannten |
 
-Tests: 490 (Stand v0.4.1-beta, `pytest --co`). Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
+Tests: 498 gesammelt, davon 497 grün und 1 übersprungen (gemessen am Arbeitsstand `51caf10`, `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
 
 ## Services im Detail
 

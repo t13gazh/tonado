@@ -30,6 +30,15 @@
 %TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/setup-ap.sh start secured *
 %TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/setup-ap.sh stop
 
+# Clearing the boot-time "home WiFi is up" flag before restarting the setup
+# AP. The flag lives in /run/tonado, which imager-wifi-probe.sh creates as
+# root, so the unprivileged service cannot remove it — and tonado-ap.service
+# carries ConditionPathExists=!that-flag, which makes `systemctl start`
+# succeed while doing nothing. That turned the failed-switch fallback into a
+# silent no-op and left the family with no network at all.
+# FIXED argv, single literal path, no wildcard.
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/bin/rm -f /run/tonado/home-wifi-active
+
 # Audio overlay activation (called from the setup wizard's audio step).
 # FIXED argv, no wildcard — the helper edits config.txt to enable/disable the
 # I2S DAC overlay and never spawns a shell.
@@ -37,6 +46,7 @@
 %TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/apply-audio-overlay.sh analog
 
 Defaults!/usr/bin/systemctl !setenv
+Defaults!/usr/bin/rm !setenv
 Defaults!/usr/sbin/shutdown !setenv
 Defaults!/usr/sbin/reboot !setenv
 Defaults!/opt/tonado/system/setup-ap.sh !setenv

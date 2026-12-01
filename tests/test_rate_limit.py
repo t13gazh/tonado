@@ -130,13 +130,13 @@ async def test_limit_is_per_ip():
     transport = ASGITransport(app=app, client=("127.0.0.1", 0))
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         for _ in range(2):
-            resp = await c.post("/echo", headers={"X-Forwarded-For": "5.5.5.5"})
+            resp = await c.post("/echo", headers={"X-Real-IP": "5.5.5.5"})
             assert resp.status_code == 200
         # 5.5.5.5 is locked out
-        resp = await c.post("/echo", headers={"X-Forwarded-For": "5.5.5.5"})
+        resp = await c.post("/echo", headers={"X-Real-IP": "5.5.5.5"})
         assert resp.status_code == 429
         # 6.6.6.6 still has quota
-        resp = await c.post("/echo", headers={"X-Forwarded-For": "6.6.6.6"})
+        resp = await c.post("/echo", headers={"X-Real-IP": "6.6.6.6"})
         assert resp.status_code == 200
 
 
@@ -297,19 +297,19 @@ async def test_update_check_per_ip_bucket():
         for _ in range(6):
             resp = await c.get(
                 "/api/system/update/check",
-                headers={"X-Forwarded-For": "13.13.13.13"},
+                headers={"X-Real-IP": "13.13.13.13"},
             )
             assert resp.status_code == 200
         for _ in range(6):
             resp = await c.get(
                 "/api/system/update/check",
-                headers={"X-Forwarded-For": "14.14.14.14"},
+                headers={"X-Real-IP": "14.14.14.14"},
             )
             assert resp.status_code == 200
         # First IP is now locked out
         resp = await c.get(
             "/api/system/update/check",
-            headers={"X-Forwarded-For": "13.13.13.13"},
+            headers={"X-Real-IP": "13.13.13.13"},
         )
         assert resp.status_code == 429
 

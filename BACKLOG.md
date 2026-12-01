@@ -97,6 +97,39 @@ Quelle: Gerätetest am 29.10.2026, Image aus dem Dry-Run zum Stand `0701d2c`. Sc
 - [ ] **`userconf.txt` wirkt im Image nicht (NIEDRIG).** Bei `DISABLE_FIRST_BOOT_USER_RENAME=1` wird die Datei nicht verarbeitet, der Benutzer `pi` behält ein Zufallspasswort — SSH-Login per Passwort scheitert. Der Kommentar im Workflow behauptet das Gegenteil und muss berichtigt werden. Für Eltern ohne Belang, für Bastler-Diagnose relevant.
 - [ ] **Harmlose Warnung `ignored null byte` in `imager-wifi-probe.sh:79` (NIEDRIG).** `json_escape` liefert Rückgabewert 0, die Warnung stört nur im Journal.
 
+## Audit 2026-12-01 (Sicherheit, Korrektheit, Überbau)
+
+Vollständige Berichte: [`docs/archive/audit-2026-12-01.md`](docs/archive/audit-2026-12-01.md), [`docs/archive/ux-review-2026-12-01.md`](docs/archive/ux-review-2026-12-01.md), [`docs/archive/doku-review-2026-12-01.md`](docs/archive/doku-review-2026-12-01.md). Jeder Fund dort mit Datei:Zeile und Fehlerweg. Erledigt und im CHANGELOG: K-1 (Reset ohne Auth), K-2 (gefälschte Absender-Adresse), K-3/K-4 (Rückfall aufs Setup-WLAN), K-5 (Startschleife durch alte Playlist-Namen).
+
+### Braucht eine Entscheidung, bevor jemand anfängt
+
+- [ ] **K-6 — Es gibt keine Integritätsgrenze zwischen Dienst-Code und root-Code (HOCH).** `chown -R pi:pi /opt/tonado` (`system/install.sh:440`, `scripts/pi-gen-stage/stage-tonado/04-tonado-finalize/00-run.sh:25`) macht genau die Skripte dem Dienst-Benutzer schreibbar, die `sudoers` passwortlos **als root** ausführt (`setup-ap.sh`, `apply-audio-overlay.sh`) — und die systemd-Units zeigen ins Repo statt nach `/etc`. Wer irgendwo eine Datei als `pi` schreiben kann, hängt eine Zeile an `setup-ap.sh` und ist root; die sorgfältige sudoers-Härtung ist damit wirkungslos.
+  **Der Haken, der die Entscheidung erzwingt:** Das Selbst-Update macht `git pull` als `pi` im Installationsverzeichnis (`core/services/system_service.py:136`). Setzt man die Skripte einfach auf `root:root`, scheitert jedes Update, das sie anfasst — ein halber Fix bricht also den Update-Pfad. Mögliche Wege: (a) privilegierte Skripte beim Installieren nach `/usr/local/lib/tonado/` kopieren (root:root), sudoers auf diesen Pfad zeigen lassen, und im Update einen privilegierten Nachinstallations-Schritt ergänzen; (b) Update insgesamt auf das geplante Release-Archiv-Verfahren umstellen (siehe „Prio 2.5") und dort gleich richtig trennen; (c) bewusst so lassen, mit der Begründung, dass die Box im Heimnetz steht. Betrifft Installer, Image-Stage und Update-Pfad — mit Hardware-Durchlauf, nicht nebenbei.
+
+### Korrektheit (aus dem Audit, verifiziert, noch offen)
+
+- [ ] **M-1 — Die Box friert bei jeder PIN-Eingabe kurz ein.** Die Passwort-Prüfung (100 000 Runden) läuft im Ereignis-Schleifen-Thread; auf dem Pi Zero W steht in der Zeit alles, auch die Wiedergabe. In einen Arbeits-Thread verlagern.
+- [ ] **M-2 — Nach einem Neustart von MPD ist die Wiedergabe tot.** Kein Wiederverbinden, dazu eine Protokollzeile pro Sekunde (SD-Karten-Verschleiß). Wiederverbinden mit wachsender Wartezeit.
+- [ ] **M-3 — Sicherung einspielen schreibt jeden Konfigurationsschlüssel.** Eine manipulierte oder alte Datei kann Eltern aussperren. Nur freigegebene Schlüssel übernehmen (passt zum geplanten zentralen Schlüssel-Verzeichnis).
+- [ ] **M-4 — Zwei gleichzeitige WLAN-Wechsel möglich.** Der Riegel ist nicht atomar; zwei Anfragen starten zwei Wechsel, die sich gegenseitig sabotieren.
+- [ ] **M-5 — „Fehlgeschlagen" auf einer fertig eingerichteten Box.** Scheitert ein Schritt nach dem Schreiben der Abschluss-Markierung, meldet die Box Fehler, und der zweite Versuch läuft in eine Sackgasse (409).
+- [ ] **M-6 — Kein Zeitbudget für den WLAN-Wechsel**, und die Hilfsfunktion für Systembefehle hat keine Zeitgrenze — ein hängender Befehl hängt den Wechsel.
+- [ ] **M-7 — Netzname mit Doppelpunkt zerlegt die WLAN-Liste.** Die Entschärfung in `imager-wifi-probe.sh` ist wirkungslos (in echtem bash nachgestellt).
+- [ ] **M-8 — `health.buttons` wird gesendet und im Frontend verworfen** — Tasten-Zustand ist nirgends sichtbar.
+- [ ] **M-9 — `POST /api/player/play-urls` mit leerer Liste antwortet 500**, ohne Anmeldung erreichbar.
+- [ ] **M-10 — Abgebrochene Gyro-Kalibrierung tötet die Gesten dauerhaft** und lässt eine Abfrage mit 5 Hz stehen.
+- [ ] **M-11 — Geteilte Datenbank-Verbindung plus ausdrückliches `rollback()`:** ein gleichzeitiger Kartenscan kann ein halb umbenanntes Verzeichnis festschreiben.
+
+### UX (aus dem UX-Review, von mir an der Codestelle bestätigt)
+
+- [ ] **Notch-Abstand doppelt im Einrichtungs-Assistenten** (`web/src/routes/setup/+page.svelte:278` setzt `h-dvh` innerhalb des Layouts, das schon `h-dvh` + Notch-Abstand hat) — auf Geräten mit Aussparung rutscht „Weiter" aus dem Bild. Einzeiler.
+- [ ] **Sicherung einspielen ohne Rückfrage und ohne Fehlerbehandlung** (`web/src/routes/settings/system/+page.svelte:293`) — überschreibt Figuren und Einstellungen sofort; schlägt es fehl, passiert sichtbar nichts.
+- [ ] **Notfall-Passwort nicht kopierbar** (`web/src/app.css:34` setzt `user-select: none` global) — ausgerechnet dort, wo es abgeschrieben werden muss.
+- [ ] **Auge-Symbol im Notfall-WLAN-Schritt schließt die Tastatur** (`RecoveryWifiStep.svelte:156`) — im WLAN-Schritt längst behoben, die Geschwister-Stelle vergessen.
+- [ ] **Herunterfahren ohne Abbrechen am selben Ort** (`settings/system/+page.svelte:636`), **doppeltes rotes Band** auf der Systemseite, **neun Fingerziele unter 44 px**, **iOS-Link zu den WLAN-Einstellungen wird auch auf Android gezeigt** (`CompleteStep.svelte:574`) und tut dort nichts.
+- [ ] **Fokus-Ring-Falle nur halb gelöst** (`app.css:90-104` nimmt nur Eingabefelder aus; Knöpfe in scrollenden Bereichen werden weiter abgeschnitten, 7 Stellen).
+- [ ] **Konsistenz-Ist-Stand** für das geplante Komponenten-Set: noch 8 Auswahl-Sprachen, 2 Schalter-Varianten, 3 Knopfhöhen, 5 Fehlerdarstellungen (13 rohe rote Zeilen), 4 Einstellungszeilen-Layouts. Der Review enthält 10 Bausteine mit vorhandener Blaupause im Repo und eine Reihenfolge, deren erste Stufe 14 risikolose Einzeiler sind.
+
 ## UX-Polish (Post-Beta)
 
 - [ ] **UI-Konsistenz-Welle: gemeinsames Komponenten-Set bauen.** Der Audit am 2026-04-22 ([`docs/archive/ui-consistency-audit-2026-04-22.md`](docs/archive/ui-consistency-audit-2026-04-22.md)) fand 9 visuelle Sprachen für „Auswahl aus N", 3 Toggle-Varianten, 6 Fehlerdarstellungen, 3 Primary-Button-Höhen, 4 Settings-Row-Layouts. Für Beta sind die vier sichtbarsten Punkte lokal gefixt; systemisch bleibt das offen. Vorgeschlagene Kern-Komponenten: `<Button variant size>`, `<SettingRow>`, `<ToggleRow>`, `<SegmentSelect>`, `<PinEntry>`. Blueprints existieren bereits im Code (iOS-Switch in WLAN-Rettung, Segmented-Control in Library-Sort, OTP-Cells in PinStep). Aufwand: 2-3 Tage inkl. Migration aller Call-Sites. Zuerst die Komponenten bauen, dann in separaten Commits jede Einstellungen-Seite umstellen.

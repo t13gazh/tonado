@@ -26,6 +26,10 @@ logger = logging.getLogger(__name__)
 # Contract (shared with the boot agent): JSON object
 #   {"scanned_at": epoch_int, "networks": [{"ssid","signal","security"}, ...]}
 WIFI_SCAN_CACHE_PATH = Path("/run/tonado/wifi-scan.json")
+# Set by imager-wifi-probe.sh when the box already joined a home WiFi at boot.
+# tonado-ap.service gates on its absence, and the sudoers rule that lets us
+# remove it names this exact path — keep the three in sync.
+HOME_WIFI_FLAG_PATH = Path("/run/tonado/home-wifi-active")
 
 
 # --- Confirm-complete token registry ---
@@ -830,17 +834,41 @@ class WifiService(BaseService):
         if self._mock or self.SETUP_COMPLETE_MARKER.exists():
             return
         await self._nmcli_delete_connection(self.PROBE_CONNECTION_NAME)
-        # tonado-ap.service carries ConditionPathExists=!home-wifi-active; a
-        # stale flag would make the start below a silent no-op.
-        try:
-            Path("/run/tonado/home-wifi-active").unlink(missing_ok=True)
-        except OSError:
-            pass
+        # tonado-ap.service carries ConditionPathExists=!home-wifi-active, and
+        # an unmet condition makes `systemctl start` report SUCCESS without
+        # starting anything. The flag lives in root-owned /run/tonado, so we
+        # cannot unlink it ourselves — hence the fixed-argv sudo rule. Plain
+        # unlink() used to raise PermissionError into a bare `except: pass`,
+        # which is why a failed switch could leave the box with no AP at all
+        # and nothing in the log.
+        flag = HOME_WIFI_FLAG_PATH
+        if flag.exists():
+            rc = await self._run_silent(["sudo", "-n", "rm", "-f", str(flag)])
+            if rc != 0:
+                logger.error(
+                    "Could not clear %s (rc=%s) — the setup AP will stay down",
+                    flag,
+                    rc,
+                )
         rc = await self._run_silent(
             ["sudo", "-n", "systemctl", "start", "tonado-ap.service"]
         )
         if rc != 0:
             logger.error("Could not restart the setup AP (rc=%s)", rc)
+            return
+        # `start` succeeding is not proof the AP runs: an unmet condition or a
+        # radio that stays down both end up here. Verify, so "the setup
+        # network is back" is never a guess.
+        active_rc = await self._run_silent(
+            ["systemctl", "is-active", "--quiet", "tonado-ap.service"]
+        )
+        if active_rc > 0:
+            # rc < 0 means systemctl itself is missing (dev machine) — that
+            # says nothing about the AP, so only a real "inactive" counts.
+            logger.error(
+                "tonado-ap.service is not active after start — box has no "
+                "setup network; parents must power-cycle the box"
+            )
 
     async def _recover_interrupted_switch(self) -> None:
         """A service restart mid-switch would leave the box without any AP."""

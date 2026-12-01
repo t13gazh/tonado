@@ -1,6 +1,7 @@
 """Centralized database manager — single SQLite connection for all services."""
 
 import logging
+import sqlite3
 from pathlib import Path
 
 import aiosqlite
@@ -78,11 +79,11 @@ CREATE TABLE IF NOT EXISTS playlist_items (
     UNIQUE(playlist_id, position)
 );
 
--- Case-insensitive uniqueness for playlist names (prevents e.g. "Mix" vs "mix").
--- Migration-safe: if legacy duplicates exist, index creation fails gracefully
--- and is handled by DatabaseManager.start().
-CREATE UNIQUE INDEX IF NOT EXISTS idx_playlists_name_nocase
-    ON playlists(name COLLATE NOCASE);
+-- NOTE: the case-insensitive playlist-name index is NOT created here. It is a
+-- UNIQUE index, so on an install that already holds e.g. "Mix" and "mix" the
+-- statement fails — and inside executescript() that aborts startup, which
+-- systemd then retries forever. It is created in _migrate() instead, where a
+-- legacy duplicate is logged and tolerated.
 """
 
 
@@ -117,6 +118,25 @@ class DatabaseManager:
         if "image_url" not in columns:
             await db.execute("ALTER TABLE podcast_episodes ADD COLUMN image_url TEXT")
             logger.info("Migrated podcast_episodes: added image_url column")
+
+        # Case-insensitive uniqueness for playlist names ("Mix" vs "mix").
+        # Kept out of the schema script on purpose: an install that predates
+        # this index may already hold such a pair, and a failing statement in
+        # executescript() aborts startup — which systemd retries forever, so
+        # the box never comes up again. PlaylistService also pre-checks the
+        # name with LOWER() and maps IntegrityError to DuplicatePlaylistName,
+        # so skipping the index degrades the guarantee without breaking it.
+        try:
+            await db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_playlists_name_nocase "
+                "ON playlists(name COLLATE NOCASE)"
+            )
+        except sqlite3.IntegrityError:
+            logger.warning(
+                "Playlist names differing only in capitalisation already exist, "
+                "so the uniqueness index was not created. Rename one of them in "
+                "the app to restore it. Startup continues."
+            )
 
     async def stop(self) -> None:
         """Close the database connection."""

@@ -594,3 +594,71 @@ def test_translate_wrong_password_not_mistaken_for_length_error() -> None:
         "Error: Connection activation failed: Secrets were required, but not provided"
     )
     assert WifiService._translate_nmcli_error(err) == "Das WLAN-Passwort ist falsch."
+
+
+# --- Failed-switch fallback: the setup AP must really come back ---
+
+
+@pytest.mark.asyncio
+async def test_restore_setup_ap_clears_boot_flag_via_sudo(tmp_path: Path) -> None:
+    """The stale boot flag must be removed, and only root can do it.
+
+    tonado-ap.service gates on ConditionPathExists=!home-wifi-active, and an
+    unmet condition makes `systemctl start` exit 0 without starting anything.
+    The flag sits in root-owned /run/tonado, so a plain unlink() raises
+    PermissionError — which used to be swallowed, leaving the box with no
+    network after a failed switch.
+    """
+    service = WifiService()
+    service._mock = False
+
+    flag = tmp_path / "home-wifi-active"
+    flag.write_text("")
+
+    calls: list[list[str]] = []
+
+    async def fake_run_silent(cmd: list[str]) -> int:
+        calls.append(cmd)
+        return 0
+
+    with (
+        patch("core.services.wifi_service.HOME_WIFI_FLAG_PATH", flag),
+        patch.object(WifiService, "SETUP_COMPLETE_MARKER", tmp_path / "nope"),
+        patch.object(service, "_run_silent", side_effect=fake_run_silent),
+        patch.object(service, "_nmcli_delete_connection", new=AsyncMock()),
+    ):
+        await service._restore_setup_ap()
+
+    assert ["sudo", "-n", "rm", "-f", str(flag)] in calls, (
+        f"boot flag was not cleared via sudo; calls were {calls}"
+    )
+    # ...and the flag removal must happen before the unit is started.
+    rm_at = calls.index(["sudo", "-n", "rm", "-f", str(flag)])
+    start_at = next(i for i, c in enumerate(calls) if "start" in c)
+    assert rm_at < start_at
+
+
+@pytest.mark.asyncio
+async def test_restore_setup_ap_logs_when_unit_stays_inactive(
+    tmp_path: Path, caplog
+) -> None:
+    """`systemctl start` exiting 0 is not proof the AP runs — verify is-active."""
+    service = WifiService()
+    service._mock = False
+
+    async def fake_run_silent(cmd: list[str]) -> int:
+        # start succeeds, is-active reports "inactive"
+        return 3 if "is-active" in cmd else 0
+
+    with (
+        patch("core.services.wifi_service.HOME_WIFI_FLAG_PATH", tmp_path / "absent"),
+        patch.object(WifiService, "SETUP_COMPLETE_MARKER", tmp_path / "nope"),
+        patch.object(service, "_run_silent", side_effect=fake_run_silent),
+        patch.object(service, "_nmcli_delete_connection", new=AsyncMock()),
+    ):
+        with caplog.at_level("ERROR"):
+            await service._restore_setup_ap()
+
+    assert any("not active after start" in r.message for r in caplog.records), (
+        "a dead setup AP must be logged, not reported as success"
+    )

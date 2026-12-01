@@ -276,8 +276,8 @@ async def test_login_rate_limiting(client):
 
 
 @pytest.mark.asyncio
-async def test_rate_limit_uses_forwarded_ip_behind_trusted_proxy(client):
-    """X-Forwarded-For must be honoured so nginx doesn't globalise the bucket."""
+async def test_rate_limit_uses_real_ip_behind_trusted_proxy(client):
+    """X-Real-IP must be honoured so nginx doesn't globalise the bucket."""
     from core.routers import auth as auth_router
 
     c, auth_svc = client
@@ -289,13 +289,13 @@ async def test_rate_limit_uses_forwarded_ip_behind_trusted_proxy(client):
         resp = await c.post(
             "/api/auth/login",
             json={"pin": "wrong"},
-            headers={"X-Forwarded-For": "5.5.5.5"},
+            headers={"X-Real-IP": "5.5.5.5"},
         )
         assert resp.status_code == 401
     resp = await c.post(
         "/api/auth/login",
         json={"pin": "wrong"},
-        headers={"X-Forwarded-For": "5.5.5.5"},
+        headers={"X-Real-IP": "5.5.5.5"},
     )
     assert resp.status_code == 429
 
@@ -303,14 +303,19 @@ async def test_rate_limit_uses_forwarded_ip_behind_trusted_proxy(client):
     resp = await c.post(
         "/api/auth/login",
         json={"pin": "1234"},
-        headers={"X-Forwarded-For": "6.6.6.6"},
+        headers={"X-Real-IP": "6.6.6.6"},
     )
     assert resp.status_code == 200
 
 
 @pytest.mark.asyncio
 async def test_rate_limit_ignores_forwarded_from_untrusted_peer():
-    """Spoofed X-Forwarded-For from a non-proxy peer must be ignored."""
+    """Only X-Real-IP counts; a client-supplied X-Forwarded-For never does.
+
+    Our nginx sets X-Real-IP and forwards any client X-Forwarded-For
+    untouched, so honouring the latter let a caller mint a new identity per
+    request and walk around the PIN lockout.
+    """
     from core.utils.client_ip import extract_client_ip
     from starlette.datastructures import Headers
 
@@ -319,14 +324,21 @@ async def test_rate_limit_ignores_forwarded_from_untrusted_peer():
             self.client = type("C", (), {"host": peer})()
             self.headers = Headers(headers)
 
-    # Untrusted peer — header ignored
-    ip = extract_client_ip(_Req("8.8.8.8", {"x-forwarded-for": "1.2.3.4"}))
+    # Untrusted peer — headers ignored entirely
+    ip = extract_client_ip(_Req("8.8.8.8", {"x-real-ip": "1.2.3.4"}))
     assert ip == "8.8.8.8"
-    # Trusted loopback — header honoured
-    ip = extract_client_ip(_Req("127.0.0.1", {"x-forwarded-for": "1.2.3.4, 9.9.9.9"}))
-    assert ip == "1.2.3.4"
+    # Trusted loopback — X-Real-IP is the one header we set ourselves
     ip = extract_client_ip(_Req("127.0.0.1", {"x-real-ip": "7.7.7.7"}))
     assert ip == "7.7.7.7"
+    # Forged X-Forwarded-For must not win, not even from loopback: the
+    # caller stays pinned to what nginx reported.
+    ip = extract_client_ip(
+        _Req("127.0.0.1", {"x-forwarded-for": "1.2.3.4", "x-real-ip": "7.7.7.7"})
+    )
+    assert ip == "7.7.7.7"
+    # ...and without X-Real-IP it falls back to the peer, never to the header.
+    ip = extract_client_ip(_Req("127.0.0.1", {"x-forwarded-for": "1.2.3.4"}))
+    assert ip == "127.0.0.1"
 
 
 @pytest.mark.asyncio
@@ -1845,6 +1857,21 @@ async def test_reset_requires_expert_once_pin_set(client):
     """Once EXPERT has a PIN, /reset is expert-locked again."""
     c, auth_svc = client
     await auth_svc.set_pin(AuthTier.EXPERT, "9999")
+    resp = await c.post("/api/setup/reset")
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_reset_denied_on_completed_box_without_expert_pin(client):
+    """A finished box must not be resettable by an unauthenticated LAN caller.
+
+    The expert PIN is optional, so gating reset on "is an expert PIN set?"
+    left every box whose owner skipped it wide open: reset marks setup
+    incomplete again, which re-opens /recovery-wifi and hands out the
+    recovery AP password in cleartext.
+    """
+    c, auth_svc = client
+    auth_svc.set_setup_complete(True)
     resp = await c.post("/api/setup/reset")
     assert resp.status_code == 403
 

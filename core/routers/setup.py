@@ -644,11 +644,14 @@ async def reset_setup(
     endpoint is expert-only again — a completed box should never be
     wizard-reset by an opportunistic LAN caller.
     """
-    # F12: if the expert tier has no PIN yet, we're still in onboarding
-    # and reset is the only escape hatch from a stuck wizard.
-    expert_pin_set = await auth.is_pin_set(AuthTier.EXPERT)
-    if expert_pin_set:
-        require_tier(request, AuthTier.EXPERT, auth)
+    # Always ask: check_access already encodes the escape hatch. While the
+    # wizard is unfinished an unset PIN grants access (bootstrap), and once
+    # setup completed the tier is sealed, so an unset expert PIN denies
+    # instead of waving everyone through. Gating on is_pin_set() instead
+    # left reset wide open on every finished box whose owner skipped the
+    # optional expert PIN — and a reset re-opens /recovery-wifi, which
+    # hands out the recovery AP password in cleartext.
+    require_tier(request, AuthTier.EXPERT, auth)
     await wizard.reset()
     # Any pending confirm-tokens are now stale — the wizard will have
     # to probe fresh after reset.

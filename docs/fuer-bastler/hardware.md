@@ -263,7 +263,7 @@ Pin 24 (CE0)    ← RC522 SDA
 HifiBerry MiniAmp belegt zusätzlich: GPIO 18, 19, 21 (I2S)
 ```
 
-> **Doppelnutzung GPIO 25 (RC522 RST + HifiBerry Amp-Enable):** Der HifiBerry MiniAmp nutzt GPIO 25 nur als statisches „Amp einschalten"-Signal (high = Verstärker an). Der RC522-Reset ist bei Tonado im Normalbetrieb ebenfalls permanent high — Resets werden nur beim Start und nach Fehlern gepulst, und diese Pulse sind so kurz, dass der Verstärker nicht hörbar abfällt. Die Kombination ist auf Pi 3B+ verifiziert.
+> **Doppelnutzung GPIO 25 (RC522 RST + HifiBerry Amp-Enable):** Der HifiBerry MiniAmp nutzt GPIO 25 nur als statisches „Amp einschalten"-Signal (high = Verstärker an). Das ist deshalb unkritisch, weil Tonado den Reset-Pin des RC522 **überhaupt nicht ansteuert**: der Treiber setzt den Chip per Soft-Reset über SPI zurück (`CommandReg` = `0x0F`, `core/hardware/rfid.py`), GPIO 25 wird vom Tonado-Code nie angefasst — es gibt im RFID-Treiber keine GPIO-Bibliothek. Die Leitung bleibt also dauerhaft auf dem Pegel, den der Verstärker braucht. Die Kombination ist auf Pi 3B+ verifiziert.
 
 ## Troubleshooting
 

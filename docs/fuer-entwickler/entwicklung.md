@@ -21,9 +21,21 @@ core/         Backend (Python / FastAPI)
   services/   Business-Logik
   hardware/   RFID, Gyro, GPIO
   schemas/    Pydantic Models
-system/       Installationsscripts, systemd-Service
-docs/         Dokumentation
+  utils/      Hilfsfunktionen (Subprozesse, Uploads, URL-Prüfung,
+              Audio-Metadaten, Rate-Limit, Client-IP)
+system/       Installations- und Boot-Skripte, systemd-Units, sudoers-
+              und polkit-Drop-ins. Die vier root-ausgeführten Helfer und
+              die Units werden beim Installieren nach /usr/local/lib/tonado
+              bzw. /etc/systemd/system kopiert — root führt nichts aus dem
+              Checkout aus (siehe pi-image-architecture.md).
+scripts/      ci/           Smoke-Test für das gebaute Image
+              hooks/        pre-commit (Doku-Pflicht bei feat/fix)
+              pi-gen-stage/ Tonado-Stage für den Image-Bau
+              install-hooks.sh  richtet die Git-Hooks lokal ein
+docs/         Dokumentation (fuer-eltern, fuer-bastler, fuer-entwickler)
 tests/        Tests
+tools/        Hilfsskripte für Grafiken
+.github/      workflows/pi-image.yml (Image-Bau für arm64 und armhf)
 ```
 
 ## Entwicklungsumgebung einrichten

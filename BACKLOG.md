@@ -103,7 +103,7 @@ Die ausführlichen Berichte (Audit, UX-Review, Doku-Review) werden intern gefüh
 
 ### Braucht eine Entscheidung, bevor jemand anfängt
 
-- [ ] **K-6 — Es gibt keine Integritätsgrenze zwischen Dienst-Code und root-Code (HOCH).** `chown -R pi:pi /opt/tonado` (`system/install.sh:440`, `scripts/pi-gen-stage/stage-tonado/04-tonado-finalize/00-run.sh:25`) macht genau die Skripte dem Dienst-Benutzer schreibbar, die `sudoers` passwortlos **als root** ausführt (`setup-ap.sh`, `apply-audio-overlay.sh`) — und die systemd-Units zeigen ins Repo statt nach `/etc`. Wer irgendwo eine Datei als `pi` schreiben kann, hängt eine Zeile an `setup-ap.sh` und ist root; die sorgfältige sudoers-Härtung ist damit wirkungslos.
+- [x] **K-6 — Es gibt keine Integritätsgrenze zwischen Dienst-Code und root-Code (HOCH).** `chown -R pi:pi /opt/tonado` (`system/install.sh:440`, `scripts/pi-gen-stage/stage-tonado/04-tonado-finalize/00-run.sh:25`) macht genau die Skripte dem Dienst-Benutzer schreibbar, die `sudoers` passwortlos **als root** ausführt (`setup-ap.sh`, `apply-audio-overlay.sh`) — und die systemd-Units zeigen ins Repo statt nach `/etc`. Wer irgendwo eine Datei als `pi` schreiben kann, hängt eine Zeile an `setup-ap.sh` und ist root; die sorgfältige sudoers-Härtung ist damit wirkungslos.
   **Der Haken, der die Entscheidung erzwingt:** Das Selbst-Update macht `git pull` als `pi` im Installationsverzeichnis (`core/services/system_service.py:136`). Setzt man die Skripte einfach auf `root:root`, scheitert jedes Update, das sie anfasst — ein halber Fix bricht also den Update-Pfad. Mögliche Wege: (a) privilegierte Skripte beim Installieren nach `/usr/local/lib/tonado/` kopieren (root:root), sudoers auf diesen Pfad zeigen lassen, und im Update einen privilegierten Nachinstallations-Schritt ergänzen; (b) Update insgesamt auf das geplante Release-Archiv-Verfahren umstellen (siehe „Prio 2.5") und dort gleich richtig trennen; (c) bewusst so lassen, mit der Begründung, dass die Box im Heimnetz steht. Betrifft Installer, Image-Stage und Update-Pfad — mit Hardware-Durchlauf, nicht nebenbei.
 
   **Stand 2026-12-08 nach Architektur-Review** (Architektur-Review, Abschnitt C): Der Befund ist **breiter** als hier notiert — die systemd-Units werden per `ln -sf` ins Repo symlinkt (`04-tonado-finalize/00-run.sh:34-40`), also ist eine `pi`-schreibbare Unit-Datei ein **zweiter Weg zu root**, ganz ohne sudo. Weg (a) ist gewählt, aber in präzisierter Form: nicht den Baum umdrehen, sondern die 8 root-ausgeführten Dateien herausnehmen (4 `.sh` nach `/usr/local/lib/tonado/`, 4 Units als echte Kopien nach `/etc/systemd/system/`), plus `/opt` selbst auf `root:root 755` (`02-tonado-code/00-run.sh:33` gibt es heute an uid 1000 = `pi`, was jede Umkehr des Unterbaums aushebelt), plus **ein** root-`update.sh`, das die root-Artefakte aus einem frischen, von `pi` nie berührten Shallow-Clone installiert. Verworfen: `/opt/tonado` komplett root-eigen machen — ein `chown` auf ein vorher `pi`-schreibbares `.git` ist Vertrauens-Wäsche, weil `git`s `safe.directory` nur den Eigentümer prüft und `git pull` danach `.git/hooks/*`, `core.hooksPath` und `filter.*` als root honoriert.
@@ -150,42 +150,42 @@ Die Kennungen unten entsprechen den Abschnitten des ausführlichen Berichts, der
 ### Vor dem nächsten Push (öffentliches Repo, falsche Aussage nach außen)
 
 - [x] **D — Beispiel-SSID anonymisiert.** Der Audit-Bericht nutzte den Nachnamen des Entwicklers als Beispiel-SSID; wäre dauerhaft im öffentlichen Git-Verlauf gelandet. Ersetzt durch `Mein Netz: Gast`.
-- [ ] **A3 — `SECURITY.md:48` kennt das Dezember-Audit nicht.** Führt nur das April-Audit und liest sich so, als gäbe es außer K4/K5 keine offenen Sicherheitsbefunde. Fehlen: Audit 2026-12-01, das **offene K-6**, und die zwei geschlossenen Löcher (Werksreset ohne Auth, umgehbare PIN-Sperre).
-- [ ] **B3 — `stage-tonado/README.md:33` schickt Nachbauer in Trixie.** Sagt „master-HEAD pinnen" für armhf; bei pi-gen ist `master` = Trixie, der Workflow pinnt bewusst Bookworm. Dazu `:96-99`: der dokumentierte lokale Docker-Build schlägt ohne `DOCKER_BUILDKIT=0` fehl.
-- [ ] **B4 — `pi-image-architecture.md:21` + Abschnitt 7 stellen die sudoers-Härtung als abgeschlossen dar**, während K-6 sie wirkungslos macht. Lücke in keinem Entwickler-Dokument erwähnt.
+- [x] **A3 — `SECURITY.md:48` kennt das Dezember-Audit nicht.** Führt nur das April-Audit und liest sich so, als gäbe es außer K4/K5 keine offenen Sicherheitsbefunde. Fehlen: Audit 2026-12-01, das **offene K-6**, und die zwei geschlossenen Löcher (Werksreset ohne Auth, umgehbare PIN-Sperre).
+- [x] **B3 — `stage-tonado/README.md:33` schickt Nachbauer in Trixie.** Sagt „master-HEAD pinnen" für armhf; bei pi-gen ist `master` = Trixie, der Workflow pinnt bewusst Bookworm. Dazu `:96-99`: der dokumentierte lokale Docker-Build schlägt ohne `DOCKER_BUILDKIT=0` fehl.
+- [x] **B4 — `pi-image-architecture.md:21` + Abschnitt 7 stellen die sudoers-Härtung als abgeschlossen dar**, während K-6 sie wirkungslos macht. Lücke in keinem Entwickler-Dokument erwähnt.
 - [ ] **`web/build` neu bauen.** Im Repo liegt der Build vom 2026-10-29, ohne die fünf UX-Fixes. Wer nach dem Push klont und deployt, bekommt Backend-Fixes mit altem Frontend.
 
 ### Anleitungen, denen man nicht folgen kann
 
-- [ ] **A1 — Der Upload-Weg existiert nicht.** „Bibliothek → Plus-Symbol → Dateien hochladen" (`ERSTE-SCHRITTE.md:30`, `FAQ.md:23`): Es gibt kein Plus-Symbol, nur „+ Neuer Ordner"; „Hochladen" erscheint erst im aufgeklappten Ordner, und ohne Ordner ist kein Upload möglich.
-- [ ] **A2 — Die Einrichtung hat 8 Schritte, die Anleitung beschreibt 2.** `ERSTE-SCHRITTE.md:11-22` und `flashen.md:61-66` lassen Hardware, Audio, Tasten und erste Figur weg; nach der PIN kommt noch das Notfall-WLAN.
-- [ ] **A4 — Figuren-Wizard-Reihenfolge verdreht:** Code macht auflegen → benennen, Doku umgekehrt.
+- [x] **A1 — Der Upload-Weg existiert nicht.** „Bibliothek → Plus-Symbol → Dateien hochladen" (`ERSTE-SCHRITTE.md:30`, `FAQ.md:23`): Es gibt kein Plus-Symbol, nur „+ Neuer Ordner"; „Hochladen" erscheint erst im aufgeklappten Ordner, und ohne Ordner ist kein Upload möglich.
+- [x] **A2 — Die Einrichtung hat 8 Schritte, die Anleitung beschreibt 2.** `ERSTE-SCHRITTE.md:11-22` und `flashen.md:61-66` lassen Hardware, Audio, Tasten und erste Figur weg; nach der PIN kommt noch das Notfall-WLAN.
+- [x] **A4 — Figuren-Wizard-Reihenfolge verdreht:** Code macht auflegen → benennen, Doku umgekehrt.
 - [ ] **B1 — `backup-details.md` beschreibt ein Backup-Format, das es nicht gibt.** Playlisten als enthalten geführt, kommen im Code aber null mal vor; Feld heißt `created_at` statt `exported_at`; der `streams`-Wrapper existiert nicht (zwei flache Keys); Backups neuerer Versionen werden **abgelehnt**, nicht „mit Warnung importiert". **Entscheidung nötig:** Doku auf den Ist-Stand ziehen oder Playlisten in den Export aufnehmen.
-- [ ] **B5 — `installation.md:101`** nennt Schritt 10/11 für die OnOff-SHIM-Overlays; die schreibt Schritt 6/11.
-- [ ] **B17/B16/B15/B14 — `stage-tonado/README.md`:** `IMG_NAME` wird von `EXPORT_IMAGE` überschrieben (dokumentierter Dateiname entsteht nie), Versionen 0.3.1/0.4.1 gemischt, `00-packages` am falschen Ort gelistet, ein toter Link mit echtem Umlaut (`docs/für-entwickler/`).
+- [x] **B5 — `installation.md:101`** nennt Schritt 10/11 für die OnOff-SHIM-Overlays; die schreibt Schritt 6/11.
+- [x] **B17/B16/B15/B14 — `stage-tonado/README.md`:** `IMG_NAME` wird von `EXPORT_IMAGE` überschrieben (dokumentierter Dateiname entsteht nie), Versionen 0.3.1/0.4.1 gemischt, `00-packages` am falschen Ort gelistet, ein toter Link mit echtem Umlaut (`docs/für-entwickler/`).
 
 ### Status-Aussagen, die zu gut klingen
 
-- [ ] **B2 — Podcast-Auto-Download ist als fertig geführt** (`ARCHITEKTUR.md:107`, `ROADMAP.md:53` „✓"), es existiert **kein Download-Code**: `downloaded` und `local_path` werden nur gelesen, nie gesetzt. Entweder Status korrigieren oder das Feature bauen.
-- [ ] **A7 — `README.md:107` widerspricht sich selbst:** Eltern-Feldtest „läuft gerade" vs. zwei Abschnitte später als offen geführt.
-- [ ] **B19 — `ROADMAP.md:86-95`** führt „Security-Härtung Phase 1 ✅ erledigt" und endet bei v0.4.0-beta; Stand ist v0.4.1-beta plus die ungetaggte Dezember-Welle, offen K-6 und M-1…M-11.
-- [ ] **A8 — Die eltern-relevante Sicherheitswarnung erreicht niemanden.** „Notfall-WLAN-Passwort als verraten behandeln" steht nur im CHANGELOG; der Update-Dialog zieht primär `WAS-IST-NEU.md`, und dort fehlt ein Unreleased-Abschnitt.
+- [x] **B2 — Podcast-Auto-Download ist als fertig geführt** (`ARCHITEKTUR.md:107`, `ROADMAP.md:53` „✓"), es existiert **kein Download-Code**: `downloaded` und `local_path` werden nur gelesen, nie gesetzt. Entweder Status korrigieren oder das Feature bauen.
+- [x] **A7 — `README.md:107` widerspricht sich selbst:** Eltern-Feldtest „läuft gerade" vs. zwei Abschnitte später als offen geführt.
+- [x] **B19 — `ROADMAP.md:86-95`** führt „Security-Härtung Phase 1 ✅ erledigt" und endet bei v0.4.0-beta; Stand ist v0.4.1-beta plus die ungetaggte Dezember-Welle, offen K-6 und M-1…M-11.
+- [x] **A8 — Die eltern-relevante Sicherheitswarnung erreicht niemanden.** „Notfall-WLAN-Passwort als verraten behandeln" steht nur im CHANGELOG; der Update-Dialog zieht primär `WAS-IST-NEU.md`, und dort fehlt ein Unreleased-Abschnitt.
 
 ### Zu absolute Zusagen
 
-- [ ] **A5** — „Einrichtungs-WLAN kommt von selbst zurück" ohne Vorbehalt (`ERSTE-SCHRITTE.md:22`, `flashen.md:68`); der Code kennt den Fall „Eltern müssen die Box aus- und einschalten".
-- [ ] **A6** — „dafür gebaut, dass Kinder sie vom Strom reißen" (`FAQ.md:47`); der Schutz dafür (OverlayFS) ist hinter einem Opt-in deaktiviert, aktiv ist nur SQLite-WAL.
-- [ ] **A9** — `README.md:109` führt „automatische Updates" als implementiert; die Box sucht nicht selbst.
+- [x] **A5** — „Einrichtungs-WLAN kommt von selbst zurück" ohne Vorbehalt (`ERSTE-SCHRITTE.md:22`, `flashen.md:68`); der Code kennt den Fall „Eltern müssen die Box aus- und einschalten".
+- [x] **A6** — „dafür gebaut, dass Kinder sie vom Strom reißen" (`FAQ.md:47`); der Schutz dafür (OverlayFS) ist hinter einem Opt-in deaktiviert, aktiv ist nur SQLite-WAL.
+- [x] **A9** — `README.md:109` führt „automatische Updates" als implementiert; die Box sucht nicht selbst.
 
 ### Zahlen- und Detaildrift (Kleinkram, in einem Durchgang)
 
-- [ ] **B6** LOC-Tabelle teils um Faktor 3 veraltet (`wifi_service` 360 → 1131) · **B7** Testzahl 498 → 503 · **B8** `DatabaseManager` und die DI-Schicht fehlen in der „kompletten Liste" · **B9** SQL-Schema: vier existierende Tabellen fehlen, drei Spaltentypen falsch · **B10** `/opt/tonado/logs/` existiert nicht (journald) · **B11** polkit-Regel in keiner Stage-Beschreibung, und die Gruppe `netdev` wird nirgends gesetzt · **B12/B13** `pi-image-ci.md` beschreibt den PR-Trigger falsch und widerspricht sich selbst · **B18** RC522-Reset-Begründung falsch (Soft-Reset über SPI, GPIO 25 wird nie angefasst) · **B20-B26** acht statt neun Services, `gpio_service` existiert nicht, „ARD Audiothek" ohne Code-Bezug, `scripts/`+`.github/` fehlen in der Repo-Struktur, `git pull` ohne Remote-Angabe, `userconf.txt`-Widerspruch (UAT belegt: wirkt nicht), Attest-Action `@v2` statt `@v4`.
-- [ ] **A10-A12** Jargon in Eltern-Doku („Card Wall", „Gyro-Sensor", „RSS-Feed") · WLAN-Sperre nach 10 Fehlversuchen nicht erwähnt · Button heißt „Neue Figur".
+- [x] **B6** LOC-Tabelle teils um Faktor 3 veraltet (`wifi_service` 360 → 1131) · **B7** Testzahl 498 → 503 · **B8** `DatabaseManager` und die DI-Schicht fehlen in der „kompletten Liste" · **B9** SQL-Schema: vier existierende Tabellen fehlen, drei Spaltentypen falsch · **B10** `/opt/tonado/logs/` existiert nicht (journald) · **B11** polkit-Regel in keiner Stage-Beschreibung, und die Gruppe `netdev` wird nirgends gesetzt · **B12/B13** `pi-image-ci.md` beschreibt den PR-Trigger falsch und widerspricht sich selbst · **B18** RC522-Reset-Begründung falsch (Soft-Reset über SPI, GPIO 25 wird nie angefasst) · **B20-B26** acht statt neun Services, `gpio_service` existiert nicht, „ARD Audiothek" ohne Code-Bezug, `scripts/`+`.github/` fehlen in der Repo-Struktur, `git pull` ohne Remote-Angabe, `userconf.txt`-Widerspruch (UAT belegt: wirkt nicht), Attest-Action `@v2` statt `@v4`. **B14 verworfen** (toter Umlaut-Link existiert nicht, Pfad ist korrekt `fuer-entwickler`); **B24** (fehlende `scripts/` + `.github/` in der Repo-Struktur) in `entwicklung.md` nachgetragen.
+- [x] **A10-A12** Jargon in Eltern-Doku („Card Wall", „Gyro-Sensor", „RSS-Feed") · WLAN-Sperre nach 10 Fehlversuchen nicht erwähnt · Button heißt „Neue Figur".
 
 ### Eigener Fund, nicht Teil des Doku-Audits
 
 - [ ] **C3 — Pfaddivergenz der Datenbank.** Image-Boxen: `/opt/tonado/config/tonado.db` (`core/settings.py:12`). install.sh-Boxen: `/home/pi/tonado/config/` (`install.sh:16`, `:280`). Zwei Pfade für denselben Zustand; ein `git clean -fdx` im Update würde die Datenbank im Image-Layout löschen — dass es nicht passiert, liegt nur an der Beschränkung auf `web/build/`.
-- [ ] **C5 — `uninstall.sh:39` entfernt nur `tonado.service`** aus `/etc/systemd/system`; die anderen drei Units bleiben als hängende Verweise zurück.
+- [x] **C5 — `uninstall.sh:39` entfernt nur `tonado.service`** aus `/etc/systemd/system`; die anderen drei Units bleiben als hängende Verweise zurück.
 
 ### Verworfener Fund (nicht korrigieren)
 

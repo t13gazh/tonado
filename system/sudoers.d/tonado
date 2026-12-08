@@ -7,6 +7,12 @@
 # carries variable WiFi credentials and is a script that never spawns a
 # shell, so the wildcard cannot expand into anything but literal argv.
 #
+# Every script granted below lives in /usr/local/lib/tonado/, which is
+# root-owned and NOT writable by the service user. The repo checkout at
+# /opt/tonado belongs to the service user, so a script executed from there
+# as root would hand that user a way to become root — the installer copies
+# these helpers out of the checkout for exactly that reason.
+#
 # %TONADO_USER% is replaced by install.sh with the actual install user
 # (from $SUDO_USER, default "pi"). On Raspberry Pi OS Bookworm, the real
 # binaries live under /usr/bin and /usr/sbin — /bin and /sbin are symlinks.
@@ -27,8 +33,8 @@
 # delegates every wlan0 mutation to setup-ap.sh via sudo. SSID/PSK are
 # variable, hence the trailing wildcard — setup-ap.sh never invokes a shell,
 # so the args remain literal argv.
-%TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/setup-ap.sh start secured *
-%TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/setup-ap.sh stop
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/local/lib/tonado/setup-ap.sh start secured *
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/local/lib/tonado/setup-ap.sh stop
 
 # Clearing the boot-time "home WiFi is up" flag before restarting the setup
 # AP. The flag lives in /run/tonado, which imager-wifi-probe.sh creates as
@@ -42,12 +48,19 @@
 # Audio overlay activation (called from the setup wizard's audio step).
 # FIXED argv, no wildcard — the helper edits config.txt to enable/disable the
 # I2S DAC overlay and never spawns a shell.
-%TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/apply-audio-overlay.sh i2s
-%TONADO_USER% ALL=(root) NOPASSWD: /opt/tonado/system/apply-audio-overlay.sh analog
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/local/lib/tonado/apply-audio-overlay.sh i2s
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/local/lib/tonado/apply-audio-overlay.sh analog
+
+# Refreshing the root-owned side of an installation after an app update.
+# update-system.sh takes no arguments, fetches its own shallow clone from the
+# official remote and installs the helpers and units from there — it never
+# reads the service-user-writable checkout. FIXED argv, no wildcard.
+%TONADO_USER% ALL=(root) NOPASSWD: /usr/local/lib/tonado/update-system.sh
 
 Defaults!/usr/bin/systemctl !setenv
 Defaults!/usr/bin/rm !setenv
 Defaults!/usr/sbin/shutdown !setenv
 Defaults!/usr/sbin/reboot !setenv
-Defaults!/opt/tonado/system/setup-ap.sh !setenv
-Defaults!/opt/tonado/system/apply-audio-overlay.sh !setenv
+Defaults!/usr/local/lib/tonado/setup-ap.sh !setenv
+Defaults!/usr/local/lib/tonado/apply-audio-overlay.sh !setenv
+Defaults!/usr/local/lib/tonado/update-system.sh !setenv

@@ -36,7 +36,7 @@ PortalOwner = Literal["setup", "auto", "manual", "offline"]
 
 # The single privileged AP mechanism. Every wlan0 mutation is delegated to it
 # via sudo; see system/sudoers.d/tonado for the matching NOPASSWD grants.
-SETUP_AP_SCRIPT = "/opt/tonado/system/setup-ap.sh"
+SETUP_AP_SCRIPT = "/usr/local/lib/tonado/setup-ap.sh"
 
 AP_SSID_DEFAULT = "Tonado"
 CONFIG_KEY_SSID = "captive_portal.ap_ssid"

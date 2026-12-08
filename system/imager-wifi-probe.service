@@ -13,7 +13,7 @@ Before=tonado-ap.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/tonado/system/imager-wifi-probe.sh
+ExecStart=/usr/local/lib/tonado/imager-wifi-probe.sh
 
 [Install]
 WantedBy=multi-user.target

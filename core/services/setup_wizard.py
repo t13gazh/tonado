@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 # Privileged helper that edits config.txt to (de)activate the I2S DAC overlay.
 # Owned + sudoers-granted by the boot layer; we only invoke it via sudo -n.
-AUDIO_OVERLAY_SCRIPT = "/opt/tonado/system/apply-audio-overlay.sh"
+AUDIO_OVERLAY_SCRIPT = "/usr/local/lib/tonado/apply-audio-overlay.sh"
 
 
 class SetupStep(StrEnum):

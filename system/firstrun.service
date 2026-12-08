@@ -17,7 +17,7 @@ After=systemd-remount-fs.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/tonado/system/firstrun.sh
+ExecStart=/usr/local/lib/tonado/firstrun.sh
 
 [Install]
 WantedBy=multi-user.target

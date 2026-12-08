@@ -30,7 +30,10 @@ else
     TONADO_TAG="${TONADO_VERSION}"
 fi
 
-install -d -o 1000 -g 1000 "${ROOTFS_DIR}/opt"
+# /opt stays root-owned. Only the checkout below it is handed to the service
+# user (04-tonado-finalize), so that user cannot replace the directory that
+# root-side paths point into.
+install -d -o root -g root -m 755 "${ROOTFS_DIR}/opt"
 
 on_chroot << EOF
 set -euo pipefail

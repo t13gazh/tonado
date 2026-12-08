@@ -66,16 +66,33 @@ check "pyproject.toml present" \
 check "install marker (source=pi-gen)" \
   "grep -q 'source=pi-gen' '$R/var/lib/tonado/install.done' 2>/dev/null"
 
-# The stage installs the unit as an ABSOLUTE symlink
-# (/etc/systemd/system/<unit> -> /opt/tonado/system/<unit>). Test with -L,
-# NOT -e: from the mounted rootfs, -e follows the absolute target onto the CI
-# host (where /opt/tonado does not exist) and reports a false FAIL.
+# The units are root-owned COPIES, not symlinks into /opt/tonado: the
+# checkout belongs to the service user, and a symlinked unit would be
+# editable by whoever owns the target (the K-6 integrity boundary). A
+# symlink here is therefore a regression, not an alternative.
 for unit in tonado tonado-ap firstrun imager-wifi-probe; do
-  check "unit linked: $unit.service" \
-    "[ -L '$R/etc/systemd/system/$unit.service' ]"
+  check "unit is a regular file: $unit.service" \
+    "[ -f '$R/etc/systemd/system/$unit.service' ] && [ ! -L '$R/etc/systemd/system/$unit.service' ]"
+  check "unit owned by root: $unit.service" \
+    "[ \"\$(stat -c '%u:%g' '$R/etc/systemd/system/$unit.service' 2>/dev/null)\" = '0:0' ]"
   check "unit enabled: $unit.service" \
     "ls $R/etc/systemd/system/*.wants/$unit.service >/dev/null 2>&1"
 done
+
+# --- K-6 integrity boundary -------------------------------------------------
+# Everything root executes lives in root-owned /usr/local/lib/tonado, outside
+# the service-user-owned checkout. /opt itself must stay root-owned too, or
+# the whole checkout could be swapped out from under those paths.
+check "/opt owned by root" \
+  "[ \"\$(stat -c '%u:%g' '$R/opt' 2>/dev/null)\" = '0:0' ]"
+for s in setup-ap apply-audio-overlay firstrun imager-wifi-probe update-system; do
+  check "system helper installed root-owned: $s.sh" \
+    "[ -x '$R/usr/local/lib/tonado/$s.sh' ] && [ \"\$(stat -c '%u:%g' '$R/usr/local/lib/tonado/$s.sh' 2>/dev/null)\" = '0:0' ]"
+done
+check "sudoers grants point outside the checkout" \
+  "! grep -q '/opt/tonado/system/' '$R/etc/sudoers.d/tonado' 2>/dev/null"
+check "units exec outside the checkout" \
+  "! grep -hq 'ExecStart=/opt/tonado/system/' $R/etc/systemd/system/tonado*.service $R/etc/systemd/system/firstrun.service $R/etc/systemd/system/imager-wifi-probe.service 2>/dev/null"
 for unit in mpd nginx avahi-daemon; do
   check "distro unit enabled: $unit" \
     "ls $R/etc/systemd/system/multi-user.target.wants/$unit.service >/dev/null 2>&1"

@@ -20,7 +20,8 @@ echo "Folgendes wird entfernt:"
 echo "  - Tonado Service + Code (/opt/tonado)"
 echo "  - Nginx Tonado-Config"
 echo "  - MPD-Konfiguration (wird auf Default zurückgesetzt)"
-echo "  - Tonado systemd-Service"
+echo "  - Tonado systemd-Services (alle vier)"
+echo "  - Systemskripte (/usr/local/lib/tonado), sudo- und polkit-Regel"
 echo "  - Tonado journald-Config"
 echo ""
 echo "NICHT entfernt:"
@@ -33,10 +34,15 @@ echo ""
 echo "Deinstallation startet in 5 Sekunden... (Ctrl+C zum Abbrechen)"
 sleep 5
 
-echo "[1/6] Tonado-Service stoppen..."
-systemctl stop tonado.service 2>/dev/null || true
-systemctl disable tonado.service 2>/dev/null || true
-rm -f /etc/systemd/system/tonado.service
+echo "[1/6] Tonado-Services stoppen..."
+# All four units, not just tonado.service — image-installed boxes carry the
+# AP, firstrun and WLAN-probe units too, and leaving them behind left dead
+# entries in /etc/systemd/system.
+for unit in tonado.service tonado-ap.service firstrun.service imager-wifi-probe.service; do
+    systemctl stop "$unit" 2>/dev/null || true
+    systemctl disable "$unit" 2>/dev/null || true
+    rm -f "/etc/systemd/system/$unit"
+done
 systemctl daemon-reload
 
 echo "[2/6] Captive Portal stoppen..."
@@ -71,11 +77,15 @@ systemctl restart mpd 2>/dev/null || true
 
 echo "[5/6] Tonado-Code entfernen..."
 rm -rf "$TONADO_DIR"
+# Root-owned system helpers (installed outside the checkout on purpose).
+rm -rf /usr/local/lib/tonado
 
 echo "[6/6] Tonado-Config entfernen..."
 # Remove config DB but keep media files
 rm -rf "$MEDIA_DIR/config"
 rm -f /etc/systemd/journald.conf.d/tonado.conf 2>/dev/null || true
+rm -f /etc/sudoers.d/tonado
+rm -f /etc/polkit-1/rules.d/40-tonado-networkmanager.rules
 systemctl restart systemd-journald 2>/dev/null || true
 
 # Remove install marker so a subsequent install.sh runs from scratch.

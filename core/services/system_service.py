@@ -32,6 +32,12 @@ def _read_version() -> str:
 
 VERSION = _read_version()
 
+# Root-owned helper that re-installs the files root executes (the four
+# sudoers/unit helper scripts and the four systemd units) from its own clone
+# of the remote. It lives outside the checkout on purpose: the checkout
+# belongs to the service user, so nothing root runs may be read from there.
+SYSTEM_UPDATE_SCRIPT = "/usr/local/lib/tonado/update-system.sh"
+
 
 @dataclass
 class SystemInfo:
@@ -368,6 +374,13 @@ class SystemService(BaseService):
                             "error": "Abhängigkeiten konnten nicht installiert werden. Rollback durchgeführt.",
                         }
 
+            # Refresh the root-owned side (helper scripts + systemd units).
+            # The checkout belongs to the service user, so root never
+            # executes anything from it — the copies under
+            # /usr/local/lib/tonado and /etc/systemd/system are what runs,
+            # and they only change when this helper re-installs them.
+            system_refreshed = await self._refresh_system_files(changed_files)
+
             # Get new version
             new_version = _read_version()
             logger.info(
@@ -389,6 +402,7 @@ class SystemService(BaseService):
                 "new_version": new_version,
                 "files_changed": len(changed_files),
                 "new_commit_hash": new_hash,
+                "system_files_refreshed": system_refreshed,
             }
         except Exception as e:
             # Rollback on any unexpected error. Don't reinstall deps — the
@@ -399,6 +413,40 @@ class SystemService(BaseService):
                 "success": False,
                 "error": f"Update fehlgeschlagen: {e}. Rollback durchgeführt.",
             }
+
+    async def _refresh_system_files(self, changed_files: list[str]) -> bool:
+        """Re-install the root-owned helpers and units after an update.
+
+        Returns True when the refresh ran successfully. A failure is logged
+        but never rolls the app back: the box keeps running on the previous
+        helper scripts and units, which is a stale system side, not a broken
+        one. Skipped when the update touched nothing under ``system/``.
+        """
+        if not any(f.startswith("system/") for f in changed_files):
+            return False
+        helper = Path(SYSTEM_UPDATE_SCRIPT)
+        if not helper.exists():
+            logger.warning(
+                "Update: %s missing — system files not refreshed, "
+                "helper scripts and units stay at their installed version",
+                SYSTEM_UPDATE_SCRIPT,
+            )
+            return False
+        rc, out, err = await async_run(
+            ["sudo", SYSTEM_UPDATE_SCRIPT], timeout=300
+        )
+        if rc != 0:
+            logger.error(
+                "Update: %s failed (rc=%d): stdout=%s stderr=%s — "
+                "app code is new, system files are stale",
+                SYSTEM_UPDATE_SCRIPT,
+                rc,
+                out.strip(),
+                err.strip(),
+            )
+            return False
+        logger.info("Update: system files refreshed (%s)", out.strip())
+        return True
 
     async def _rollback(self, commit_hash: str, *, reinstall: bool) -> None:
         """Reset working tree and, when requested, reinstall deps from pyproject.

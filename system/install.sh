@@ -285,6 +285,21 @@ Environment=TONADO_HARDWARE_MODE=auto
 WantedBy=multi-user.target
 SERVICE
 
+# Integrity boundary: copy every root-executed helper out of the checkout.
+# The checkout belongs to $TONADO_USER (the app pulls its own updates), so a
+# helper left in there and executed as root via sudoers would hand that user
+# a root shell — one appended line would do. /usr/local/lib/tonado is
+# root-owned; update-system.sh refreshes it after an app update.
+install -d -o root -g root -m 755 /usr/local/lib/tonado
+for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh; do
+    if [ ! -f "$TONADO_DIR/system/$helper" ]; then
+        echo "FEHLER: $TONADO_DIR/system/$helper fehlt, Installation abgebrochen." >&2
+        exit 1
+    fi
+    install -o root -g root -m 755 "$TONADO_DIR/system/$helper" "/usr/local/lib/tonado/$helper"
+done
+echo "  -> Systemskripte installiert (/usr/local/lib/tonado/)"
+
 # Install sudoers drop-in (minimal NOPASSWD for systemctl/shutdown/reboot).
 # Validated via `visudo -cf` on a temp copy first — a malformed grant
 # would otherwise brick sudo entirely.
@@ -438,6 +453,12 @@ fi
 
 # Final permissions fix — must run LAST, after all files are in place
 chown -R "$TONADO_USER:$TONADO_USER" "$TONADO_DIR"
+# The parent directory stays root-owned, so the service user cannot replace
+# the checkout that root-side paths point into.
+if [ "$(dirname "$TONADO_DIR")" = "/opt" ]; then
+    chown root:root /opt
+    chmod 755 /opt
+fi
 chmod -R 755 "$TONADO_DIR/web/build" 2>/dev/null || true
 
 # Write the install marker last so a partial failure never makes the

@@ -10,8 +10,8 @@ ConditionPathExists=!/run/tonado/home-wifi-active
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/tonado/system/setup-ap.sh start open
-ExecStop=/opt/tonado/system/setup-ap.sh stop
+ExecStart=/usr/local/lib/tonado/setup-ap.sh start open
+ExecStop=/usr/local/lib/tonado/setup-ap.sh stop
 
 [Install]
 WantedBy=multi-user.target

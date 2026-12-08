@@ -22,13 +22,34 @@ apt-get clean
 rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
 
 # --- Ownership ---
+# The checkout belongs to pi because the app updates itself with 'git pull'
+# as that user. /opt itself stays root-owned, so pi cannot swap the whole
+# directory for one of its own.
+chown root:root /opt
+chmod 755 /opt
 chown -R pi:pi /opt/tonado
 # web/build is served by nginx and must be world-readable.
 chmod -R a+rX /opt/tonado/web/build
 
-# --- Systemd units shipped inside the repo (single source of truth) ---
-# All Tonado-owned units live at /opt/tonado/system/*.service. Symlink them
-# into /etc/systemd/system so 'systemctl enable' can pick them up.
+# --- Integrity boundary: everything root executes leaves the checkout ---
+# The four helpers below run as root (two via sudoers grants, two via
+# oneshot units). Kept inside the pi-owned checkout, one appended line in
+# any of them would be a root shell for the service user, which is what
+# made the sudoers hardening ineffective. update-system.sh refreshes these
+# copies after an app update from its own clone of the remote.
+install -d -o root -g root -m 755 /usr/local/lib/tonado
+for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh; do
+    if [ ! -f "/opt/tonado/system/\${helper}" ]; then
+        echo "ERROR: Expected helper /opt/tonado/system/\${helper} missing from repo." >&2
+        exit 1
+    fi
+    install -o root -g root -m 755 "/opt/tonado/system/\${helper}" "/usr/local/lib/tonado/\${helper}"
+done
+
+# --- Systemd units (root-owned copies, never symlinks into the checkout) ---
+# A symlinked unit is editable by whoever owns the target, so the units are
+# copied. The repo stays the single source of truth; update-system.sh keeps
+# the copies in sync.
 # Order matters: firstrun runs first, imager-wifi-probe decides AP vs. STA,
 # tonado-ap + tonado are the primary services.
 for unit in firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service; do
@@ -36,7 +57,8 @@ for unit in firstrun.service imager-wifi-probe.service tonado.service tonado-ap.
         echo "ERROR: Expected unit /opt/tonado/system/\${unit} missing from repo." >&2
         exit 1
     fi
-    ln -sf "/opt/tonado/system/\${unit}" "/etc/systemd/system/\${unit}"
+    rm -f "/etc/systemd/system/\${unit}"
+    install -o root -g root -m 644 "/opt/tonado/system/\${unit}" "/etc/systemd/system/\${unit}"
 done
 
 # Enable Tonado units. firstrun + imager-wifi-probe are gated by

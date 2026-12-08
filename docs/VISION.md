@@ -78,7 +78,11 @@ Das ist der Moment. Dafür bauen wir.
 - **Keine Kopie.** Wir lösen das gleiche Problem — besser und günstiger.
 - **Kein Bastelprojekt.** Es soll sich anfühlen wie ein Produkt, nicht wie ein Hack.
 - **Keine eierlegende Wollmilchsau.** Kein eigener Spotify-Player, kein Smart-Home-Hub, kein allgemeiner Bluetooth-Lautsprecher. Es ist eine Musikbox für Kinder. (Die Box *als Ziel* in der Spotify-App oder als AirPlay-Receiver ist eine andere Diskussion — siehe „Zukunft" unten, nur wenn es das Kinder-Erlebnis nicht verwässert.)
-- **Kein kommerzielles Produkt.** Open Source, Community-getrieben, MIT-Lizenz.
+- **Kein kommerzielles Produkt.** Open Source, Community-getrieben, **GPL-3.0**. Die Lizenz ist
+  bewusst gewählt: Sie erlaubt jedem, Tonado zu benutzen, anzupassen und nachzubauen — verbietet
+  aber, daraus eine geschlossene Box mit Abo-Zwang zu machen. Wer Tonado weitergibt, gibt den
+  Quellcode mit und darf niemandem verbieten, eine eigene Version aufzuspielen. Das ist der Satz
+  „Die Musikbox, die dir gehört" in Lizenzform.
 
 ## Warum Tonado?
 

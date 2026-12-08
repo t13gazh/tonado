@@ -2,7 +2,7 @@
 
 > Die Musikbox, die dir gehört.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.4.1--beta-blue.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Raspberry%20Pi-c51a4a.svg)](docs/fuer-bastler/hardware.md)
 [![Made with Svelte](https://img.shields.io/badge/made%20with-Svelte%205-ff3e00.svg)](https://svelte.dev)
@@ -23,7 +23,7 @@ Jede Figur oder Karte enthält einen kleinen RFID-Chip (13.56 MHz), den die Box 
 - **Kindersicher** — PIN-geschützte Eltern-Einstellungen, maximale Lautstärke, automatischer Einschlaftimer
 - **Gesten-Steuerung** — Box kippen zum Skippen, schütteln für Shuffle (optional, mit Gyro-Sensor)
 - **Physische Tasten** — Lautstärke, Play/Pause, Skip per Knopfdruck — automatisch erkannt, kein Pin-Wissen nötig
-- **Open Source** — MIT-Lizenz, vollständig anpassbar, keine versteckten Kosten
+- **Open Source** — GPL-3.0, vollständig anpassbar, keine versteckten Kosten. Wer Tonado weitergibt, gibt den Quellcode mit — und darf niemandem verbieten, eine eigene Version aufzuspielen
 
 ## So sieht es aus
 
@@ -147,4 +147,24 @@ Die Doku ist nach Zielgruppe sortiert:
 
 ## Lizenz
 
-MIT License — siehe [LICENSE](LICENSE)
+Copyright (C) 2026 t13gazh
+
+Tonado ist freie Software: Du darfst es weitergeben und/oder verändern unter den Bedingungen der
+**GNU General Public License, Version 3** oder (nach deiner Wahl) jeder späteren Version, wie von
+der Free Software Foundation veröffentlicht. Den vollständigen Text findest du in
+[LICENSE](LICENSE) und unter <https://www.gnu.org/licenses/>.
+
+Die Weitergabe erfolgt in der Hoffnung, dass es nützlich ist, aber **ohne jede Gewährleistung** —
+sogar ohne die implizite Gewährleistung der Marktreife oder der Verwendbarkeit für einen
+bestimmten Zweck.
+
+**Was das praktisch heißt:** Benutzen, anpassen, nachbauen und verschenken ist frei — auch
+gewerblich. Wer Tonado jedoch weitergibt, verändert oder in ein Gerät einbaut, muss den
+Quellcode mitliefern (oder darauf verweisen) und darf technisch nicht verhindern, dass die
+Empfänger eine eigene Version aufspielen. Deine Musik und deine Daten sind davon nicht betroffen —
+die Lizenz gilt für die Software, nicht für deine Inhalte.
+
+**Verwendete Bibliotheken** stehen unter eigenen Lizenzen, darunter
+[mutagen](https://github.com/quodlibet/mutagen) (GPL-2.0-or-later) und
+[python-mpd2](https://github.com/Mic92/python-mpd2) (LGPL-3.0); Frontend und FastAPI-Umfeld sind
+MIT/BSD.

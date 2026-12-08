@@ -66,6 +66,9 @@ agents/
 # Cleaned by junk-file-detector hook at session start
 .carl/
 
+# Device test log: contains real home network names and LAN addresses
+UAT-LOG.md
+
 # Local review artifacts (screenshots/metrics)
 .tmp-review-out/
 

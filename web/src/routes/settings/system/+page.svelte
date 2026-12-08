@@ -127,6 +127,22 @@
 		return labels[reader] ?? reader;
 	}
 
+	// Button health reports a status plus a detail line ("3 Tasten aktiv") — the
+	// count only exists inside that text.
+	// shortcut: count is read off the detail string; if the backend rewords it the
+	// row degrades to a plain "Erkannt". Upgrade when health gains a count field.
+	const buttonsStatus = $derived(healthData?.buttons?.status ?? null);
+	const buttonsCount = $derived(Number(healthData?.buttons?.detail?.match(/^\d+/)?.[0] ?? 0));
+	const buttonsLabel = $derived(
+		buttonsStatus === 'connected'
+			? buttonsCount > 0
+				? t('system.hardware_buttons_count', { count: buttonsCount })
+				: t('system.hardware_detected')
+			: buttonsStatus === 'not_configured'
+				? t('system.hardware_buttons_none')
+				: t('system.hardware_buttons_unknown')
+	);
+
 	function formatUptime(seconds: number): string {
 		const h = Math.floor(seconds / 3600);
 		const m = Math.floor((seconds % 3600) / 60);
@@ -415,6 +431,18 @@
 							<span class="flex items-center gap-1.5">
 								<span class="w-2 h-2 rounded-full {hardware.gyro_detected ? 'bg-green-500' : 'bg-red-500'}"></span>
 								{hardware.gyro_detected ? t('system.hardware_detected') : t('system.hardware_not_detected')}
+							</span>
+						</div>
+
+						<div class="flex items-center justify-between">
+							<span class="text-text-muted">{t('system.hardware_buttons')}</span>
+							<span class="flex items-center gap-1.5">
+								<span
+									class="w-2 h-2 rounded-full {buttonsStatus === 'connected'
+										? 'bg-green-500'
+										: 'bg-surface-lighter'}"
+								></span>
+								{buttonsLabel}
 							</span>
 						</div>
 

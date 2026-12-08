@@ -1,6 +1,6 @@
 """Backup and restore service.
 
-Exports config and card mappings as a single JSON file.
+Exports config, card mappings, streams and playlists as a single JSON file.
 Imports/restores from a backup file.
 """
 
@@ -12,6 +12,7 @@ from typing import Any
 
 import aiosqlite
 
+from core.schemas.config_whitelist import validate_public_config
 from core.services.base import BaseService
 from core.services.config_service import ConfigService
 from core.services.system_service import VERSION
@@ -26,12 +27,31 @@ _SENSITIVE_KEY_EXACT = {"auth.jwt_secret", "auth.pin_hash.parent", "auth.pin_has
 # blindly would drop fields silently.
 _KNOWN_BACKUP_VERSIONS = {"1"}
 
-# Config keys that must not be overwritten during restore:
-# - auth.*: secrets and PIN hashes — exported filtered, re-importing empty
-#   would brick login
-# - audio.*: tied to the hardware of the originating box (e.g. hw:1 =
-#   HifiBerry). Restoring on a different Pi silences audio.
-_RESTORE_CONFIG_SKIP_PREFIXES: tuple[str, ...] = ("auth.", "audio.")
+# Restore writes config keys the public API also accepts, validated with the
+# same type/range rules (core.schemas.config_whitelist). A tampered or very old
+# backup therefore cannot touch auth.* (PIN hashes, JWT secret — would lock
+# parents out), setup.* (the wizard-completed state the reset guard hangs on),
+# audio.* or wifi.* (belong to the originating box). Anything else is counted in
+# `config_skipped` and logged, never applied silently.
+#
+# On top of that, the keys below are restored as-is. They are device state the
+# wizard wrote, not settings the API exposes, and dropping them would mean a
+# restore on the same box silently loses the gyro calibration and the button
+# assignment — the parents-facing backup doc promises they come back. They carry
+# no authorisation, and a restore onto *different* hardware is covered by the
+# documented advice to re-run the wizard afterwards.
+_RESTORE_DEVICE_KEYS = frozenset(
+    {
+        "gyro.axis_map",
+        "gyro.bias",
+        "gyro.calibrated",
+        "hardware.buttons",
+        "hardware.rfid_type",
+        "hardware.rfid_device",
+        "hardware.pi_model",
+        "hardware.pi_ram_mb",
+    }
+)
 
 
 class BackupService(BaseService):
@@ -97,6 +117,37 @@ class BackupService(BaseService):
             for row in await cursor.fetchall()
         ]
 
+        # Playlists with their items. The id is exported on purpose: cards of
+        # content_type "playlist" store "playlist:<id>" in content_path, so
+        # dropping the id would break those card assignments on restore.
+        cursor = await self._db.execute(
+            "SELECT id, name, created_at FROM playlists ORDER BY name"
+        )
+        playlist_rows = await cursor.fetchall()
+        playlists = []
+        for pl_id, pl_name, pl_created in playlist_rows:
+            cursor = await self._db.execute(
+                "SELECT position, content_type, content_path, title "
+                "FROM playlist_items WHERE playlist_id = ? ORDER BY position",
+                (pl_id,),
+            )
+            playlists.append(
+                {
+                    "id": pl_id,
+                    "name": pl_name,
+                    "created_at": pl_created,
+                    "items": [
+                        {
+                            "position": row[0],
+                            "content_type": row[1],
+                            "content_path": row[2],
+                            "title": row[3],
+                        }
+                        for row in await cursor.fetchall()
+                    ],
+                }
+            )
+
         backup = {
             "version": "1",
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -105,11 +156,13 @@ class BackupService(BaseService):
             "cards": cards,
             "radio_stations": stations,
             "podcasts": podcasts,
+            "playlists": playlists,
         }
 
         logger.info(
-            "Backup created: %d config keys, %d cards, %d stations, %d podcasts",
-            len(all_config), len(cards), len(stations), len(podcasts),
+            "Backup created: %d config keys, %d cards, %d stations, %d podcasts, "
+            "%d playlists",
+            len(all_config), len(cards), len(stations), len(podcasts), len(playlists),
         )
         return backup
 
@@ -169,6 +222,31 @@ class BackupService(BaseService):
             for field in ("name", "feed_url"):
                 if not isinstance(podcast.get(field), str) or not podcast[field].strip():
                     errors.append(f"podcasts[{i}]: missing or empty '{field}'")
+        for i, playlist in enumerate(data.get("playlists", [])):
+            if not isinstance(playlist, dict):
+                errors.append(f"playlists[{i}]: not a dict")
+                continue
+            if not isinstance(playlist.get("name"), str) or not playlist["name"].strip():
+                errors.append(f"playlists[{i}]: missing or empty 'name'")
+            items = playlist.get("items", [])
+            if not isinstance(items, list):
+                errors.append(f"playlists[{i}]: 'items' must be a list")
+                continue
+            for j, item in enumerate(items):
+                if not isinstance(item, dict):
+                    errors.append(f"playlists[{i}].items[{j}]: not a dict")
+                    continue
+                for field in ("content_type", "content_path"):
+                    if not isinstance(item.get(field), str) or not item[field].strip():
+                        errors.append(
+                            f"playlists[{i}].items[{j}]: missing or empty '{field}'"
+                        )
+                path = item.get("content_path")
+                if isinstance(path, str) and BackupService._path_looks_unsafe(path):
+                    errors.append(
+                        f"playlists[{i}].items[{j}]: content_path contains path "
+                        "traversal or absolute path"
+                    )
         if not isinstance(data.get("config", {}), dict):
             errors.append("'config' must be a dict")
         return errors
@@ -183,20 +261,38 @@ class BackupService(BaseService):
         if errors:
             raise ValueError(f"Invalid backup: {'; '.join(errors[:5])}")
 
-        counts = {"config": 0, "cards": 0, "stations": 0, "podcasts": 0}
+        counts = {
+            "config": 0,
+            "config_skipped": 0,
+            "cards": 0,
+            "stations": 0,
+            "podcasts": 0,
+            "playlists": 0,
+        }
 
-        # Restore config (skip auth secrets and hardware-specific keys)
-        config_data = data.get("config", {})
-        for key, value in config_data.items():
+        # Restore config — allowlist only, see module comment
+        skipped_keys: list[str] = []
+        for key, value in data.get("config", {}).items():
             if not isinstance(key, str):
+                counts["config_skipped"] += 1
                 continue
-            if any(key.startswith(prefix) for prefix in _RESTORE_CONFIG_SKIP_PREFIXES):
-                # auth.*: never overwrite secrets / PIN hashes.
-                # audio.*: originating box's hw:id likely doesn't exist on
-                # this Pi, would silence playback.
-                continue
-            await self._config.set(key, value)
+            if key in _RESTORE_DEVICE_KEYS:
+                checked = value
+            else:
+                try:
+                    checked = validate_public_config(key, value)
+                except ValueError as exc:
+                    skipped_keys.append(f"{key} ({exc})")
+                    counts["config_skipped"] += 1
+                    continue
+            await self._config.set(key, checked)
             counts["config"] += 1
+        if skipped_keys:
+            logger.warning(
+                "Backup import skipped %d config key(s) not settable via the "
+                "public API: %s",
+                len(skipped_keys), ", ".join(skipped_keys),
+            )
 
         # Restore cards
         for card in data.get("cards", []):
@@ -231,11 +327,44 @@ class BackupService(BaseService):
             )
             counts["podcasts"] += 1
 
+        # Restore playlists. The original id is kept so that cards pointing at
+        # "playlist:<id>" keep working. OR IGNORE covers both collisions on an
+        # already-populated box: a taken id and a name that only differs in
+        # capitalisation (unique NOCASE index). A skipped playlist keeps its
+        # existing content, so its items are skipped too.
+        for playlist in data.get("playlists", []):
+            cursor = await self._db.execute(
+                "INSERT OR IGNORE INTO playlists (id, name, created_at) VALUES (?, ?, ?)",
+                (playlist.get("id"), playlist["name"], playlist.get("created_at")),
+            )
+            if cursor.rowcount == 0:
+                logger.info(
+                    "Playlist '%s' already exists, left untouched", playlist["name"]
+                )
+                continue
+            playlist_id = cursor.lastrowid
+            for position, item in enumerate(playlist.get("items", []), start=1):
+                await self._db.execute(
+                    "INSERT OR IGNORE INTO playlist_items "
+                    "(playlist_id, position, content_type, content_path, title) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        playlist_id,
+                        item.get("position", position),
+                        item["content_type"],
+                        item["content_path"],
+                        item.get("title"),
+                    ),
+                )
+            counts["playlists"] += 1
+
         await self._db.commit()
 
         logger.info(
-            "Backup imported: %d config, %d cards, %d stations, %d podcasts",
-            counts["config"], counts["cards"], counts["stations"], counts["podcasts"],
+            "Backup imported: %d config (%d skipped), %d cards, %d stations, "
+            "%d podcasts, %d playlists",
+            counts["config"], counts["config_skipped"], counts["cards"],
+            counts["stations"], counts["podcasts"], counts["playlists"],
         )
         return counts
 

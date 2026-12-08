@@ -27,13 +27,14 @@ Für den Import fragt die Box nach der Experten-PIN — weil ein Import die gesa
 
 - Deine Figuren- und Karten-Zuordnungen (welche Figur spielt was).
 - Eltern-Einstellungen wie Lautstärke-Obergrenze und Standard-Einschlaftimer.
-- Die Hardware-Konfiguration, die der Einrichtungs-Assistent erkannt hat.
+- Was der Einrichtungs-Assistent über deine Box gelernt hat: die Belegung der Tasten und die Einstellung des Bewegungssensors.
 - Deine eigenen Playlisten.
 - Deine Liste gespeicherter Radio-Sender und Podcast-Feeds.
 
 **Nicht im Backup** (mit Absicht):
 
 - WLAN-Passwörter — werden aus Sicherheitsgründen nie gesichert.
+- Deine PIN — die bleibt beim Einspielen unangetastet. Eine Sicherungsdatei kann dich also nicht aus deiner Box aussperren. Auch die Einstellung des Lautsprecher-Ausgangs kommt nicht mit, weil sie zur jeweiligen Box gehört.
 - Musik-Dateien selbst — wegen der Größe. Die überträgst du bei Bedarf über die Upload-Funktion in der App.
 
 ## Nach einem Hardware-Wechsel

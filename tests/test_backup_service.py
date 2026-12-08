@@ -37,9 +37,14 @@ async def test_import_backup(backup_service) -> None:
 
     data = {
         "version": "1",
-        "config": {"player.max_volume": 70, "test.imported": "yes"},
+        "config": {"player.max_volume": 70, "gyro.enabled": True},
         "cards": [
-            {"card_id": "imported1", "name": "Imported", "content_type": "folder", "content_path": "path"},
+            {
+                "card_id": "imported1",
+                "name": "Imported",
+                "content_type": "folder",
+                "content_path": "path",
+            },
         ],
         "radio_stations": [],
         "podcasts": [],
@@ -49,7 +54,7 @@ async def test_import_backup(backup_service) -> None:
     assert counts["config"] == 2
     assert counts["cards"] == 1
 
-    assert await config.get("test.imported") == "yes"
+    assert await config.get("gyro.enabled") is True
     cursor = await db.execute("SELECT name FROM cards WHERE card_id = 'imported1'")
     row = await cursor.fetchone()
     assert row is not None
@@ -89,7 +94,7 @@ async def test_auth_not_overwritten(backup_service) -> None:
 
     data = {
         "version": "1",
-        "config": {"auth.jwt_secret": "malicious_secret", "normal.key": "ok"},
+        "config": {"auth.jwt_secret": "malicious_secret", "player.max_volume": 55},
         "cards": [],
         "radio_stations": [],
         "podcasts": [],
@@ -97,7 +102,7 @@ async def test_auth_not_overwritten(backup_service) -> None:
 
     await service.import_backup(data)
     assert await config.get("auth.jwt_secret") == "original_secret"
-    assert await config.get("normal.key") == "ok"
+    assert await config.get("player.max_volume") == 55
 
 
 @pytest.mark.asyncio

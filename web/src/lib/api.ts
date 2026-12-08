@@ -446,6 +446,7 @@ export interface SystemHealth {
 	rfid: ComponentHealth;
 	gyro: ComponentHealth;
 	audio: ComponentHealth;
+	buttons: ComponentHealth;
 	storage: ComponentHealth;
 	network: ComponentHealth;
 }

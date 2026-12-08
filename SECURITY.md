@@ -49,7 +49,7 @@ Wir bestätigen den Eingang innerhalb von **72 Stunden** und planen einen Fix in
 |-------|---------|--------|
 | 2026-04-16 | Pre-Beta-Audit (8 KRITISCH + 12 HOCH + 10 MITTEL) | Alle Findings außer den unten genannten behoben (K1–K3, K5–K8, H1–H12, M1–M10). Offen: K4 (Captive-Portal-First-Boot E2E auf echter Hardware — der Pi-Image-Pfad ist im Feldtest) und die Live-E2E-Prüfung von K5. Bewusst akzeptiert: Das Setup-WLAN „Tonado-Setup" ist offen (die Eltern haben vor der Einrichtung noch keine Zugangsdaten) und schließt sich erst mit dem Ende der Einrichtung; ein Inaktivitäts-Timeout dafür steht im Backlog. |
 
-Details: [`docs/archive/PRE-BETA-AUDIT.md`](docs/archive/PRE-BETA-AUDIT.md).
+Der ausführliche Befundbericht wird intern geführt; die behobenen Punkte stehen mit ihrer Wirkung im [CHANGELOG](CHANGELOG.md), die offenen im [BACKLOG](BACKLOG.md).
 
 ## Responsible Disclosure
 

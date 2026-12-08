@@ -2,7 +2,7 @@
 
 Dieser Ordner enthält die pi-gen Stage `stage-tonado`, die nach `stage2` (Pi OS
 Lite Bookworm) ausgeführt wird und ein flashbares Tonado-Image erzeugt.
-Architektur-Referenz: [`docs/für-entwickler/pi-image-architecture.md`](../../../docs/für-entwickler/pi-image-architecture.md).
+Architektur-Referenz: [`docs/fuer-entwickler/pi-image-architecture.md`](../../../docs/fuer-entwickler/pi-image-architecture.md).
 
 > Zielgruppe dieser README: Maintainer, die lokal ein Image bauen wollen. Eltern
 > sehen nur das fertige `.img.xz` auf der GitHub-Releases-Seite.

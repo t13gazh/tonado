@@ -84,7 +84,7 @@
 - Dokumentation für Endanwender
 
 ## Meilenstein 1.5: Beta-Readiness (vor v0.3.0-beta)
-> Pre-Beta-Härtung. Referenz: [`PRE-BETA-AUDIT.md`](../archive/PRE-BETA-AUDIT.md). Kein neues Feature, nur Qualität.
+> Pre-Beta-Härtung. Referenz: Pre-Beta-Audit (Bericht intern). Kein neues Feature, nur Qualität.
 
 - **Security-Härtung** (Phase 1): Auth-Lockdown nach Setup, X-Real-IP hinter nginx, Path-Traversal auf `/play-folder`, Captive-Portal WPA2 + Timeout, Watchdog entschärft, Tier-Checks, globales Rate-Limit, sanitized Error-Responses. ✅ erledigt
 - **Update-Härtung** (Phase 2): `asyncio.Lock` + pip-Rollback + Tests für `/update/apply`, `/update/check` PARENT-gated. ✅ erledigt

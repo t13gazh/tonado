@@ -63,6 +63,71 @@ if [[ "${SKIP_JUNK_CHECK:-0}" != "1" ]]; then
 fi
 # --- /Junk-file guard ------------------------------------------------------
 
+# --- Private-sibling guard -------------------------------------------------
+# This repository is public. A sibling repository holds the internal working
+# documents. The reference may only point one way: the internal repo may name
+# this one, never the other way round. Its mere name discloses structure that
+# does not belong in a public history -- and once pushed, a commit message or
+# an old revision cannot be taken back without rewriting published tags.
+#
+# This has already slipped through twice and been cleaned up once, which is
+# why it is a gate and not a note in a document.
+#
+# Checks the STAGED CONTENT of every text file plus the commit message. It
+# deliberately checks whole files rather than only added lines: the tracked
+# tree is clean today, so any occurrence at all is a regression. The patterns
+# are generic on purpose -- no actual repository name appears in this file.
+#
+# Bypass (rare, document why -- e.g. quoting a historical finding):
+#   SKIP_PRIVATE_CHECK=1 git commit ...
+if [[ "${SKIP_PRIVATE_CHECK:-0}" != "1" ]]; then
+  priv_re='([A-Za-z0-9_.-]+-priv''ate([^A-Za-z0-9]|$)|priv''at(es|en|e)[[:space:]]+(Arbeits-?)?Repo|priv''ate[[:space:]]+(working[[:space:]]+)?repo)'
+  hits=""
+
+  while IFS= read -r -d '' f; do
+    # The guard itself carries the patterns.
+    [[ "$f" == "scripts/hooks/pre-commit" ]] && continue
+    # Built frontend bundle: generated, never hand-written.
+    [[ "$f" == web/build/* ]] && continue
+    # grep -I skips binary content on its own, so no separate check.
+    found=$(git show ":$f" 2>/dev/null | grep -nEiI -- "$priv_re") || found=""
+    if [[ -n "$found" ]]; then
+      hits+="  $f"$'\n'
+      hits+=$(printf '%s\n' "$found" | head -5 | cut -c1-120 | sed 's/^/      /')$'\n'
+    fi
+  done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+  msg_f=".git/COMMIT_EDITMSG"
+  if [[ -f "$msg_f" ]]; then
+    msg_found=$(grep -nEi -- "$priv_re" "$msg_f") || msg_found=""
+    if [[ -n "$msg_found" ]]; then
+      hits+="  (Commit-Nachricht)"$'\n'
+      hits+=$(printf '%s\n' "$msg_found" | cut -c1-120 | sed 's/^/      /')$'\n'
+    fi
+  fi
+
+  if [[ -n "$hits" ]]; then
+    {
+      echo
+      echo "  Tonado private-sibling guard"
+      echo "  ----------------------------"
+      echo "  Dieser Commit wuerde die Existenz oder den Namen des internen"
+      echo "  Arbeits-Repos in dieses oeffentliche Repo schreiben:"
+      echo
+      printf '%s' "$hits"
+      echo "  Der Verweis darf nur in eine Richtung gehen: intern kennt"
+      echo "  oeffentlich, nicht umgekehrt. Bitte neutral formulieren, z.B."
+      echo "  \"wird intern gefuehrt\" ohne Repo-Namen und ohne Pfad."
+      echo
+      echo "  Ist die Nennung gewollt (etwa ein Zitat aus einem Altbefund):"
+      echo "    SKIP_PRIVATE_CHECK=1 git commit ..."
+      echo
+    } >&2
+    exit 1
+  fi
+fi
+# --- /Private-sibling guard ------------------------------------------------
+
 if [[ "${SKIP_DOC_CHECK:-0}" == "1" ]]; then
   exit 0
 fi

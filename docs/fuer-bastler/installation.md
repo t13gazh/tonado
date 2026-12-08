@@ -94,11 +94,11 @@ Siehe auch [SECURITY.md](../../SECURITY.md) für unser Sicherheitsmodell.
 | 3/11 | Tonado von GitHub klonen und Python-Umgebung einrichten |
 | 4/11 | Audio konfigurieren (HifiBerry erkennen oder Onboard-Audio) |
 | 5/11 | MPD (Music Player Daemon) konfigurieren |
-| 6/11 | Hardware-Interfaces prüfen und aktivieren (SPI, I2C, OnOff SHIM falls vorhanden) |
+| 6/11 | Hardware-Interfaces prüfen und aktivieren: SPI, I2C sowie die Kernel-Overlays für den OnOff SHIM (GPIO 17 Shutdown-Button, GPIO 4 Power-Off) |
 | 7/11 | systemd-Service einrichten (Tonado startet automatisch beim Booten) |
 | 8/11 | Frontend prüfen (ist im Repository enthalten) |
 | 9/11 | Nginx als Webserver einrichten (Port 80, Upload-Limit 500 MB) |
-| 10/11 | Kernel-Overlays für OnOff SHIM schreiben (GPIO 17 Shutdown-Button, GPIO 4 Power-Off) |
+| 10/11 | System optimieren (Bluetooth/Triggerhappy/ModemManager abschalten, Journal auf 30 MB / 7 Tage begrenzen, IPv6 deaktivieren) |
 | 11/11 | Berechtigungen setzen und Hardware-Erkennung ausführen |
 
 ### Dauer
@@ -141,12 +141,12 @@ Nach dem Neustart (ca. 30 Sekunden warten):
 
 **Einstellungen > System > Nach Updates suchen**
 
-Tonado prüft ob eine neue Version verfügbar ist und aktualisiert sich selbst.
+Auf Knopfdruck prüft Tonado, ob eine neue Version verfügbar ist, und installiert sie. Die Box sucht nicht von selbst nach Updates — der Anstoß kommt immer aus der App.
 
 ### Per SSH
 
 ```bash
-cd /opt/tonado && sudo -u pi git pull && sudo -u pi .venv/bin/pip install -e ".[pi]" -q && sudo systemctl restart tonado
+cd /opt/tonado && sudo -u pi git pull --ff-only origin main && sudo -u pi .venv/bin/pip install -e ".[pi]" -q && sudo systemctl restart tonado
 ```
 
 ## Deinstallation

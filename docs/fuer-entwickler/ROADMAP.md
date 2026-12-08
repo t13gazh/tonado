@@ -44,13 +44,13 @@
 - Karte → Ordner, Stream-URL, oder System-Kommando
 
 ### Phase 5: Content & Streams ✓
-> Nach dieser Phase: Musik-Upload via Browser, Podcast-Feeds, Internetradio, ARD Audiothek-Streams nutzbar.
+> Nach dieser Phase: Musik-Upload via Browser, Podcast-Feeds und Internetradio nutzbar.
 
 - File-Upload (mit Fortschritt; Resume bei Abbruch steht aus)
 - Ordner-/Playlist-Verwaltung
 - Cover-Art Zuweisung
 - Stream Service (Internetradio URLs)
-- Podcast-Feeds (RSS, Auto-Download)
+- Podcast-Feeds (RSS) — Folgen werden gelistet und gestreamt. **Automatischer Download noch nicht umgesetzt:** es gibt keinen Download-Code, `podcast_episodes.downloaded`/`local_path` werden nur gelesen. PO-Entscheidung 2026-12-08: Status korrigieren, Feature nicht bauen.
 - Vorkonfigurierter Katalog (deutsche Kindersender)
 
 ### Phase 6: Eltern-Einstellungen & Sicherheit ✓
@@ -86,7 +86,7 @@
 ## Meilenstein 1.5: Beta-Readiness (vor v0.3.0-beta)
 > Pre-Beta-Härtung. Referenz: Pre-Beta-Audit (Bericht intern). Kein neues Feature, nur Qualität.
 
-- **Security-Härtung** (Phase 1): Auth-Lockdown nach Setup, X-Real-IP hinter nginx, Path-Traversal auf `/play-folder`, Captive-Portal WPA2 + Timeout, Watchdog entschärft, Tier-Checks, globales Rate-Limit, sanitized Error-Responses. ✅ erledigt
+- **Security-Härtung** (Phase 1): Auth-Lockdown nach Setup, X-Real-IP hinter nginx, Path-Traversal auf `/play-folder`, Captive-Portal WPA2 + Timeout, Watchdog entschärft, Tier-Checks, globales Rate-Limit, sanitized Error-Responses. ✅ umgesetzt — ⚠️ aber **nicht abgeschlossen**: K-6 hebt die sudoers-Härtung aus (siehe „Stand heute")
 - **Update-Härtung** (Phase 2): `asyncio.Lock` + pip-Rollback + Tests für `/update/apply`, `/update/check` PARENT-gated. ✅ erledigt
 - **Test-Coverage** (Phase 3): playlist/button/websocket/gyro_service Service-Tests, parametrisierter Auth-Matrix-Test, 2s-Cooldown-Test. ✅ erledigt
 - **Captive-Portal + Install E2E** (Phase 4): First-Boot-Flow auf 2 SD-Images (Pi 3B+ + Zero W), Install-Script Idempotenz, nginx-Limits für Zero W. Pi 4 / Pi 5 Verifikation: Post-Beta. ⏳ braucht Hardware
@@ -99,6 +99,17 @@
 
 - **Flashbares Pi-Image (pi-gen)**: `tonado-*.img.xz` für arm64 (Pi 3B+/4/5/Zero 2 W) + armhf (Pi Zero W), per Raspberry Pi Imager flashbar, kein SSH/Terminal nötig. CI-Build aus `v*`-Tag, signiert (SHA256 + cosign keyless). ✅ erledigt (headless-Boot auf echter Hardware noch im Field-Test, bis dahin bleibt der SSH-Install-Pfad die erprobte Route)
 - **Setup-Wizard-Umbau (Single-Radio / Offline-first)**: Boot-Scan-Cache statt Live-Scan + manuelles SSID-Feld (CYW43455 kann nicht zugleich AP halten und scannen); Online-Abschluss schaltet um statt zu überlappen: der Setup-AP wird gestoppt, die Heim-WLAN-Verbindung versucht und bei Fehlschlag der Setup-AP wieder aufgespannt (`POST /api/setup/wifi/switch`) — ein Radio kann nicht gleichzeitig AP halten und sich verbinden (am Pi 3B+ gemessen, UAT 2026-10-29). Nach Erfolg findet das Handy die Box nicht von selbst wieder; der Wizard zeigt nach 45 s eine Hinweisseite mit QR-Code und `tonado.local`; neue Gabelung „Mit Heim-WLAN verbinden" vs. „Ohne Internet nutzen" mit permanentem Recovery-AP; Audio-Overlay schreibt `config.txt` + Auto-Reboot am Setup-Ende. ✅ erledigt
+
+## Stand heute (2026-12-08)
+
+Letzter Tag: **`v0.4.1-beta`** (2026-06-11). Darauf liegt eine **ungetaggte Dezember-Welle** auf `main` — Lizenzwechsel auf GPL-3.0, zwei geschlossene Sicherheitslücken (Werksreset ohne Auth, umgehbare PIN-Sperre), die WLAN-/Setup-AP-Fixes und zwei Doku-Audits; nachzulesen im Abschnitt „Unreleased" des [CHANGELOG](../../CHANGELOG.md).
+
+Die Häkchen in den Meilensteinen 1 bis 1.6 beziehen sich darauf, dass die jeweilige Funktion **gebaut** ist, nicht darauf, dass alles daran erledigt wäre. Offen und im [Backlog](../../BACKLOG.md) geführt:
+
+- **K-6 (HOCH, offen)** — zwischen Dienst-Code und root-ausgeführtem Code fehlt eine Integritätsgrenze. Damit ist die unter Meilenstein 1.5 als erledigt geführte **Security-Härtung Phase 1 nicht abgeschlossen**: die sudoers-Härtung verliert durch K-6 ihre Wirkung. Lösungsweg steht, Behebung läuft, betrifft Installer, Image-Stage und Update-Pfad gemeinsam.
+- **M-1 bis M-11 (offen)** — verifizierte Korrektheits-Befunde aus dem Audit 2026-12-01 (PIN-Prüfung blockiert die Event-Loop, kein MPD-Reconnect, Restore ohne Schlüssel-Whitelist, nicht-atomarer WLAN-Riegel, fehlende Zeitbudgets u. a.).
+- **Headless-Erstboot mit nicht-technischen Eltern** — noch nicht durchlaufen; die Entwickler-Prüfung am Pi 3B+ (29.10.2026) deckt nur einen Teil des Wegs ab.
+- **Pi Zero W fällt (PO-Entscheidung 2026-12-08)** — Minimum ist der Pi 3B. Die Prinzipien unten sprechen noch vom Zero W als Performance-Referenz; das wird mit der Trixie-/Mindest-Hardware-Welle nachgezogen.
 
 ## Meilenstein 2: Erweiterungen (Zukunft)
 

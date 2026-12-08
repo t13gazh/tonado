@@ -6,7 +6,7 @@ Status: **Implementiert** in [`.github/workflows/pi-image.yml`](../../.github/wo
 
 > **Abweichung zu diesem RFC:** Abschnitt 3 unten beschreibt einen **verworfenen** Tarball-Ansatz mit npm-Build im Runner. Die reale Stage ([`scripts/pi-gen-stage/stage-tonado/02-tonado-code`](../../scripts/pi-gen-stage/stage-tonado/02-tonado-code/00-run.sh)) holt den Code per `git clone --branch <tag>` **im Chroot** und installiert `.[pi]` dort; `web/build/` ist im Repo committed, der Workflow baut kein Frontend. Der Workflow übergibt nur `TONADO_VERSION` + `TONADO_EXPECTED_SHA` via pi-gen-`config`. Weitere bewusste Abweichungen: kein `pi-gen/work`-Cache (Korrektheit vor Geschwindigkeit beim Bring-up); QEMU-Smoke-Test ist `continue-on-error` und primär eine Offline-Rootfs-Inspektion (siehe [`scripts/ci/qemu-smoke.sh`](../../scripts/ci/qemu-smoke.sh)); beide `pi-gen`-Refs (arm64 und armhf) sind per Commit-SHA auf die Bookworm-Branches gepinnt (`PI_GEN_REF_ARM64`/`PI_GEN_REF_ARMHF` im Workflow; `master` wäre Trixie).
 >
-> **Ebenfalls Entwurfsstand:** Die Abschnitte 2, 4, 6, 7 und 9 sowie die YAML-Skelette beschreiben den ursprünglichen Plan. Maßgeblich ist der Workflow: `workflow_dispatch` hat die Inputs `tag` (Pflicht) und `upload`; der Pull-Request-Trigger baut beide Targets von `main` und hat keinen Branch-Filter; der Release wird mit `gh release create --prerelease` und `GH_REPO` angelegt; ein blockierender Guard (`scripts/ci/assert-no-baked-db.sh`) verhindert eine eingebackene Datenbank; der Job `update-release-notes` ruft `scripts/ci/release-notes.sh` auf; `FIRST_USER_PASS` wird zufällig pro Build gesetzt.
+> **Ebenfalls Entwurfsstand:** Die Abschnitte 2, 4, 6, 7 und 9 sowie die YAML-Skelette beschreiben den ursprünglichen Plan. Maßgeblich ist der Workflow: `workflow_dispatch` hat die Inputs `tag` (Pflicht) und `upload`; der Pull-Request-Trigger baut beide Targets von `main` und hat keinen Branch-Filter; der Release wird mit `gh release create --prerelease` und `GH_REPO` angelegt; ein blockierender Guard (`scripts/ci/assert-no-baked-db.sh`) verhindert eine eingebackene Datenbank; der Job `update-release-notes` ruft `scripts/ci/release-notes.sh` auf; `FIRST_USER_PASS` wird zufällig pro Build gesetzt. **Die Action-Versionen in den YAML-Skeletten unten sind Entwurfsstand und werden nicht gepflegt** — verbindlich sind die Tags im Workflow selbst (derzeit `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `docker/setup-qemu-action@v4`, `sigstore/cosign-installer@v3`, `actions/attest-build-provenance@v4`).
 
 ---
 
@@ -18,9 +18,14 @@ Drei Trigger, jeweils mit unterschiedlichem Seiteneffekt:
 |---------|-------|---------------------------|-------|
 | `push` Tag `v*` (z. B. `v0.4.0-beta`) | ja | ja | Produktiver Release-Build |
 | `workflow_dispatch` (manuell) | ja | optional (`inputs.upload=true`) | Testing, Hotfix-Rebuild ohne neuen Tag |
-| `pull_request` gegen `main` mit Pfad-Filter auf `scripts/pi-gen-stage/**` oder `.github/workflows/pi-image.yml` | ja (Dry-Run, nur Zero-W-Variante) | nein | Regressionsschutz, wenn jemand an der Stage schraubt |
+| `pull_request` mit Pfad-Filter (**ohne** Branch-Filter: `scripts/pi-gen-stage/**`, `system/**`, `.github/workflows/pi-image.yml`, `scripts/ci/qemu-smoke.sh`, `scripts/ci/release-notes.sh`, `scripts/ci/assert-no-baked-db.sh`) | ja (Dry-Run, **beide** Matrix-Varianten, gebaut wird `main`) | nein | Regressionsschutz, wenn jemand an der Stage schraubt |
 
-Begründung PR-Dry-Run: Image-Build ist teuer (Minuten/Bandbreite). Nur wenn die Stage oder der Workflow selbst geändert wird, lohnt ein PR-Build. Ergebnis wird nur als Artifact aufgehoben (7 Tage), nicht als Release.
+Begründung PR-Dry-Run: Image-Build ist teuer (Minuten/Bandbreite). Nur wenn die Stage, die `system/`-Dateien, der Workflow oder eines der drei CI-Skripte geändert wird, lohnt ein PR-Build. Ergebnis wird nur als Artifact aufgehoben (7 Tage), nicht als Release.
+
+Zwei Details, die der Workflow anders macht als der ursprüngliche Entwurf und die hier maßgeblich sind:
+
+- **Kein Branch-Filter.** `on.pull_request` hat nur `paths`, kein `branches`. Ein PR gegen einen beliebigen Zielbranch löst den Dry-Run aus, sobald ein gefilterter Pfad betroffen ist.
+- **Beide Varianten, gebaut wird `main`.** Die Matrix läuft im PR unverändert (`arm64`/`pi-3plus-4-5` **und** `armhf`/`pi-zero-w`). Der Checkout nimmt den PR-Head, aber der Schritt „Resolve build tag + expected SHA“ setzt für `pull_request` bewusst `TAG=main`, weil im Chroot `git clone --branch <TAG>` gegen github.com läuft und für einen PR kein Release-Tag existiert. Der Dry-Run prüft also die **geänderte Stage** gegen den **Code von `main`**.
 
 ```yaml
 on:
@@ -285,7 +290,7 @@ update-release-body:
       ${{ steps.sum.outputs.file }}
 
 - name: Attest provenance
-  uses: actions/attest-build-provenance@v2
+  uses: actions/attest-build-provenance@v4
   with:
     subject-path: pi-gen/deploy/${{ steps.sum.outputs.file }}
 ```
@@ -497,7 +502,7 @@ jobs:
             --output-certificate "${{ steps.sum.outputs.file }}.pem" \
             "${{ steps.sum.outputs.file }}"
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with: { subject-path: 'pi-gen/deploy/${{ steps.sum.outputs.file }}' }
 
       - name: Upload artifact (always, for PR dry-runs)

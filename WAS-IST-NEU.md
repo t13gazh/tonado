@@ -8,6 +8,28 @@ Markdown-Formatierungen wie **fett** oder *kursiv* — nur Klartext,
 Die ausführliche Änderungs-Historie für Entwickler steht in
 [CHANGELOG.md](CHANGELOG.md).
 
+## [Unreleased]
+
+### Wichtig: bitte das Passwort des Notfall-WLANs erneuern
+
+Wir haben eine Lücke gefunden und geschlossen. Sie betrifft dich, wenn du bei der Einrichtung keine Experten-PIN vergeben hast — das war erlaubt und wohl der Normalfall. In diesem Fall konnte jedes Gerät in deinem WLAN deine Box ohne Anmeldung zurücksetzen und danach das Passwort des Notfall-WLANs im Klartext auslesen.
+
+Hat deine Box ohne Experten-PIN in einem WLAN gehängt, behandle dieses Passwort als verraten und vergib ein neues. So geht das:
+
+- Einstellungen öffnen, beim Abschnitt Experten-PIN eine Experten-PIN setzen und sich damit anmelden.
+- Weiter zu System, dort auf Einrichtung neu starten tippen.
+- Im Schritt Notfall-WLAN auf Neues Passwort vorschlagen tippen und mit Übernehmen speichern. Den neuen Namen und das neue Passwort gleich aufschreiben.
+
+Nach diesem Update gilt: Solange die Einrichtung läuft, bleibt der Weg zum Zurücksetzen als Rettungsanker offen. Ist die Einrichtung abgeschlossen, braucht er eine PIN.
+
+### Was du sonst merkst
+
+- Die Box kommt nach einem Update nicht mehr in eine Startschleife, wenn zwei deiner Playlisten sich nur in Groß- und Kleinschreibung unterscheiden (etwa „Mix" und „mix"). Beide bleiben erhalten.
+- Tonado steht jetzt unter einer Lizenz, die verhindert, dass jemand daraus eine geschlossene Box mit Abo-Zwang macht. Für dich ändert sich nichts — deine Musik und deine Daten gehören weiter dir.
+- Die Anleitungen für Eltern wurden mit der App abgeglichen: Die beschriebenen Wege gibt es jetzt wirklich genau so.
+
+Deine Figuren, Einstellungen und Musik bleiben beim Update erhalten.
+
 ## [0.4.1-beta] — 2026-06-11
 
 ### Einrichtung ohne Stolpersteine

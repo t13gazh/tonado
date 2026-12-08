@@ -30,14 +30,24 @@ cd pi-gen
 
 # WICHTIG: pi-gen auf einen konkreten Commit-SHA pinnen, nicht auf den Branch.
 # Branch-HEADs können jederzeit ändern -- das bricht die Reproduzierbarkeit
-# unserer Image-Builds. Für die armhf-Variante (Pi Zero W) entsprechend den
-# master-HEAD pinnen.
+# unserer Image-Builds.
 #
-# Aktueller bookworm-arm64-Pin (Stand 2026-06-02, wie im Workflow):
+# pi-gen hat je Debian-Release einen eigenen Zweig:
+#   master         -> Trixie (Debian 13) -- NICHT unsere Grundlage
+#   bookworm       -> armhf  (Debian 12 / Pi OS 12)
+#   bookworm-arm64 -> arm64  (Debian 12 / Pi OS 12)
+# Tonado baut auf Bookworm. 'master' auszuchecken liefert ein Trixie-Image
+# und weicht damit vom CI-Build ab.
+#
+# Dieselben Pins wie im Workflow (.github/workflows/pi-image.yml, PI_GEN_REF_*,
+# Stand 2026-06-02):
+#   arm64 (Pi 3B+/4/5):
 git checkout 67262a4ad0959aab2a9d84a6392b1967999e8f50
+#   armhf (Pi Zero W):
+#   git checkout de9df5623109331cebf990578f342583d9138376
 # Refresh vor jedem Release-Build:
-#   git fetch origin && git ls-remote https://github.com/RPi-Distro/pi-gen arm64
-# Dann den README-Eintrag hier aktualisieren und committen.
+#   git ls-remote --heads https://github.com/RPi-Distro/pi-gen
+# Dann die Pins im Workflow UND den README-Eintrag hier aktualisieren.
 
 # Tonado-Stage in pi-gen reinkopieren
 cp -r ~/Repos/tonado/scripts/pi-gen-stage/stage-tonado ./stage-tonado
@@ -56,7 +66,11 @@ Im pi-gen-Root eine Datei `config` anlegen (wird von `build-docker.sh` gelesen):
 
 ```bash
 # ~/Repos/pi-gen/config
-IMG_NAME='tonado-0.3.1-beta-arm64'
+# Achtung: stage-tonado/EXPORT_IMAGE setzt IMG_NAME='tonado' und
+# IMG_SUFFIX='-tonado' und überschreibt diesen Wert beim Export. Der Dateiname
+# in deploy/ wird also von pi-gen gebildet, nicht von dieser Zeile -- siehe
+# Abschnitt "Build".
+IMG_NAME='tonado'
 RELEASE='bookworm'
 STAGE_LIST="stage0 stage1 stage2 stage-tonado"
 TARGET_HOSTNAME='tonado'
@@ -88,24 +102,34 @@ FIRST_USER_PASS='<zufälliges-Passwort>'
 export TONADO_VERSION TONADO_EXPECTED_SHA
 ```
 
-Für die 32-bit-Variante (Pi Zero W Original): `IMG_NAME='tonado-0.3.1-beta-armhf'`
-und `ARCH=armhf` ergänzen. Details siehe pi-gen-README.
+Für die 32-bit-Variante (Pi Zero W Original) `ARCH='armhf'` ergänzen und den
+armhf-Pin aus dem Setup-Block verwenden. Details siehe pi-gen-README.
 
 ## Build
 
 ```bash
 cd ~/Repos/pi-gen
-./build-docker.sh
+# DOCKER_BUILDKIT=0 ist Pflicht: pi-gens Dockerfile beginnt mit
+# 'FROM i386/debian:bookworm'. BuildKit (Default auf aktuellen Docker-Versionen)
+# bricht am Plattform-Check ab ("InvalidBaseImagePlatform: ... pulled with
+# platform linux/386, expected linux/amd64"). Der klassische Builder prüft das
+# nicht. Der Workflow setzt dieselbe Variable.
+DEBIAN_FRONTEND=noninteractive DOCKER_BUILDKIT=0 sudo --preserve-env=DEBIAN_FRONTEND,DOCKER_BUILDKIT ./build-docker.sh
 ```
 
-Ergebnis:
+Ergebnis: Der Dateiname in `deploy/` kommt von pi-gen (Build-Datum +
+`IMG_NAME` + `IMG_SUFFIX` aus `stage-tonado/EXPORT_IMAGE`) und enthält
+**keine** Tonado-Version. Nicht raten -- nachsehen und umbenennen, genau wie
+der Workflow-Schritt „Locate + rename image" es tut:
 
+```bash
+cd ~/Repos/pi-gen/deploy
+ls -la *.img.xz                      # tatsächlichen Namen ablesen
+mv <gefundener-name>.img.xz tonado-v0.4.1-beta-pi-3plus-4-5.img.xz
 ```
-~/Repos/pi-gen/deploy/
-├── tonado-0.4.1-beta-arm64.img.xz          # Flashbar (z.B. mit Raspberry Pi Imager)
-├── tonado-0.3.1-beta-arm64.info            # Paketliste des Builds
-└── tonado-0.4.1-beta-arm64.img.sha256      # Wird NICHT von pi-gen erzeugt -- manuell per 'sha256sum > ...'
-```
+
+Neben dem Image legt pi-gen eine `*.info` mit der Paketliste des Builds ab.
+Eine `.sha256`-Datei erzeugt pi-gen **nicht** -- siehe nächster Abschnitt.
 
 ## Nach dem Build
 
@@ -123,8 +147,11 @@ Ergebnis:
 stage-tonado/
 ├── prerun.sh                           # Copy rootfs from stage2
 ├── EXPORT_IMAGE                        # IMG_NAME + IMG_SUFFIX für pi-gen
-├── 00-packages                         # apt Runtime + Build-Deps
+│                                       #   (überschreibt IMG_NAME aus 'config')
 ├── 01-sys-tweaks/
+│   ├── 00-packages                     # apt Runtime + Build-Deps (pi-gen liest
+│   │                                   #   00-packages je Substage, nicht im
+│   │                                   #   Stage-Wurzelverzeichnis)
 │   ├── 00-run.sh                       # config.txt.append (explizit kopiert,
 │   │                                   #   fail-loud), enable distro-units
 │   └── files/
@@ -133,10 +160,13 @@ stage-tonado/
 │   └── 00-run.sh                       # git clone + SHA-Pin + pip install (chroot)
 ├── 03-tonado-config/
 │   └── 00-run.sh                       # mpd.conf, nginx-Site (+Captive-Portal-
-│                                       #   Probes), sudoers, i2c-dev, journald,
-│                                       #   Dienste deaktivieren, ipv6, machine-id/ssh
+│                                       #   Probes), sudoers, polkit-Regel für
+│                                       #   NetworkManager, WLAN-Land DE, i2c-dev,
+│                                       #   journald, Dienste deaktivieren/maskieren,
+│                                       #   ipv6, machine-id/ssh
 ├── 04-tonado-finalize/
-│   └── 00-run.sh                       # apt purge, chown, unit symlinks+enable
+│   └── 00-run.sh                       # apt purge, Eigentumsrechte, Units nach
+│                                       #   /etc/systemd/system + enable
 └── README.md                           # diese Datei
 
 # pi-gen kopiert files/ NICHT automatisch: nur 00-packages, *-patches, *-debconf
@@ -146,7 +176,10 @@ stage-tonado/
 
 # Systemd-Unit-Files sind NICHT im Stage-Tree. Sie leben im Tonado-Repo unter
 # /opt/tonado/system/*.service und werden in Stage 04 (finalize) nach
-# /etc/systemd/system symlinkt. Single source of truth = Tonado-Repo.
+# /etc/systemd/system gebracht. Single source of truth = Tonado-Repo.
+# Wie genau (Symlink vs. root-eigene Kopie) hängt am Umbau zur
+# Integritätsgrenze -- maßgeblich ist 04-tonado-finalize/00-run.sh selbst,
+# Hintergrund in pi-image-architecture.md Abschnitt 7.5.
 
 # Es gibt KEINE statische NetworkManager-Unmanaged-Conf mehr (WP1): wlan0 wird
 # nur dynamisch von setup-ap.sh unmanaged gesetzt, solange der AP läuft.

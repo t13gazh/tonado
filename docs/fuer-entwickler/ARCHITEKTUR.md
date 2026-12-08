@@ -52,35 +52,37 @@ Tonado folgt einer **Service-Architektur**: Unabhängige Python-Services kommuni
                   :6600  SPI   Pins  Bus    WAL
 ```
 
-## Services im Überblick (Stand v0.4.1-beta)
+## Services im Überblick (Stand: Arbeitsstand `e6b4710`, nach v0.4.1-beta)
 
-Tonado hat aktuell 21 Python-Services/Layer. Die wichtigsten neun sind unten detailliert, die komplette Liste steht in der Tabelle.
+Tonado hat aktuell 23 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
 
-| Service | LOC | Zweck |
-|---------|-----|-------|
-| `event_bus` | ~55 | In-process Publish/Subscribe für asynchrone Service-Kommunikation |
-| `config_service` | ~135 | SQLite-basierte Key-Value-Konfiguration mit Type-Inference |
-| `auth_service` | ~180 | PIN-Hash, JWT-Tokens, Tier-Auth, Setup-Seal |
-| `player_service` | ~400 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
-| `card_service` | ~270 | RFID-Scan-Loop, Mapping, 2s-Cooldown, Resume-Position |
-| `library_service` | ~210 | Media-Ordner verwalten, Upload-Pfade, Cover-Art, Dauer |
-| `stream_service` | ~330 | Radio + Podcasts (RSS), httpx-basiert mit SSRF-Schutz |
-| `playlist_service` | ~190 | User-Playlists quer über Library/Streams/Podcasts |
-| `timer_service` | ~260 | Sleep-Timer, Volume-Enforcement, Idle-Loop, Resume-Save |
-| `system_service` | ~400 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
-| `backup_service` | ~210 | Export/Import von Config + Cards + Playlists als JSON |
-| `gyro_service` | ~310 | MPU6050-Polling, Gesture-Dispatch, Kalibrierung |
-| `button_service` | ~200 | GPIO-Button-Scanning (Setup) + Runtime-Listener |
-| `wifi_service` | ~360 | NetworkManager-Wrapper (Scan, Connect, Status), 10 s Status-Timeout + Subprocess-Cleanup |
-| `setup_wizard` | ~230 | First-Boot-State-Machine, Hardware-Fingerprint |
-| `captive_portal` | ~240 | hostapd/dnsmasq-Orchestrierung für AP-Setup-Modus + Auto-Fallback (Owner-Flag: setup/auto/manual) |
-| `connectivity_monitor` | ~330 | WLAN-Watchdog, triggert Captive Portal bei anhaltendem WLAN-Ausfall (Auto-Fallback AP) |
-| `hardware_detector` | ~95 | Kombiniert RFID/Audio/Gyro/Pi-Detection in `HardwareProfile` |
-| `websocket_hub` | ~110 | WebSocket-Fanout für Echtzeit-Events (State, Karten, Gesten) |
-| `playback_dispatcher` | ~150 | Mappt Karten/Gesten/Buttons auf konkrete Player-Aktionen |
-| `base_service` | ~25 | Start/Stop-Lifecycle-Mixin für alle oben genannten |
+| Service | Datei | LOC | Zweck |
+|---------|-------|-----|-------|
+| `base` | `core/services/base.py` | ~25 | Start/Stop-Lifecycle-Mixin für die Services dieser Tabelle |
+| `event_bus` | `core/services/event_bus.py` | ~55 | In-process Publish/Subscribe für asynchrone Service-Kommunikation |
+| `hardware_detector` | `core/services/hardware_detector.py` | ~95 | Kombiniert RFID/Audio/Gyro/Pi-Detection in `HardwareProfile` |
+| `dependencies` | `core/dependencies.py` | ~130 | DI-Schicht: FastAPI-Dependencies, die Router an Service-Instanzen binden |
+| `config_service` | `core/services/config_service.py` | ~140 | SQLite-basierte Key-Value-Konfiguration mit Type-Inference |
+| `DatabaseManager` | `core/database.py` | ~150 | Eine geteilte SQLite-Verbindung, WAL-Modus, Schema-Anlage und idempotente Migrationen |
+| `websocket_hub` | `core/services/websocket_hub.py` | ~165 | WebSocket-Fanout für Echtzeit-Events (State, Karten, Gesten) |
+| `playback_dispatcher` | `core/playback_dispatcher.py` | ~185 | Mappt Karten/Gesten/Buttons auf konkrete Player-Aktionen |
+| `auth_service` | `core/services/auth_service.py` | ~195 | PIN-Hash, JWT-Tokens, Tier-Auth, Setup-Seal |
+| `button_service` | `core/services/button_service.py` | ~200 | GPIO-Button-Scanning (Setup) + Runtime-Listener |
+| `backup_service` | `core/services/backup_service.py` | ~245 | Export/Import von Config, Karten, Radio-Sendern und Podcast-Feeds als JSON (Playlisten sind nicht enthalten) |
+| `captive_portal` | `core/services/captive_portal.py` | ~250 | hostapd/dnsmasq-Orchestrierung für AP-Setup-Modus + Auto-Fallback (Owner-Flag: setup/auto/manual/offline) |
+| `playlist_service` | `core/services/playlist_service.py` | ~270 | User-Playlists quer über Library/Streams/Podcasts |
+| `card_service` | `core/services/card_service.py` | ~280 | RFID-Scan-Loop, Mapping, 2s-Cooldown, Resume-Position |
+| `gyro_service` | `core/services/gyro_service.py` | ~360 | MPU6050-Polling, Gesture-Dispatch, Kalibrierung |
+| `setup_wizard` | `core/services/setup_wizard.py` | ~365 | First-Boot-State-Machine, Hardware-Fingerprint |
+| `library_service` | `core/services/library_service.py` | ~385 | Media-Ordner verwalten, Upload-Pfade, Cover-Art, Dauer |
+| `stream_service` | `core/services/stream_service.py` | ~390 | Radio + Podcasts (RSS), httpx-basiert mit SSRF-Schutz |
+| `timer_service` | `core/services/timer_service.py` | ~390 | Sleep-Timer, Volume-Enforcement, Idle-Loop, Resume-Save |
+| `connectivity_monitor` | `core/services/connectivity_monitor.py` | ~415 | WLAN-Watchdog, triggert Captive Portal bei anhaltendem WLAN-Ausfall (Auto-Fallback AP) |
+| `player_service` | `core/services/player_service.py` | ~465 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
+| `system_service` | `core/services/system_service.py` | ~545 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
+| `wifi_service` | `core/services/wifi_service.py` | ~1130 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
 
-Tests: 498 gesammelt, davon 497 grün und 1 übersprungen (gemessen am Arbeitsstand `51caf10`, `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
+Tests: 503 gesammelt, davon 502 grün und 1 übersprungen (gemessen am Arbeitsstand `e6b4710` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
 
 ## Services im Detail
 
@@ -103,8 +105,8 @@ Tests: 498 gesammelt, davon 497 grün und 1 übersprungen (gemessen am Arbeitsst
 - **Metadata:** Ordnername ist Titel. Dauer und eingebettete Cover liest `mutagen` aus den Audio-Dateien; ein Cover-Bild im Ordner (`cover.jpg`) hat Vorrang.
 
 ### Stream Service
-- **Aufgabe:** Internetradio, Podcasts (RSS), ARD Audiothek Streams
-- **Podcast:** RSS-Feed parsen, neue Folgen automatisch downloaden
+- **Aufgabe:** Internetradio und Podcasts (RSS)
+- **Podcast:** RSS-Feed parsen, Folgen auflisten und als Stream abspielen. **Automatischer Download der Folgen ist noch nicht umgesetzt** — die Spalten `downloaded` und `local_path` in `podcast_episodes` werden gelesen, aber nie gesetzt; es gibt keinen Download-Code. Die Config `podcasts.auto_download` ist entsprechend wirkungslos.
 - **Radio:** URL-basiert, vorkonfigurierter Katalog deutscher Kindersender
 - **MPD:** Streams werden als MPD-Playlist-Einträge behandelt
 
@@ -146,7 +148,7 @@ Leichtgewichtiger In-Process Event-Bus (asyncio). Kein externer Message-Broker (
 card_service.on("card_scanned") → event_bus → player_service.play(card_mapping)
 
 # Beispiel: Kind drückt GPIO-Button
-gpio_service.on("button_press", "next") → event_bus → player_service.next()
+button_service.on("button_press", "next") → event_bus → playback_dispatcher → player_service.next()
 
 # Beispiel: MPD State Change → WebSocket Push
 player_service.on("state_changed") → event_bus → websocket_hub.broadcast(state)
@@ -154,36 +156,81 @@ player_service.on("state_changed") → event_bus → websocket_hub.broadcast(sta
 
 ## Datenmodell
 
-### SQLite Schema (Kern)
+### SQLite Schema
+
+Eine Datenbank (`tonado.db`), eine geteilte Verbindung (`DatabaseManager`, `core/database.py`). Quelle der Wahrheit ist `core/database.py` — der folgende Auszug ist eine Kopie davon.
 
 ```sql
 -- Card-to-Content Mapping
-CREATE TABLE cards (
+CREATE TABLE IF NOT EXISTS cards (
     card_id TEXT PRIMARY KEY,     -- RFID UID
     name TEXT,                    -- "Die drei ???, Folge 1"
     content_type TEXT NOT NULL,   -- 'folder', 'stream', 'podcast', 'command'
     content_path TEXT NOT NULL,   -- Pfad, URL oder Kommando
     cover_path TEXT,              -- Cover-Art Pfad
-    resume_position INTEGER DEFAULT 0,  -- Sekunden (Hörbuch-Fortschritt)
+    resume_position REAL DEFAULT 0,  -- Sekunden (Hörbuch-Fortschritt)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Konfiguration
-CREATE TABLE config (
+CREATE TABLE IF NOT EXISTS config (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,
     type TEXT DEFAULT 'string'   -- 'string', 'int', 'bool', 'json'
 );
 
--- Podcast-Feeds
-CREATE TABLE podcasts (
-    id INTEGER PRIMARY KEY,
+-- Radio-Sender
+CREATE TABLE IF NOT EXISTS radio_stations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    feed_url TEXT NOT NULL,
+    url TEXT NOT NULL UNIQUE,
+    category TEXT DEFAULT 'custom',
+    logo_url TEXT
+);
+
+-- Podcast-Feeds
+CREATE TABLE IF NOT EXISTS podcasts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    feed_url TEXT NOT NULL UNIQUE,
     last_checked TIMESTAMP,
-    auto_download BOOLEAN DEFAULT 1
+    auto_download INTEGER DEFAULT 1,   -- wirkungslos, es gibt keinen Download-Code
+    logo_url TEXT
+);
+
+-- Podcast-Folgen
+CREATE TABLE IF NOT EXISTS podcast_episodes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    podcast_id INTEGER NOT NULL REFERENCES podcasts(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    audio_url TEXT NOT NULL,
+    published TEXT,
+    duration TEXT,
+    downloaded INTEGER DEFAULT 0,   -- wird nur gelesen, nie gesetzt
+    local_path TEXT,                -- dito
+    image_url TEXT,
+    UNIQUE(podcast_id, audio_url)
+);
+
+-- Playlisten
+CREATE TABLE IF NOT EXISTS playlists (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS playlist_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    content_type TEXT NOT NULL,
+    content_path TEXT NOT NULL,
+    title TEXT,
+    UNIQUE(playlist_id, position)
 );
 ```
+
+Der `UNIQUE`-Index auf `playlists(name COLLATE NOCASE)` liegt bewusst **nicht** im Schema-Skript, sondern in `DatabaseManager._migrate()`: ein Bestand mit „Mix" und „mix" würde das Statement scheitern lassen, und ein Fehler innerhalb von `executescript()` bricht den Start ab — systemd würde endlos neu starten. Ebenfalls in `_migrate()`: das Nachrüsten von `podcast_episodes.image_url`.
 
 ## Filesystem-Layout (auf dem Pi)
 
@@ -195,8 +242,8 @@ CREATE TABLE podcasts (
 │   ├── routers/                # API-Routen
 │   └── schemas/                # Pydantic Models
 ├── web/                        # Frontend Build (statisch)
-├── config/                     # tonado.db (SQLite)
-└── logs/                       # → tmpfs (RAM)
+├── system/                     # Install-/Boot-Skripte, systemd-Units
+└── config/                     # tonado.db (SQLite)
 
 ~/tonado/                       # User-Daten
 ├── media/                      # Audio-Bibliothek
@@ -206,8 +253,10 @@ CREATE TABLE podcasts (
 │   │   └── track02.mp3
 │   └── Bibi Blocksberg/
 │       └── ...
-└── podcasts/                   # Heruntergeladene Podcast-Folgen
+└── podcasts/                   # angelegt, aber leer — Podcast-Download ist nicht umgesetzt
 ```
+
+**Logs gehen nach journald**, nicht in ein Verzeichnis unter `/opt/tonado`. Abrufen mit `journalctl -u tonado -f`; das Install-Script begrenzt das Journal auf 30 MB / 7 Tage, um SD-Schreibvorgänge zu sparen.
 
 ## Sicherheit
 

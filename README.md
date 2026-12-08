@@ -93,7 +93,7 @@ Ausführliche Anleitung mit Troubleshooting: **[Installationsanleitung](docs/fue
 Oder per SSH:
 
 ```bash
-cd /opt/tonado && sudo -u pi git pull && sudo -u pi .venv/bin/pip install -e ".[pi]" -q && sudo systemctl restart tonado
+cd /opt/tonado && sudo -u pi git pull --ff-only origin main && sudo -u pi .venv/bin/pip install -e ".[pi]" -q && sudo systemctl restart tonado
 ```
 
 ## Für Entwickler
@@ -104,9 +104,9 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 
 ## Status
 
-> **Beta (v0.4.1)** — Installierbar und funktionsfähig auf Pi 3B+ und Pi Zero W. Das **flashbare Pi-Image** samt [Eltern-Anleitung](docs/fuer-eltern/flashen.md) — SD-Karte flashen, Box starten, im Browser einrichten, kein SSH nötig. v0.4.1-beta bringt den headless-Boot-Fix und den überarbeiteten Setup-Wizard (Wahl zwischen Heim-WLAN und reinem Offline-Betrieb, funktionierende WLAN-Liste, echte Audio-Aktivierung). Dieser headless-Image-Pfad wird gerade auf echter Hardware mit nicht-technischen Eltern validiert; der bewährte SSH-Pfad (`curl | sudo bash`) bleibt als Fallback. [Changelog](CHANGELOG.md) · [Install-Strategie](docs/fuer-entwickler/install-strategy.md)
+> **Beta (v0.4.1)** — Installierbar und funktionsfähig auf Pi 3B+ und Pi Zero W. Das **flashbare Pi-Image** samt [Eltern-Anleitung](docs/fuer-eltern/flashen.md) — SD-Karte flashen, Box starten, im Browser einrichten, kein SSH nötig. v0.4.1-beta bringt den headless-Boot-Fix und den überarbeiteten Setup-Wizard (Wahl zwischen Heim-WLAN und reinem Offline-Betrieb, funktionierende WLAN-Liste, echte Audio-Aktivierung). Dieser headless-Image-Pfad ist bisher nur von den Entwicklern auf echter Hardware geprüft (Pi 3B+, und auch dort nur teilweise — siehe Known Issues); der Durchlauf mit nicht-technischen Eltern steht noch aus. Bis dahin bleibt der bewährte SSH-Pfad (`curl | sudo bash`) die erprobte Route. [Changelog](CHANGELOG.md) · [Install-Strategie](docs/fuer-entwickler/install-strategy.md)
 
-**Implementiert:** Player, Bibliothek mit Ordnern/Radio/Podcasts/Playlisten, Figuren-Wizard, Eltern-Einstellungen (PIN, Lautstärkelimit, Sleep-Timer mit Fade-Out), PIN-geschützter Bibliothek-Zugriff, Hardware-Erkennung (RC522/PN532/USB), Gesten-Steuerung, interaktive GPIO-Button-Erkennung, Setup-Wizard (7 Schritte, Re-Run-sicher), Error-Boundaries mit globalem Toast-System, Audio-Testton im Wizard, Hardware Graceful Degradation, Browser-Audio, automatische Updates, Backup/Restore.
+**Implementiert:** Player, Bibliothek mit Ordnern/Radio/Podcasts/Playlisten, Figuren-Wizard, Eltern-Einstellungen (PIN, Lautstärkelimit, Sleep-Timer mit Fade-Out), PIN-geschützter Bibliothek-Zugriff, Hardware-Erkennung (RC522/PN532/USB), Gesten-Steuerung, interaktive GPIO-Button-Erkennung, Setup-Wizard (7 Schritte, Re-Run-sicher), Error-Boundaries mit globalem Toast-System, Audio-Testton im Wizard, Hardware Graceful Degradation, Browser-Audio, Update über die App (auf Knopfdruck — die Box sucht nicht von selbst nach Updates), Backup/Restore.
 
 **Pi-Kompatibilitätsmatrix (Stand v0.4.1-beta):**
 

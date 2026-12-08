@@ -20,7 +20,7 @@ Ja. Bei der Einrichtung kannst du **„Ohne Internet nutzen"** wählen: Die Box 
 
 ## Wie lade ich neue Musik hoch?
 
-In der App auf **Bibliothek → Plus → Dateien hochladen**. Eine oder mehrere Dateien vom Handy oder Computer auswählen, fertig. Alternativ kannst du auch ganze Ordner strukturieren — für Hörspiele mit vielen Kapiteln ist das praktisch.
+Musik liegt bei Tonado immer in einem Ordner — du legst also zuerst einen an. In der App die **Bibliothek** öffnen, auf **+ Neuer Ordner** tippen, einen Namen eingeben und **Speichern**. Dann den Ordner antippen, damit er sich aufklappt, und auf **Hochladen** tippen. Diesen Knopf gibt es nur im aufgeklappten Ordner. Jetzt eine oder mehrere Dateien vom Handy oder Computer auswählen, fertig. Für ein Hörspiel mit vielen Kapiteln legst du am besten einen eigenen Ordner an.
 
 ## Was, wenn mein Kind die Figur wegnimmt?
 
@@ -44,11 +44,13 @@ Ja, zwei Schutzschichten:
 
 ## Was passiert, wenn die Box vom Netz getrennt wird?
 
-Mit dem optionalen Ein-/Ausschalter (siehe Hardware-Anleitung) fährt die Box sauber herunter, wenn du den Knopf drückst. Ohne diesen Zusatz: einfach Stecker ziehen ist zwar nicht elegant, schadet aber normalerweise nichts — die Box ist dafür gebaut, dass Kinder sie vom Strom reißen.
+Mit dem optionalen Ein-/Ausschalter (siehe Hardware-Anleitung) fährt die Box sauber herunter, wenn du den Knopf drückst. Ohne diesen Zusatz geht Stecker ziehen meistens gut: Deine Einstellungen und Figuren-Zuordnungen werden so gespeichert, dass ein plötzlicher Stromausfall sie nicht zerreißt. Eine Garantie ist das aber nicht — bei ganz unglücklichem Timing kann die Speicherkarte doch Schaden nehmen. Wir arbeiten noch an einem stärkeren Schutz dafür.
+
+Deshalb drei ruhige Empfehlungen: den Ein-/Ausschalter nachrüsten, wenn du magst; wenn du die Box bewusst ausschalten willst, sie vorher in den **Einstellungen** unter **System** mit **Pi ausschalten** herunterfahren; und ab und zu eine Sicherung deiner Einstellungen anlegen (siehe [Sicherung](BACKUP.md)).
 
 ## Was, wenn ich eine Figur verliere?
 
-Der Inhalt ist an die Figur gebunden, nicht an eine Datei. Also: neue Karte oder Figur nehmen, sie der gleichen Musik zuordnen (in **Figuren → Hinzufügen**) — und dein Kind hat sein Lieblings-Hörbuch wieder. Die alten Dateien auf der Box bleiben dabei erhalten.
+Der Inhalt ist an die Figur gebunden, nicht an eine Datei. Also: neue Karte oder Figur nehmen, sie der gleichen Musik zuordnen (in **Figuren → Neue Figur**) — und dein Kind hat sein Lieblings-Hörbuch wieder. Die alten Dateien auf der Box bleiben dabei erhalten.
 
 ## Noch eine Frage?
 

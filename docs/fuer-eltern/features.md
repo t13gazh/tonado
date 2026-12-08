@@ -7,7 +7,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 ### Musik abspielen
 
 - **Figur auflegen → Musik spielt.** Eine Figur oder Karte mit einem winzigen Funk-Chip auflegen, der Rest passiert von allein.
-- **Mehrere Quellen in einer Bibliothek:** eigene Musik-Dateien (gängige Formate), Internetradio, Podcasts als RSS-Feed und eigene Playlisten.
+- **Mehrere Quellen in einer Bibliothek:** eigene Musik-Dateien (gängige Formate), Internetradio, Podcasts (du fügst sie über die Adresse des Podcasts hinzu) und eigene Playlisten.
 - **Suche** über Ordner, Radio-Sender, Podcasts und Playlisten — Umlaute egal: „Ueber" findet auch „Über".
 - **Cover-Bilder** werden automatisch aus deinen Musik-Dateien gezogen oder aus einem Bild namens cover.jpg im Ordner. Wenn nichts da ist, zeigt Tonado eine farbige Kachel mit dem Anfangsbuchstaben.
 - **Verschiedene Quellen pro Figur:** eine Figur kann einem Ordner, einem Radiosender, einem Podcast oder einer Playlist zugeordnet werden.
@@ -27,12 +27,12 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 ### Figuren verwalten
 
-- **Figuren-Wizard:** Neue Figur auflegen → aus der Bibliothek auswählen → fertig. Zuordnung ist sofort nutzbar.
-- **Figur-Übersicht (Card Wall):** Alle Figuren als Bilder-Raster, Zuordnungen auf einen Blick.
+- **Figuren einrichten:** In **Figuren** auf **Neue Figur** tippen → Figur oder Karte auflegen → Inhalt und Namen wählen → fertig. Die Zuordnung ist sofort nutzbar.
+- **Figuren-Übersicht:** Alle Figuren als Kacheln nebeneinander, Zuordnungen auf einen Blick.
 - **Figur ändern:** Inhalt einer Figur später beliebig austauschen, ohne die Karte neu zu beschreiben.
 - **Verhalten beim Abnehmen einstellbar:** Spielt weiter (für Figuren, die im Halter stecken) oder pausiert (für Karten, die beim Kippen runterfallen).
 
-### Gesten-Steuerung (optional, mit Gyro-Sensor)
+### Gesten-Steuerung (optional, mit Bewegungssensor)
 
 - **Kippen links/rechts** = nächster/vorheriger Titel.
 - **Schütteln** = Shuffle.
@@ -41,7 +41,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 ### Hardware-freundlich
 
-- **Hardware-Wizard** erkennt automatisch, was angeschlossen ist — Figuren-Lesegerät, Audio-Ausgang, Bewegungssensor, physische Tasten.
+- **Automatische Hardware-Erkennung** findet selbst, was angeschlossen ist — Figuren-Lesegerät, Audio-Ausgang, Bewegungssensor, physische Tasten.
 - **Physische Tasten** für Lautstärke / Play-Pause / Skip — einfach an die Box schrauben, Tonado lernt sie im Setup.
 - **Ein- und Ausschalter** (mit einem kleinen Zusatz-Modul, siehe Hardware-Anleitung): sauberes Hoch- und Herunterfahren per Taster, kein Stecker-Ziehen mehr.
 - **Gute Klangqualität:** kleiner Verstärker-Aufsatz (Details in der Hardware-Anleitung), Lautsprecher direkt anschließbar.

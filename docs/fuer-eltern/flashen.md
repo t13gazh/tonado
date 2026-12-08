@@ -53,19 +53,34 @@ Sobald du mit „Tonado-Setup" verbunden bist, warnt dein Handy meist: „Dieses
 
 ## 6. Der Einrichtungs-Assistent
 
-Jetzt führt dich die Box Schritt für Schritt durch die Einrichtung. Gleich am Anfang fragt sie, wie du die Box nutzen willst:
+Jetzt führt dich die Box Schritt für Schritt durch die Einrichtung — **acht Schritte**, oben siehst du immer, wo du gerade bist:
+
+1. **Hardware** — die Box schaut selbst, was bei ihr angeschlossen ist. Du musst nichts eintragen, nur weitertippen.
+2. **WLAN** — hier kommt die wichtigste Frage (siehe gleich unten).
+3. **Audio** — wo der Ton herauskommt, mit **Ton testen** zum Ausprobieren.
+4. **Tasten** — falls Knöpfe an deiner Box sind, lernt sie sie hier. Sonst **Ohne Tasten fortfahren**.
+5. **Figur** — deine erste Figur oder Karte: auflegen, dann Inhalt und Namen wählen. Geht auch später: **Später einrichten**.
+6. **PIN** — die Eltern-PIN, Pflicht.
+7. **Notfall-WLAN** — das Ersatz-Netz der Box, zum Aufschreiben.
+8. **Fertig** — die Box wechselt in dein Heim-WLAN.
+
+Im **WLAN**-Schritt fragt die Box zuerst, wie du sie nutzen willst:
 
 - **„Mit Heim-WLAN verbinden"** — der übliche Weg. Die Box hängt sich in dein WLAN ein, dann funktionieren auch Radio, Podcasts und Updates.
 - **„Ohne Internet nutzen"** — wenn du kein Heim-WLAN hast (oder bewusst keins nutzen willst). Dann spannt die Box dauerhaft ihr eigenes, gesichertes WLAN auf und ist immer darüber erreichbar. Hochgeladene Musik und Figuren laufen vollständig auch ohne Internet — nur Radio, Podcasts und Updates brauchen eine Internet-Verbindung. **Schreib dir den Netzwerknamen und das Passwort gut auf** — darüber erreichst du die Box später jedes Mal.
 
-Je nach Wahl fragt sie dich dann nach:
+Danach fragt sie dich — je nach Wahl — nach:
 
 - **Deinem Heim-WLAN** (nur beim Online-Weg) — du wählst es aus der Liste oder tippst den Namen von Hand ein und gibst das Passwort ein.
 - **Dem Audio-Ausgang** — also wo der Ton herauskommt.
-- **Einer Eltern-PIN** — vier Ziffern, mit denen du später die Einstellungen schützt.
+- **Einer Eltern-PIN** — vier Ziffern, die du zur Sicherheit zweimal eintippst und mit denen du später die Einstellungen schützt. Ohne diese PIN geht es nicht weiter. Eine zweite, strengere PIN für die System-Seiten ist freiwillig.
 - **Einem Notfall-WLAN** — ein Netzwerkname und ein Passwort (mindestens 10 Zeichen), das die Box später selbst aufspannt, falls sie dein Heim-WLAN einmal nicht findet. Die Box füllt beides schon mit einem sicheren Vorschlag aus — du kannst ihn übernehmen oder ändern. **Schreib dir beides gut auf** (z.B. an den Kühlschrank) — du brauchst es nur im Notfall, dann aber sofort griffbereit.
 
 Hast du den Online-Weg gewählt, schaltet die Box am Ende ihr Einrichtungs-WLAN ab und verbindet sich mit deinem Heim-WLAN. **Verbinde dann auch dein Handy wieder selbst mit dem Heim-WLAN** — die App findet die Box danach per QR-Code (oder über `tonado.local`) wieder. Hast du „Ohne Internet" gewählt, bleibst du einfach mit dem WLAN der Box verbunden.
+
+Klappt der Wechsel nicht, holt die Box ihr Einrichtungs-WLAN **normalerweise** von selbst zurück und zeigt dir, was schiefgelaufen ist. Verlass dich aber nicht darauf: Es kann passieren, dass danach gar kein Netz der Box mehr auftaucht. Dann hilft immer das Gleiche — Stecker ziehen, zehn Sekunden warten, wieder einstecken. Danach ist „Tonado-Setup" wieder da und du kannst es erneut versuchen.
+
+Noch ein Hinweis zum WLAN-Passwort: Tippst du es zehnmal hintereinander falsch, macht die Box aus Sicherheitsgründen Schluss und bittet dich um einen Neustart. Auch das löst du mit Stecker ziehen und wieder einstecken.
 
 Mehr zu den ersten Schritten mit der fertig eingerichteten Box findest du unter **[Erste Schritte](ERSTE-SCHRITTE.md)**.
 

@@ -36,8 +36,7 @@ BASE="${EXISTING%%"$MARKER"*}"
   echo
   echo "| Hardware | Datei |"
   echo "|---|---|"
-  echo "| Pi 3B+ / 4 / 5 / Zero 2 W (64-bit) | \`tonado-${TAG}-pi-3plus-4-5.img.xz\` |"
-  echo "| Pi Zero W (32-bit) | \`tonado-${TAG}-pi-zero-w.img.xz\` |"
+  echo "| Pi 3B / 3B+ / 4 / 5 (64-bit) | \`tonado-${TAG}-pi-3plus-4-5.img.xz\` |"
   echo
   echo "## Prüfsummen (SHA256)"
   echo

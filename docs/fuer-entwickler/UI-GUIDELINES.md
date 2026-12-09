@@ -526,7 +526,7 @@ class="w-2 h-2 rounded-full bg-red-500"
 
 ## 13. Bekannte Inkonsistenzen (zu beheben)
 
-Stand 2026-04-22 (siehe UI-Konsistenz-Audit vom 2026-04-22, Bericht intern, und Backlog „UX-Polish"): systemisch offen sind verschiedene Auswahl-Stile, drei Toggle-Varianten, mehrere Fehlerdarstellungen (teils rohe `text-red-400`-Zeilen statt `InlineError`) und unterschiedliche Button-Höhen. Es gibt noch kein gemeinsames Komponenten-Set (`components/ui/`). Vorhanden und hier bisher nicht ausführlich beschrieben: `ToastContainer` (Toasts mit den Typen success/error/info), `InlineError`, `Icon`, iOS-Style-Switch (WLAN-Rettung), Segmented-Container (Bibliothek), PIN-Zellen (`setup/PinStep.svelte`) und die Safe-Area-Tokens `--spacing-safe-*` in `app.css`.
+Stand 2026-04-22 (UI-Konsistenz-Audit vom 2026-04-22; siehe Backlog „UX-Polish"): systemisch offen sind verschiedene Auswahl-Stile, drei Toggle-Varianten, mehrere Fehlerdarstellungen (teils rohe `text-red-400`-Zeilen statt `InlineError`) und unterschiedliche Button-Höhen. Es gibt noch kein gemeinsames Komponenten-Set (`components/ui/`). Vorhanden und hier bisher nicht ausführlich beschrieben: `ToastContainer` (Toasts mit den Typen success/error/info), `InlineError`, `Icon`, iOS-Style-Switch (WLAN-Rettung), Segmented-Container (Bibliothek), PIN-Zellen (`setup/PinStep.svelte`) und die Safe-Area-Tokens `--spacing-safe-*` in `app.css`.
 
 ### Allgemeine Regeln
 

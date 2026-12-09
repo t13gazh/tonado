@@ -141,7 +141,7 @@ Tests: 503 gesammelt, davon 502 grün und 1 übersprungen (gemessen am Arbeitsst
 
 ## Event-Bus
 
-Leichtgewichtiger In-Process Event-Bus (asyncio). Kein externer Message-Broker (kein Redis, kein ZMQ — zu schwer für Pi Zero W).
+Leichtgewichtiger In-Process Event-Bus (asyncio). Kein externer Message-Broker (kein Redis, kein ZMQ — zu schwer für schwache Hardware wie den Pi 3B).
 
 ```python
 # Beispiel: RFID-Karte löst Wiedergabe aus
@@ -271,9 +271,9 @@ Der `UNIQUE`-Index auf `playlists(name COLLATE NOCASE)` liegt bewusst **nicht** 
 
 | Metrik | Ziel | Grund |
 |--------|------|-------|
-| Frontend Bundle | < 150 KB gzipped | Pi Zero W Browser-Limit |
+| Frontend Bundle | < 150 KB gzipped | Schwache Hardware wie der Pi 3B (Auslieferung der Dateien) |
 | API Response | < 200 ms | Gefühlte Sofort-Reaktion |
 | RFID → Play | < 1 Sekunde | Kind erwartet sofortige Reaktion |
 | WebSocket Latency | < 500 ms | Echtzeit-Gefühl auf dem Smartphone |
-| RAM-Verbrauch Total | < 300 MB | Pi Zero W hat 512 MB |
+| RAM-Verbrauch Total | < 300 MB | Schwache Hardware wie der Pi 3B hat 1 GB, die sich MPD, nginx und Tonado teilen |
 | Boot bis spielbereit | < 30 Sekunden | Kinder sind ungeduldig |

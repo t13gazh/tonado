@@ -279,7 +279,7 @@ class WifiService(BaseService):
     async def status(self) -> WifiStatus:
         """Get current WiFi connection status.
 
-        Wrapped in a hard 10s timeout: on Pi Zero W, `nmcli` can hang for
+        Wrapped in a hard 10s timeout: on low-end Pis, `nmcli` can hang for
         30s+ when the driver is misbehaving, which would otherwise block
         the ConnectivityMonitor's poll loop and stall fallback decisions.
         """

@@ -35,7 +35,7 @@ Dokumentiert in [`../fuer-bastler/installation.md`](../fuer-bastler/installation
 
 **Was dafür gebaut wurde:**
 
-- `pi-gen`-basierter Build unserer eigenen Image-Variante (zwei Images: Pi 3B+/4/5/Zero 2 W und Pi Zero W).
+- `pi-gen`-basierter Build unserer eigenen Image-Variante (ein Image: arm64 für Pi 3B/3B+/4/5).
 - Automatischer CI-Build, der bei jedem Tag ein neues Image erzeugt ([`pi-image-ci.md`](pi-image-ci.md)).
 - Prüfsumme (SHA256) und Signatur (cosign keyless), damit Eltern ein gefälschtes Image erkennen können.
 - Dokumentation für Eltern, die den Flash-Prozess erklärt, ohne SSH zu erwähnen: [`flashen.md`](../fuer-eltern/flashen.md).
@@ -49,7 +49,7 @@ Der Fallback, solange diese Validierung aussteht, ist „jemand Technischer mach
 ## Entscheidungen
 
 - **Keine paketierten Linux-Distros (.deb, Snap).** Tonado ist eine Box, keine Linux-Anwendung. Das Image IST das Deployment.
-- **Kein Docker.** Pi Zero W wäre damit überfordert; außerdem verdeckt Docker die Hardware-Nähe (GPIO, SPI, I2C), auf die wir uns verlassen.
+- **Kein Docker.** Auf schwacher Hardware wie dem Pi 3B wäre das unnötiger Ballast; außerdem verdeckt Docker die Hardware-Nähe (GPIO, SPI, I2C), auf die wir uns verlassen.
 - **pi-gen als Build-Tool.** Es ist das Tool, mit dem das offizielle Pi OS gebaut wird — Debugging-Pfade sind bekannt.
 
 ## Konsequenzen für Contributors

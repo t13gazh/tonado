@@ -8,7 +8,7 @@ Deliberately NOT X-Forwarded-For: our nginx (system/install.sh and the
 pi-gen stage) only sets X-Real-IP and passes any client-supplied
 X-Forwarded-For straight through. Trusting it let a caller pick a fresh
 fake address per request, which both defeats the PIN brute-force lockout
-and grows one rate-limit bucket per forged value — on a 512 MB box that
+and grows one rate-limit bucket per forged value — on a 1 GB box that
 is also a memory issue. The peer being loopback says nothing about who
 sent the header.
 """

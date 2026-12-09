@@ -50,7 +50,6 @@ sudo systemctl restart tonado
 | „Kein Git-Repository" | Pi wurde per ZIP statt `install.sh` eingerichtet | Neu installieren oder `git init` manuell |
 | „git pull fehlgeschlagen" | Lokale Änderungen / kein Internet | Logs prüfen (`journalctl -u tonado`), Box neustarten |
 | „Abhängigkeiten konnten nicht installiert werden. Rollback durchgeführt." | Neue Python-Version fehlt, Speicher voll, Paket-Registry down | `df -h` prüfen, `.venv/bin/pip install -e ".[pi]"` manuell, dann Issue öffnen |
-| Update hängt > 10 min auf dem Pi Zero W | ARMv6 kompiliert aiosqlite neu (bekannt) | Warten — der erstmalige Build dauert einmalig 20-30 min |
 
 ## Hinweis zur automatischen Update-Prüfung
 

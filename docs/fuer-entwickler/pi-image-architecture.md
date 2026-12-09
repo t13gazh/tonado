@@ -25,7 +25,7 @@ Es gibt **genau einen** privilegierten AP-Mechanismus: [`system/setup-ap.sh`](..
 
 ### Setup-Wizard-Umbau (Single-Radio-Realität)
 
-Der Wizard wurde an die Hardware-Grenze des CYW43455-Chips (Pi 3B+/4/5/Zero 2 W) angepasst: **ein einziges WLAN-Radio**. Die Box kann **nicht gleichzeitig** einen AP halten und WLANs scannen/joinen. Daraus folgen vier konkrete Design-Entscheidungen:
+Der Wizard wurde an die Hardware-Grenze des CYW43455-Chips (Pi 3B+/4/5) angepasst: **ein einziges WLAN-Radio**. Die Box kann **nicht gleichzeitig** einen AP halten und WLANs scannen/joinen. Daraus folgen vier konkrete Design-Entscheidungen:
 
 - **WLAN-Liste aus Boot-Scan-Cache, kein Live-Scan im Wizard.** `imager-wifi-probe.service` (bzw. ein Boot-Scan vor dem AP-Start) schreibt die Umgebungsnetze **vor** dem Hochfahren des Setup-APs nach `/run/tonado/wifi-scan.json`. Der Wizard liest diesen Cache. Zusätzlich gibt es **immer** ein manuelles SSID-Eingabefeld — ein Live-Scan während der AP läuft ist physikalisch ausgeschlossen.
 - **Online-Abschluss: Umschalten mit Rückfall.** Auf einem Radio kann der Setup-AP nicht während eines Heim-WLAN-Tests oben bleiben. Der Wizard sammelt SSID und Passwort (PSK 8–63 Zeichen) und schickt sie erst am Ende an `POST /api/setup/wifi/switch` (202, Hintergrund-Task). `WifiService.switch_to_home_wifi` stoppt `tonado-ap.service`, verbindet per `nmcli`, finalisiert bei Erfolg serverseitig (`_finalize_online`: PIN-Pflicht, Marker, Monitor, Reboot-Logik) und startet bei Fehler den AP wieder. Das Handy ist etwa 20–30 s getrennt und fragt `GET /api/setup/wifi/switch-result` ab (Status liegt zusätzlich in `/dev/shm/tonado-wifi-switch.json`; ein Dienst-Neustart mitten im Wechsel stellt den AP wieder her). Danach findet die App die Box per **QR-Code / `tonado.local`** (kein automatischer Handy-Reconnect).
@@ -43,7 +43,7 @@ Die Config-Schritte werden zur **Bake-Time im Stage-Skript geschrieben**, nicht 
 | `03-tonado-config/00-run.sh` | **alle netzwerkfreien `install.sh`-Schritte:** nginx-Site (+ Captive-Portal-Auto-Open-Antworten für Android/iOS/Windows, Default-Site entfernt), `mpd.conf`, sudoers-Drop-in (visudo-validiert), polkit-Regel [`system/polkit.d/40-tonado-networkmanager.rules`](../../system/polkit.d/40-tonado-networkmanager.rules) nach `/etc/polkit-1/rules.d/` (ohne sie scheitert `nmcli connection add` aus einer systemd-Unit mit „Insufficient privileges“; Präfix 40 sortiert vor der pkla-compat-Regel 49), Entfernen eines pauschalen `010_pi-nopasswd`, `i2c-dev`-modules-load, WLAN-Land `DE`, journald-Limit 30 MB, `dnsmasq.service`+`hostapd.service` **maskiert** (sonst :53-Konflikt mit der eigenen Portal-Instanz), Bluetooth/triggerhappy/ModemManager disabled, `ipv6.disable=1` (einzeilig), `machine-id`+SSH-Host-Keys geleert |
 | `04-tonado-finalize/00-run.sh` | Build-Deps purgen, Eigentumsrechte setzen, Repo-Units nach `/etc/systemd/system` bringen + enablen, Hardware-Gruppen (`spi`, `gpio`, `i2c`), Install-Marker |
 
-> **Gruppe `netdev`:** Die polkit-Regel prüft `subject.isInGroup("netdev")`. Diese Mitgliedschaft setzt **weder** die Image-Stage **noch** `install.sh` — sie stammt aus der Gruppenliste, die pi-gen dem Erstbenutzer gibt. Auf einer Grundlage ohne diese Gruppenzuordnung bliebe die Regel wirkungslos und der WLAN-Wechsel scheiterte an polkit. Beim Wechsel der OS-Grundlage (Trixie) ist das explizit gegenzuprüfen.
+> **Gruppe `netdev`:** Die polkit-Regel prüft `subject.isInGroup("netdev")`. Diese Mitgliedschaft setzt **weder** die Image-Stage **noch** `install.sh` — sie stammt aus der Gruppenliste, die pi-gen dem Erstbenutzer gibt. Auf einer Grundlage ohne diese Gruppenzuordnung bliebe die Regel wirkungslos und der WLAN-Wechsel scheiterte an polkit. Beim geplanten Wechsel der OS-Grundlage ist das explizit gegenzuprüfen.
 
 ### Was `firstrun.sh` beim Erst-Boot wirklich tut
 
@@ -73,7 +73,7 @@ Heutige Referenzen, die dieses Dokument voraussetzt:
 
 | # | Aktion Eltern | Dauer | Was im Hintergrund passiert |
 |---|---------------|-------|-----------------------------|
-| 1 | Raspberry Pi Imager öffnen, „Tonado" im Custom-Image-Feld wählen | 1 min | Imager lädt `tonado-<tag>-<target>.img.xz` (`pi-3plus-4-5` oder `pi-zero-w`); die Prüfsumme steht im Release (`SHA256SUMS-<target>.txt`) |
+| 1 | Raspberry Pi Imager öffnen, „Tonado" im Custom-Image-Feld wählen | 1 min | Imager lädt `tonado-<tag>-<target>.img.xz` (`pi-3plus-4-5`); die Prüfsumme steht im Release (`SHA256SUMS-<target>.txt`) |
 | 2 | SD-Karte flashen | 2–4 min | Imager schreibt Image, erweitert Root-Partition beim ersten Boot nicht nötig (siehe 2.4) |
 | 3 | SD-Karte rein, Strom an | 30–60 s | First-Boot-Expand, `firstrun.service` (SSH-Keys, rfkill-Unblock, Git-Trust), `tonado-ap.service` startet den **offenen** Setup-AP |
 | 4 | Handy → WLAN „Tonado-Setup" verbinden (**offen, kein Passwort** — siehe „Stand der Umsetzung"), dann `http://192.168.4.1` aufrufen | 30 s | Captive-Portal-Redirect ist eingerichtet, greift aber nicht zuverlässig (Android öffnet die Seite nicht von selbst, UAT 2026-10-29) — der manuelle Aufruf ist der dokumentierte Weg |
@@ -333,17 +333,16 @@ Die Logik (`ConditionPathExists=!/opt/tonado/config/.setup-complete`) bleibt. Si
 
 ## 5. Varianten-Strategie
 
-### 5.1 Empfehlung: eine 64-bit-Variante + eine 32-bit-Variante
+### 5.1 Empfehlung: eine 64-bit-Variante
 
 | Variante | Hardware | pi-gen-Flag | Geschätzte Größe (uncompressed / xz) |
 |----------|----------|-------------|---------------------------------------|
-| `tonado-<tag>-pi-3plus-4-5.img.xz` | Pi 3B+, 4, 5, Zero 2 W (arm64) | `RELEASE=bookworm ARCH=arm64` (= Standard) | 2.2 GB / 620 MB |
-| `tonado-<tag>-pi-zero-w.img.xz` | Pi Zero W (original, armhf) | `RELEASE=bookworm ARCH=armhf` (siehe [pi-gen docs](https://github.com/RPi-Distro/pi-gen#pi-gen-on-armhf-aka-32-bit)) | 2.0 GB / ca. 720 MB (gemessen v0.4.1-beta) |
+| `tonado-<tag>-pi-3plus-4-5.img.xz` | Pi 3B, 3B+, 4, 5 (arm64) | `RELEASE=bookworm ARCH=arm64` (= Standard) | 2.2 GB / 620 MB |
 
-**Warum zwei Varianten?** Pi Zero W hat BCM2835 (ARMv6) — läuft **nur** auf 32-bit. Alle anderen Pi laufen auf 64-bit. Eine „universal"-32-bit-Variante auf Pi 4/5 wäre ein Performance-Witz.
+**Warum nur eine Variante?** Minimum ist der Pi 3B (64-Bit, 1 GB RAM, WLAN); alle unterstützten Modelle laufen auf 64-bit. Ein 32-bit-Build (armhf) entfällt. Seit Dezember 2026 gilt: Der Pi Zero W wird nicht mehr unterstützt, daher gibt es keinen armhf-Build mehr.
 
 **Nicht unterstützt:**
-- Pi 1 Model B+ (ARMv6, kein WiFi) — wie bisher ausgeschlossen.
+- Pi Zero W und Pi 1 (ARMv6, 32-bit, wenig RAM bzw. kein WLAN) — ausgeschlossen.
 - NOOBS — pi-gen baut eh nur `.img`, kein NOOBS-Paket.
 
 ### 5.2 Image-Größe realistisch schätzen
@@ -357,10 +356,6 @@ Tonado-Addon:
 - OnOff-SHIM / Captive-Portal-Assets: <1 MB
 
 **Summe uncompressed:** ~1.6 GB. Auf 2 GB padded (pi-gen macht das). `xz -9` komprimiert auf ~620–720 MB (gemessen v0.4.1-beta). Download-Erfahrung für Eltern: akzeptabel, 2–5 min Download je nach Verbindung.
-
-### 5.3 Alternative: nur 64-bit, Pi Zero W per Bastler-Script
-
-Überlegenswert, wenn Pi Zero W Live-Tests zeigen, dass nicht-technische Eltern ihn eh nicht kaufen. Aus [`project_hardware_status.md`](../../) wissen wir aber: Zero W ist Teil der Beta-Live-Test-Matrix. Also **armhf-Variante mitliefern**.
 
 ## 6. Update-Kompatibilität
 
@@ -432,12 +427,12 @@ Jetzt liegen die privilegierten Helfer root-eigen in `/usr/local/lib/tonado/`, d
 
 ### 8.1 Reihenfolge
 
-1. **Interne Tests auf 3 Pi-Modellen**, je 1 Tag Burn-In:
-   - Pi Zero W (armhf) — schlechtester Fall, 512 MB RAM
+1. **Interne Tests auf mehreren Pi-Modellen**, je 1 Tag Burn-In:
+   - Pi 3B (arm64) — Minimum und schlechtester Fall, 1 GB RAM
    - Pi 3B+ (arm64) — Standard
    - Pi 4 oder Pi 5 (arm64) — wenn Hardware verfügbar (für `v0.4.0-beta` nicht zwingend)
 2. **Freundes-Test** — ein nicht-technisches Eltern-Paar bekommt Image + Imager-Anleitung, wir sitzen daneben (nicht dazwischen), messen Time-to-First-Song.
-3. **Release:** GitHub-Release mit beiden `.img.xz`-Varianten + `SHA256SUMS-<target>.txt` + cosign-Signatur (`.sig`/`.pem`, keyless) — umgesetzt, siehe [`pi-image-ci.md`](pi-image-ci.md).
+3. **Release:** GitHub-Release mit dem `.img.xz` + `SHA256SUMS-<target>.txt` + cosign-Signatur (`.sig`/`.pem`, keyless) — umgesetzt, siehe [`pi-image-ci.md`](pi-image-ci.md).
 4. **Doku-Rollout** parallel (siehe 8.3).
 
 ### 8.2 SHA256 + Signatur
@@ -451,8 +446,7 @@ Release-Body-Template (für `gh release create`):
 
 | Hardware | Datei | Größe | SHA256 |
 |----------|-------|-------|--------|
-| Pi Zero W | `tonado-v0.4.1-beta-pi-zero-w.img.xz` | 720 MB | `abc123…` |
-| Pi 3B+/4/5/Zero 2 | `tonado-v0.4.1-beta-pi-3plus-4-5.img.xz` | 620 MB | `def456…` |
+| Pi 3B/3B+/4/5 | `tonado-v0.4.1-beta-pi-3plus-4-5.img.xz` | 620 MB | `def456…` |
 
 ### Flashen
 
@@ -488,13 +482,13 @@ pi-gen baut in QEMU — das läuft **nicht** auf GitHub Actions Standard-Runner 
 
 ## 9. Product-Owner-Fragen — entschieden
 
-> Diese Fragen sind inzwischen alle beantwortet (Umsetzung in `v0.4.0-beta`): **Q1** beide Varianten (arm64 + armhf). **Q2** offenes Setup-WLAN (Option A). **Q3** SSH aktiv; `pi` hat ein zufälliges, verworfenes Passwort (pi-gen verlangt eins bei `DISABLE_FIRST_BOOT_USER_RENAME=1`) — unbekannt, daher kein nutzbarer Passwort-Login (siehe „Stand der Umsetzung"). **Q4** `.setup-complete` nach komplettem Wizard (Option B). **Q5** automatische WLAN-Rettung via `ConnectivityMonitor` (Recovery-AP) statt Hardware-Knopf; Knopf bleibt Backlog-Fallback. **Q6** SHA256 + cosign-keyless (Option A). Der ursprüngliche Fragenkatalog bleibt als Historie erhalten.
+> Diese Fragen sind inzwischen alle beantwortet (Umsetzung in `v0.4.0-beta`): **Q1** beide Varianten (arm64 + armhf) — seit Dezember 2026 entfällt der armhf-Build (Zero W nicht mehr unterstützt), es gibt nur noch arm64. **Q2** offenes Setup-WLAN (Option A). **Q3** SSH aktiv; `pi` hat ein zufälliges, verworfenes Passwort (pi-gen verlangt eins bei `DISABLE_FIRST_BOOT_USER_RENAME=1`) — unbekannt, daher kein nutzbarer Passwort-Login (siehe „Stand der Umsetzung"). **Q4** `.setup-complete` nach komplettem Wizard (Option B). **Q5** automatische WLAN-Rettung via `ConnectivityMonitor` (Recovery-AP) statt Hardware-Knopf; Knopf bleibt Backlog-Fallback. **Q6** SHA256 + cosign-keyless (Option A). Der ursprüngliche Fragenkatalog bleibt als Historie erhalten.
 
 Ursprünglich vor der Impl-Welle zu beantworten (Ja/Nein oder A/B/C):
 
 **Q1 — Varianten-Strategie:** Liefern wir **beide** Varianten (arm64 + armhf) aus, oder verlegen wir Pi Zero W auf den Bastler-Pfad (`curl | sudo bash`)?
-- A) Beide Varianten (empfohlen, die damalige Beta-Matrix verlangte Zero-W-Support)
-- B) Nur arm64, Zero W bleibt Bastler-Pfad
+- A) Beide Varianten (damals gewählt, die damalige Beta-Matrix verlangte Zero-W-Support; inzwischen überholt)
+- B) Nur arm64, Zero W bleibt Bastler-Pfad (heute gültiger Stand, nur ohne Bastler-Pfad: Zero W wird nicht mehr unterstützt)
 
 **Q2 — Setup-WLAN-PSK:** Wie kommt das PSK zum User?
 - A) Offenes Setup-WLAN, Wizard erzwingt Experten-PIN im ersten Schritt (empfohlen, beste UX)

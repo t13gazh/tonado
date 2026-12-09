@@ -36,7 +36,7 @@ _UPLOAD_PREFIX = "/api/library/upload"
 # starve the box with PBKDF2 logins (~100k iterations) or large
 # restore-payload parses (up to 10 MB JSON). The existing per-account
 # login lockout catches wrong PINs; this limit also catches right-PIN
-# hammering that would still burn CPU on a Pi Zero W.
+# hammering that would still burn CPU on a low-end Pi.
 _LOGIN_PATH = "/api/auth/login"
 _RESTORE_PATH = "/api/system/restore"
 

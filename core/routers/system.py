@@ -515,7 +515,7 @@ async def import_backup(
         raise HTTPException(400, "Only JSON files allowed")
 
     # Read at most max+1 so we can detect oversize without buffering a
-    # hostile 500 MB upload into RAM on a Pi Zero W.
+    # hostile 500 MB upload into RAM on a low-end Pi.
     try:
         content = await file.read(_BACKUP_MAX_BYTES + 1)
     except Exception:

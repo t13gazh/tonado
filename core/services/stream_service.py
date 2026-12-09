@@ -23,8 +23,8 @@ logger = logging.getLogger(__name__)
 
 
 # Pre-configured German radio stations.
-# Only direct MP3 stream URLs verified on Pi Zero W via MPD.
-# CDN-based streams (addradio.de) fail on Pi Zero W due to DNS/TLS limitations.
+# Only direct MP3 stream URLs verified via MPD (measured on the retired Pi Zero W).
+# CDN-based streams (addradio.de) fail on the retired Pi Zero W due to DNS/TLS limitations.
 _DEFAULT_STATIONS = [
     # Children's radio
     ("Die Maus (WDR)", "https://wdr-diemaus-live.icecast.wdr.de/wdr/diemaus/live/mp3/128/stream.mp3", "kinder", None),

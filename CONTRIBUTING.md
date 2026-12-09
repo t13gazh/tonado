@@ -44,7 +44,7 @@ Vor einem PR mit Security-Impact bitte erst [SECURITY.md](SECURITY.md) lesen. Vu
 
 ## Hardware
 
-Getestet sind Pi 3B+ (Referenz) und Pi Zero W. Pi Zero 2 W, Pi 4 und Pi 5 sind ungetestet — wer sie testet: Bitte Ergebnisse im Issue-Tracker dokumentieren (Stand siehe Pi-Kompatibilitätsmatrix in der [README](README.md#status)).
+Minimum ist der Pi 3B, getestet ist der Pi 3B+ (Referenz). Pi 3B, Pi 4 und Pi 5 sind ungetestet — wer sie testet: Bitte Ergebnisse im Issue-Tracker dokumentieren (Stand siehe [Kompatibilität](docs/fuer-bastler/hardware.md#kompatibilität)).
 
 ## Fragen
 

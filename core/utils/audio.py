@@ -218,7 +218,7 @@ class _CoverCache:
     """Thread-safe LRU cover cache with per-item and total byte caps.
 
     Items over `_COVER_PER_ITEM_MAX_BYTES` are *not* stored at all (passthrough);
-    each extraction for them re-reads the file. This keeps the Pi Zero W safe
+    each extraction for them re-reads the file. This keeps low-end Pis safe
     from 10 MB embedded covers blowing the RSS budget.
     """
 
@@ -312,7 +312,7 @@ def extract_cover(file_path: Path) -> bytes | None:
 
     Cache key includes mtime + size so edits invalidate automatically. Covers
     above ~2 MB bypass the cache and are re-read on every hit to avoid OOM on
-    low-memory targets (Pi Zero W).
+    low-memory targets (low-end Pis).
     """
     key = _cover_key(file_path)
     if key is None:

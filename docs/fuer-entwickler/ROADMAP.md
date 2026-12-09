@@ -4,7 +4,7 @@
 
 **Ziel:** Karte auflegen → Musik spielt. Eltern steuern vom Smartphone. Hardware-Wizard konfiguriert alles.
 
-**Status:** Alle 8 Phasen implementiert (2026-03-28). Läuft auf Pi Zero W mit RC522 RFID und HifiBerry MiniAmp.
+**Status:** Alle 8 Phasen implementiert (2026-03-28). Erste Läufe auf einem Pi mit RC522 RFID und HifiBerry MiniAmp; Hardware-Referenz heute ist der Pi 3B/3B+.
 
 ### Phase 1: Kern-Backend ✓
 > Nach dieser Phase: Tonado-Service läuft auf dem Pi, spielt Musik via MPD, erkennt RFID-Karten, reagiert auf Gyro-Gesten.
@@ -50,7 +50,7 @@
 - Ordner-/Playlist-Verwaltung
 - Cover-Art Zuweisung
 - Stream Service (Internetradio URLs)
-- Podcast-Feeds (RSS) — Folgen werden gelistet und gestreamt. **Automatischer Download noch nicht umgesetzt:** es gibt keinen Download-Code, `podcast_episodes.downloaded`/`local_path` werden nur gelesen. PO-Entscheidung 2026-12-08: Status korrigieren, Feature nicht bauen.
+- Podcast-Feeds (RSS) — Folgen werden gelistet und gestreamt. **Automatischer Download ist noch nicht gebaut:** es gibt keinen Download-Code, `podcast_episodes.downloaded`/`local_path` werden nur gelesen. Das Feature ist derzeit nicht geplant.
 - Vorkonfigurierter Katalog (deutsche Kindersender)
 
 ### Phase 6: Eltern-Einstellungen & Sicherheit ✓
@@ -79,17 +79,17 @@
 
 - Service Worker (Offline-Cache für App-Shell)
 - PWA Manifest + Icons
-- Performance-Optimierung (Pi Zero W Target)
+- Performance-Optimierung (Ziel: schwache Hardware wie der Pi 3B)
 - Accessibility-Audit (Basis-A11y: ARIA, Focus, Kontrast — "Leichte Sprache" bleibt im Backlog für Post-Beta)
 - Dokumentation für Endanwender
 
 ## Meilenstein 1.5: Beta-Readiness (vor v0.3.0-beta)
-> Pre-Beta-Härtung. Referenz: Pre-Beta-Audit (Bericht intern). Kein neues Feature, nur Qualität.
+> Pre-Beta-Härtung. Kein neues Feature, nur Qualität.
 
-- **Security-Härtung** (Phase 1): Auth-Lockdown nach Setup, X-Real-IP hinter nginx, Path-Traversal auf `/play-folder`, Captive-Portal WPA2 + Timeout, Watchdog entschärft, Tier-Checks, globales Rate-Limit, sanitized Error-Responses. ✅ umgesetzt — ⚠️ aber **nicht abgeschlossen**: K-6 hebt die sudoers-Härtung aus (siehe „Stand heute")
+- **Security-Härtung** (Phase 1): Auth-Lockdown nach Setup, X-Real-IP hinter nginx, Path-Traversal auf `/play-folder`, Captive-Portal WPA2 + Timeout, Watchdog entschärft, Tier-Checks, globales Rate-Limit, sanitized Error-Responses. ✅ umgesetzt — die zunächst offene Lücke in der sudoers-Härtung (root-ausgeführter Code lag im beschreibbaren Dienst-Verzeichnis) ist inzwischen geschlossen (siehe „Aktueller Stand")
 - **Update-Härtung** (Phase 2): `asyncio.Lock` + pip-Rollback + Tests für `/update/apply`, `/update/check` PARENT-gated. ✅ erledigt
 - **Test-Coverage** (Phase 3): playlist/button/websocket/gyro_service Service-Tests, parametrisierter Auth-Matrix-Test, 2s-Cooldown-Test. ✅ erledigt
-- **Captive-Portal + Install E2E** (Phase 4): First-Boot-Flow auf 2 SD-Images (Pi 3B+ + Zero W), Install-Script Idempotenz, nginx-Limits für Zero W. Pi 4 / Pi 5 Verifikation: Post-Beta. ⏳ braucht Hardware
+- **Captive-Portal + Install E2E** (Phase 4): First-Boot-Flow auf SD-Image (Pi 3B/3B+), Install-Script Idempotenz, nginx-Limits für schwache Hardware. Pi 4 / Pi 5 Verifikation: Post-Beta. ⏳ braucht Hardware
 - **Doku + Aufräumen** (Phase 5): CONTRIBUTING, SECURITY, UPDATE, BACKUP, Audit-Archiv, Pi-Kompatibilitätsmatrix. ✅ erledigt
 - **Product-Decisions** (Phase 6): Gyro Tilt-forward/back (Volume vs. play_pause). ✅ erledigt (K8-Kopplung an `card.remove_pauses`)
 - **WLAN-Rettung** (Post-Audit): `ConnectivityMonitor` startet das bestehende Captive Portal automatisch, wenn das Heim-WLAN anhaltend nicht erreichbar ist. Eltern-UI mit AP-Credentials + druckbarem QR-Code. ✅ erledigt (Live-Test auf Pi offen)
@@ -97,10 +97,10 @@
 ## Meilenstein 1.6: Flashbares Pi-Image (v0.4.0-beta) ✓
 > Erstes flashbares Tonado-Image für nicht-technische Eltern. Referenz: [`pi-image-architecture.md`](pi-image-architecture.md).
 
-- **Flashbares Pi-Image (pi-gen)**: `tonado-*.img.xz` für arm64 (Pi 3B+/4/5/Zero 2 W) + armhf (Pi Zero W), per Raspberry Pi Imager flashbar, kein SSH/Terminal nötig. CI-Build aus `v*`-Tag, signiert (SHA256 + cosign keyless). ✅ erledigt (headless-Boot auf echter Hardware noch im Field-Test, bis dahin bleibt der SSH-Install-Pfad die erprobte Route)
+- **Flashbares Pi-Image (pi-gen)**: `tonado-*.img.xz` für arm64 (Pi 3B/3B+/4/5), per Raspberry Pi Imager flashbar, kein SSH/Terminal nötig. CI-Build aus `v*`-Tag, signiert (SHA256 + cosign keyless). ✅ erledigt (headless-Boot auf echter Hardware noch im Field-Test, bis dahin bleibt der SSH-Install-Pfad die erprobte Route)
 - **Setup-Wizard-Umbau (Single-Radio / Offline-first)**: Boot-Scan-Cache statt Live-Scan + manuelles SSID-Feld (CYW43455 kann nicht zugleich AP halten und scannen); Online-Abschluss schaltet um statt zu überlappen: der Setup-AP wird gestoppt, die Heim-WLAN-Verbindung versucht und bei Fehlschlag der Setup-AP wieder aufgespannt (`POST /api/setup/wifi/switch`) — ein Radio kann nicht gleichzeitig AP halten und sich verbinden (am Pi 3B+ gemessen, UAT 2026-10-29). Nach Erfolg findet das Handy die Box nicht von selbst wieder; der Wizard zeigt nach 45 s eine Hinweisseite mit QR-Code und `tonado.local`; neue Gabelung „Mit Heim-WLAN verbinden" vs. „Ohne Internet nutzen" mit permanentem Recovery-AP; Audio-Overlay schreibt `config.txt` + Auto-Reboot am Setup-Ende. ✅ erledigt
 
-## Stand heute (2026-12-08)
+## Aktueller Stand (Dezember 2026)
 
 Letzter Tag: **`v0.4.1-beta`** (2026-06-11). Darauf liegt eine **ungetaggte Dezember-Welle** auf `main` — Lizenzwechsel auf GPL-3.0, zwei geschlossene Sicherheitslücken (Werksreset ohne Auth, umgehbare PIN-Sperre), die WLAN-/Setup-AP-Fixes und zwei Doku-Audits; nachzulesen im Abschnitt „Unreleased" des [CHANGELOG](../../CHANGELOG.md).
 
@@ -109,7 +109,7 @@ Die Häkchen in den Meilensteinen 1 bis 1.6 beziehen sich darauf, dass die jewei
 - **Trennung von Dienst-Code und root-Code:** behoben. Die root-ausgeführten Helfer und Units liegen root-eigen außerhalb des Dienst-Verzeichnisses. Gilt erst für frisch aufgespielte Abbilder; auf dem Gerät noch nicht geprüft.
 - **Korrektheits-Befunde aus dem Audit vom Dezember 2026** (PIN-Prüfung blockiert die Event-Loop, kein MPD-Reconnect, Restore ohne Schlüssel-Whitelist, WLAN-Riegel, fehlende Zeitbudgets u. a.): behoben, Gerätetest steht aus.
 - **Headless-Erstboot mit nicht-technischen Eltern** — noch nicht durchlaufen; die Entwickler-Prüfung am Pi 3B+ (29.10.2026) deckt nur einen Teil des Wegs ab.
-- **Pi Zero W fällt (PO-Entscheidung 2026-12-08)** — Minimum ist der Pi 3B. Die Prinzipien unten sprechen noch vom Zero W als Performance-Referenz; das wird mit der Trixie-/Mindest-Hardware-Welle nachgezogen.
+- **Mindest-Hardware:** Der Pi Zero W wird nicht mehr unterstützt und nicht mehr gebaut. Minimum ist der Pi 3B (64-Bit, 1 GB RAM, WLAN), empfohlen sind 3B+ sowie 4/5. Es gibt nur noch ein Image (arm64). Ein Wechsel der Betriebssystem-Grundlage ist geplant.
 
 ## Meilenstein 2: Erweiterungen (Zukunft)
 
@@ -128,6 +128,6 @@ Die Häkchen in den Meilensteinen 1 bis 1.6 beziehen sich darauf, dass die jewei
 ## Prinzipien für die Umsetzung
 
 1. **Jede Phase ist eigenständig testbar.** Nach Phase 1+2 funktioniert die Box über die Kommandozeile. Nach Phase 3 über den Browser.
-2. **Pi Zero W ist immer der Performance-Test.** Wenn es dort läuft, läuft es überall.
+2. **Schwache Hardware ist der Performance-Test.** Der Pi 3B ist die Referenz: Wenn es dort flüssig läuft, läuft es überall.
 3. **Keine Phase ohne Hardware-Validierung.** Code wird auf dem echten Pi getestet, nicht nur im Unit-Test.
 4. **UX vor Features.** Lieber weniger Features die perfekt funktionieren als viele halbgare.

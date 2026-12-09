@@ -422,7 +422,7 @@ MaxRetentionSec=7day
 JOURNAL
 systemctl restart systemd-journald 2>/dev/null || true
 
-# Disable IPv6 (saves RAM on Pi Zero W).
+# Disable IPv6 (saves RAM on low-end Pis).
 # cmdline.txt MUST stay single-line or the kernel refuses to boot. The
 # previous `sed s/$/ .../` would append to *every* line if the file
 # somehow had more than one — only touch line 1.

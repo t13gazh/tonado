@@ -35,7 +35,7 @@ scripts/      ci/           Smoke-Test für das gebaute Image
 docs/         Dokumentation (fuer-eltern, fuer-bastler, fuer-entwickler)
 tests/        Tests
 tools/        Hilfsskripte für Grafiken
-.github/      workflows/pi-image.yml (Image-Bau für arm64 und armhf)
+.github/      workflows/pi-image.yml (Image-Bau für arm64)
 ```
 
 ## Entwicklungsumgebung einrichten

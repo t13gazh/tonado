@@ -348,7 +348,7 @@ class SystemService(BaseService):
                 )
                 venv_pip = self._install_dir / ".venv" / "bin" / "pip"
                 if venv_pip.exists():
-                    # pip install -e .[pi] on a Pi Zero W/3B+ can take
+                    # pip install -e .[pi] on a low-end Pi such as the 3B can take
                     # 60-120s. Use an explicit generous timeout so the
                     # default 30s doesn't trigger a bogus rollback.
                     pip_rc, pip_out, pip_err = await async_run(
@@ -478,7 +478,7 @@ class SystemService(BaseService):
         venv_pip = self._install_dir / ".venv" / "bin" / "pip"
         if not venv_pip.exists():
             return
-        # Same rationale as the forward install: pip on a Pi Zero W can
+        # Same rationale as the forward install: pip on a low-end Pi can
         # take a minute or two, so override the 30s default.
         pip_rc, pip_out, pip_err = await async_run(
             [str(venv_pip), "install", "-e", ".[pi]", "--quiet"],

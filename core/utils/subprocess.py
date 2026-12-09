@@ -32,7 +32,7 @@ async def async_run(
     except asyncio.TimeoutError:
         # wait_for cancels the communicate() coroutine but NOT the subprocess
         # itself — without an explicit kill+wait the child becomes a zombie
-        # (PID leak). Real pain on a Pi Zero W where pip install regularly
+        # (PID leak). Real pain on low-end Pis where pip install regularly
         # bumps the 600s timeout.
         proc.kill()  # type: ignore[union-attr]
         try:

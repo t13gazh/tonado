@@ -6,7 +6,7 @@ Vollständige Anleitung zur Installation von Tonado auf einem Raspberry Pi.
 
 ## Voraussetzungen
 
-- Raspberry Pi (Zero W, 3B+, 4 oder 5) mit Netzteil
+- Raspberry Pi (3B, 3B+, 4 oder 5) mit Netzteil
 - microSD-Karte, mind. 8 GB (16 GB empfohlen), Class 10
 - WLAN-Zugang (der Pi muss ins Heimnetzwerk)
 - Ein Computer mit [Raspberry Pi Imager](https://www.raspberrypi.com/software/)
@@ -16,8 +16,7 @@ Vollständige Anleitung zur Installation von Tonado auf einem Raspberry Pi.
 
 1. Raspberry Pi Imager herunterladen und installieren
 2. Unter **Betriebssystem** wählen:
-   - **Raspberry Pi OS Lite (64-bit), Debian 12 „Bookworm"** — für Pi 3B+, 4, 5 (die neuere Ausgabe „Trixie" ist noch nicht unterstützt)
-   - **Raspberry Pi OS Lite (32-bit)** — für Pi Zero W
+   - **Raspberry Pi OS Lite (64-bit), Debian 12 „Bookworm"** — für Pi 3B, 3B+, 4, 5 (die neuere Ausgabe „Trixie" ist noch nicht unterstützt)
 3. Unter **SD-Karte** eure microSD auswählen
 4. Auf **Einstellungen bearbeiten** klicken (Zahnrad-Icon unten rechts):
 
@@ -105,8 +104,7 @@ Siehe auch [SECURITY.md](../../SECURITY.md) für unser Sicherheitsmodell.
 
 | Pi-Modell | ca. Dauer |
 |---|---|
-| Pi Zero W | 20–30 Minuten (erster Build, ARMv6-Kompilierung) |
-| Pi 3B+ | 5–8 Minuten |
+| Pi 3B / 3B+ | 5–8 Minuten |
 | Pi 4/5 | 3–5 Minuten |
 
 ### Nach der Installation

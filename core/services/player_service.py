@@ -439,7 +439,7 @@ class PlayerService(BaseService):
         try:
             # Short delay so the httpd encoder can catch up with MPD's
             # "play" state transition.  300 ms is enough for lame/vorbis
-            # even on Pi Zero W — tuned against the 2.5 s timeout the
+            # even on slow hardware — tuned against the 2.5 s timeout the
             # browser store used before this signal replaced it.
             await asyncio.sleep(0.3)
             if not self._connected:
@@ -492,7 +492,7 @@ class PlayerService(BaseService):
         """Periodically update elapsed time during playback for smooth progress.
 
         Skips publishing when no WebSocket clients are connected to avoid
-        unnecessary JSON serialization and event bus overhead on Pi Zero W.
+        unnecessary JSON serialization and event bus overhead on low-end Pis.
 
         Runs regardless of connection state so a reconnect doesn't need to
         restart it.

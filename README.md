@@ -23,6 +23,8 @@ Fertiges Image auf die SD-Karte, Box starten, im Browser einrichten — ohne Com
 2. **SD-Karte beschreiben:** Mit dem kostenlosen [Raspberry Pi Imager](https://www.raspberrypi.com/software/) **„Eigenes Image wählen"**, Datei und SD-Karte auswählen, schreiben. Fragt der Imager nach Einstellungen: **„Nein"**.
 3. **Starten und einrichten:** SD-Karte in den Pi, Strom an, ein bis zwei Minuten warten. Am Handy mit dem WLAN **„Tonado-Setup"** verbinden und `http://192.168.4.1` öffnen. Der Assistent führt dich durch den Rest.
 
+*Beta: Radio und Podcasts laufen auf dem Image noch nicht, eigene Musik und Figuren schon.*
+
 Mit allen Einzelheiten und Hilfe bei Problemen: **[Tonado auf eine SD-Karte spielen](docs/fuer-eltern/flashen.md)**. Was du an Hardware brauchst, steht direkt darunter.
 
 *Du kennst dich mit Linux aus und hast schon ein laufendes Raspberry Pi OS? Dann geht es auch per Script: [Installationsanleitung für Bastler](docs/fuer-bastler/installation.md).*
@@ -55,7 +57,7 @@ Die App läuft im Browser auf deinem Smartphone, Tablet oder Laptop — kein App
 
 | Komponente | Beispiel | ca. Preis |
 |---|---|---|
-| Raspberry Pi | Zero W, 3B+, 4 oder 5 | 15–50 € |
+| Raspberry Pi | 3B+ (Minimum: 3B), 4 oder 5 | 15–50 € |
 | microSD-Karte | mind. 8 GB (16 GB empfohlen), Class 10 | 8 € |
 | Lautsprecher | HifiBerry MiniAmp + kleiner Lautsprecher | 15–25 € |
 | RFID-Reader | RC522 (SPI) oder USB-RFID-Reader | 5–10 € |
@@ -78,28 +80,13 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 
 ## Status
 
-> **Beta (v0.4.1)** — Installierbar und funktionsfähig auf Pi 3B+ und Pi Zero W. Das **flashbare Pi-Image** samt [Eltern-Anleitung](docs/fuer-eltern/flashen.md) — SD-Karte flashen, Box starten, im Browser einrichten, kein SSH nötig. v0.4.1-beta bringt den headless-Boot-Fix und den überarbeiteten Setup-Wizard (Wahl zwischen Heim-WLAN und reinem Offline-Betrieb, funktionierende WLAN-Liste, echte Audio-Aktivierung). Dieser headless-Image-Pfad ist bisher nur von den Entwicklern auf echter Hardware geprüft (Pi 3B+, und auch dort nur teilweise — siehe Known Issues); der Durchlauf mit nicht-technischen Eltern steht noch aus. Bis dahin ist die Installation per Script ([Installationsanleitung](docs/fuer-bastler/installation.md)) die länger erprobte Route. [Changelog](CHANGELOG.md) · [Install-Strategie](docs/fuer-entwickler/install-strategy.md)
+**Beta (v0.4.1).** Entwickelt und getestet auf dem Raspberry Pi 3B+. Minimum ist der Pi 3B. Das flashbare Image ist auf echter Hardware bis in den Einrichtungs-Assistenten geprüft; der Durchlauf mit Eltern, die nicht technisch sind, steht noch aus. Modelle, Zahlen und Messwerte: [Hardware-Anleitung](docs/fuer-bastler/hardware.md#kompatibilität). Was als Nächstes kommt: [Backlog](BACKLOG.md). Was sich geändert hat: [Changelog](CHANGELOG.md).
 
-**Implementiert:** Player, Bibliothek mit Ordnern/Radio/Podcasts/Playlisten, Figuren-Wizard, Eltern-Einstellungen (PIN, Lautstärkelimit, Sleep-Timer mit Fade-Out), PIN-geschützter Bibliothek-Zugriff, Hardware-Erkennung (RC522/PN532/USB), Gesten-Steuerung, interaktive GPIO-Button-Erkennung, Setup-Wizard (8 Schritte, Re-Run-sicher), Error-Boundaries mit globalem Toast-System, Audio-Testton im Wizard, Hardware Graceful Degradation, Browser-Audio, Update über die App (auf Knopfdruck — die Box sucht nicht von selbst nach Updates), Backup/Restore.
+**Bekannte Einschränkungen:**
 
-**Pi-Kompatibilitätsmatrix (Stand v0.4.1-beta):**
-
-| Modell | Status | Hinweise |
-|--------|--------|----------|
-| Raspberry Pi 3B+ | ✅ Beta-getestet | Referenz-Plattform. HifiBerry MiniAmp + RC522 + MPU6050 + GPIO-Buttons verifiziert. |
-| Raspberry Pi Zero W | ✅ Beta-getestet | Install-Script End-to-End auf 4 GB Bookworm-Lite SD verifiziert (2026-04-22). Backend-Idle: CPU 40 °C, RAM 160/427 MB. Erster Build 20-30 min wegen aiosqlite-Kompilierung auf ARMv6. |
-| Raspberry Pi Zero 2 W | ⚠️ Experimentell | Nicht getestet, sollte aber ähnlich Pi 3B+ laufen (ARM64). |
-| Raspberry Pi 4 | ❓ Ungetestet | Sollte funktionieren — Rückmeldungen willkommen. |
-| Raspberry Pi 5 | ❓ Ungetestet | Neuer GPIO-Controller (RP1); gpiod v2 sollte abstrahieren, nicht verifiziert. |
-
-**Performance (Pi 3B+):** API-Responses 15–25 ms, 50 MB RAM, 10s Startup, Frontend ca. 1,1 MB (ca. 158 KB gzipped, gemessen am Build zu `87dedfb`).
-
-**Known Issues:**
-- **Erstinbetriebnahme aus dem Image teilweise auf echter Hardware geprüft (Pi 3B+, 29.10.2026).** Bewiesen: flashen, Boot bis zum Setup-WLAN, Wizard erreichbar, Wechsel ins Heim-WLAN mit richtigem und mit falschem Passwort. Offen: der Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall. Bis zum vollständigen Durchlauf ist die Installation per Script ([Installationsanleitung](docs/fuer-bastler/installation.md)) die länger erprobte Route.
-- **Die Setup-Seite öffnet sich nicht von selbst.** Nach dem Verbinden mit dem Netz „Tonado-Setup" muss `http://192.168.4.1` im Browser aufgerufen werden; auf Android greift die automatische Weiterleitung nicht.
-- **Radio und Podcasts im Image noch nicht nutzbar.** Der zuständige Dienst startet auf der Image-Installation wegen fehlender Schreibrechte am Podcast-Verzeichnis nicht (gemessen am 29.10.2026). Eigene Dateien und Figuren sind nicht betroffen.
-
-**Was noch fehlt:** Feld-Validierung des Image-Erstboots mit echten Eltern, PN532- und USB-RFID-Reader-Tests, Performance-Optimierung (Health-Endpoint, CPU-Idle-Last), Mehrsprachigkeit (Englisch vorbereitet).
+- Die Setup-Seite öffnet sich auf Android nicht von selbst — dort `http://192.168.4.1` im Browser aufrufen.
+- Radio und Podcasts sind auf der Image-Installation noch nicht nutzbar (gemessen am 29.10.2026, Schreibrechte am Podcast-Verzeichnis). Eigene Musik und Figuren sind nicht betroffen.
+- Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall sind im Image noch nicht auf echter Hardware geprüft.
 
 ## Dokumentation
 

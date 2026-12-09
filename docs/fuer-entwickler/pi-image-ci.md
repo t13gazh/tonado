@@ -4,9 +4,9 @@ Entwurf für die GitHub-Actions-Pipeline, die aus einem `v*`-Release-Tag ein fer
 
 Status: **Implementiert** in [`.github/workflows/pi-image.yml`](../../.github/workflows/pi-image.yml) (2026-05-29), produktiv im Einsatz (erster Lauf mit dem Tag `v0.4.0-beta`, aktueller Release `v0.4.1-beta`).
 
-> **Abweichung zu diesem RFC:** Abschnitt 3 unten beschreibt einen **verworfenen** Tarball-Ansatz mit npm-Build im Runner. Die reale Stage ([`scripts/pi-gen-stage/stage-tonado/02-tonado-code`](../../scripts/pi-gen-stage/stage-tonado/02-tonado-code/00-run.sh)) holt den Code per `git clone --branch <tag>` **im Chroot** und installiert `.[pi]` dort; `web/build/` ist im Repo committed, der Workflow baut kein Frontend. Der Workflow übergibt nur `TONADO_VERSION` + `TONADO_EXPECTED_SHA` via pi-gen-`config`. Weitere bewusste Abweichungen: kein `pi-gen/work`-Cache (Korrektheit vor Geschwindigkeit beim Bring-up); QEMU-Smoke-Test ist `continue-on-error` und primär eine Offline-Rootfs-Inspektion (siehe [`scripts/ci/qemu-smoke.sh`](../../scripts/ci/qemu-smoke.sh)); beide `pi-gen`-Refs (arm64 und armhf) sind per Commit-SHA auf die Bookworm-Branches gepinnt (`PI_GEN_REF_ARM64`/`PI_GEN_REF_ARMHF` im Workflow; `master` wäre Trixie).
+> **Abweichung zu diesem RFC:** Abschnitt 3 unten beschreibt einen **verworfenen** Tarball-Ansatz mit npm-Build im Runner. Die reale Stage ([`scripts/pi-gen-stage/stage-tonado/02-tonado-code`](../../scripts/pi-gen-stage/stage-tonado/02-tonado-code/00-run.sh)) holt den Code per `git clone --branch <tag>` **im Chroot** und installiert `.[pi]` dort; `web/build/` ist im Repo committed, der Workflow baut kein Frontend. Der Workflow übergibt nur `TONADO_VERSION` + `TONADO_EXPECTED_SHA` via pi-gen-`config`. Weitere bewusste Abweichungen: kein `pi-gen/work`-Cache (Korrektheit vor Geschwindigkeit beim Bring-up); QEMU-Smoke-Test ist `continue-on-error` und primär eine Offline-Rootfs-Inspektion (siehe [`scripts/ci/qemu-smoke.sh`](../../scripts/ci/qemu-smoke.sh)); der `pi-gen`-Ref ist per Commit-SHA auf den Bookworm-Branch `bookworm-arm64` gepinnt (`PI_GEN_REF_ARM64` im Workflow; `master` wäre eine andere Debian-Version). Seit Dezember 2026 gibt es nur noch das arm64-Image; der armhf-Build (Pi Zero W) entfällt.
 >
-> **Ebenfalls Entwurfsstand:** Die Abschnitte 2, 4, 6, 7 und 9 sowie die YAML-Skelette beschreiben den ursprünglichen Plan. Maßgeblich ist der Workflow: `workflow_dispatch` hat die Inputs `tag` (Pflicht) und `upload`; der Pull-Request-Trigger baut beide Targets von `main` und hat keinen Branch-Filter; der Release wird mit `gh release create --prerelease` und `GH_REPO` angelegt; ein blockierender Guard (`scripts/ci/assert-no-baked-db.sh`) verhindert eine eingebackene Datenbank; der Job `update-release-notes` ruft `scripts/ci/release-notes.sh` auf; `FIRST_USER_PASS` wird zufällig pro Build gesetzt. **Die Action-Versionen in den YAML-Skeletten unten sind Entwurfsstand und werden nicht gepflegt** — verbindlich sind die Tags im Workflow selbst (derzeit `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `docker/setup-qemu-action@v4`, `sigstore/cosign-installer@v3`, `actions/attest-build-provenance@v4`).
+> **Ebenfalls Entwurfsstand:** Die Abschnitte 2, 4, 6, 7 und 9 sowie die YAML-Skelette beschreiben den ursprünglichen Plan. Maßgeblich ist der Workflow: `workflow_dispatch` hat die Inputs `tag` (Pflicht) und `upload`; der Pull-Request-Trigger baut das Target von `main` und hat keinen Branch-Filter; der Release wird mit `gh release create --prerelease` und `GH_REPO` angelegt; ein blockierender Guard (`scripts/ci/assert-no-baked-db.sh`) verhindert eine eingebackene Datenbank; der Job `update-release-notes` ruft `scripts/ci/release-notes.sh` auf; `FIRST_USER_PASS` wird zufällig pro Build gesetzt. **Die Action-Versionen in den YAML-Skeletten unten sind Entwurfsstand und werden nicht gepflegt** — verbindlich sind die Tags im Workflow selbst (derzeit `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `docker/setup-qemu-action@v4`, `sigstore/cosign-installer@v3`, `actions/attest-build-provenance@v4`).
 
 ---
 
@@ -18,14 +18,14 @@ Drei Trigger, jeweils mit unterschiedlichem Seiteneffekt:
 |---------|-------|---------------------------|-------|
 | `push` Tag `v*` (z. B. `v0.4.0-beta`) | ja | ja | Produktiver Release-Build |
 | `workflow_dispatch` (manuell) | ja | optional (`inputs.upload=true`) | Testing, Hotfix-Rebuild ohne neuen Tag |
-| `pull_request` mit Pfad-Filter (**ohne** Branch-Filter: `scripts/pi-gen-stage/**`, `system/**`, `.github/workflows/pi-image.yml`, `scripts/ci/qemu-smoke.sh`, `scripts/ci/release-notes.sh`, `scripts/ci/assert-no-baked-db.sh`) | ja (Dry-Run, **beide** Matrix-Varianten, gebaut wird `main`) | nein | Regressionsschutz, wenn jemand an der Stage schraubt |
+| `pull_request` mit Pfad-Filter (**ohne** Branch-Filter: `scripts/pi-gen-stage/**`, `system/**`, `.github/workflows/pi-image.yml`, `scripts/ci/qemu-smoke.sh`, `scripts/ci/release-notes.sh`, `scripts/ci/assert-no-baked-db.sh`) | ja (Dry-Run, gebaut wird `main`) | nein | Regressionsschutz, wenn jemand an der Stage schraubt |
 
 Begründung PR-Dry-Run: Image-Build ist teuer (Minuten/Bandbreite). Nur wenn die Stage, die `system/`-Dateien, der Workflow oder eines der drei CI-Skripte geändert wird, lohnt ein PR-Build. Ergebnis wird nur als Artifact aufgehoben (7 Tage), nicht als Release.
 
 Zwei Details, die der Workflow anders macht als der ursprüngliche Entwurf und die hier maßgeblich sind:
 
 - **Kein Branch-Filter.** `on.pull_request` hat nur `paths`, kein `branches`. Ein PR gegen einen beliebigen Zielbranch löst den Dry-Run aus, sobald ein gefilterter Pfad betroffen ist.
-- **Beide Varianten, gebaut wird `main`.** Die Matrix läuft im PR unverändert (`arm64`/`pi-3plus-4-5` **und** `armhf`/`pi-zero-w`). Der Checkout nimmt den PR-Head, aber der Schritt „Resolve build tag + expected SHA“ setzt für `pull_request` bewusst `TAG=main`, weil im Chroot `git clone --branch <TAG>` gegen github.com läuft und für einen PR kein Release-Tag existiert. Der Dry-Run prüft also die **geänderte Stage** gegen den **Code von `main`**.
+- **Gebaut wird `main`.** Die Matrix (ein Eintrag: `arm64`/`pi-3plus-4-5`) läuft im PR unverändert. Der Checkout nimmt den PR-Head, aber der Schritt „Resolve build tag + expected SHA“ setzt für `pull_request` bewusst `TAG=main`, weil im Chroot `git clone --branch <TAG>` gegen github.com läuft und für einen PR kein Release-Tag existiert. Der Dry-Run prüft also die **geänderte Stage** gegen den **Code von `main`**.
 
 ```yaml
 on:
@@ -89,8 +89,7 @@ Basiert auf öffentlichen pi-gen-CI-Daten (`RPi-Distro/pi-gen` GitHub Actions):
 | Stage 2 (Desktop-loses Lite) | ~12 min |
 | **Stage Tonado** (apt-packages + Repo-Kopie) | ~3-5 min |
 | Image-Export (xz-Kompression) | ~8 min |
-| **Gesamt pro Arch** | **35-40 min** |
-| Matrix 2 Archs parallel | 35-40 min wall-clock |
+| **Gesamt** | **35-40 min** |
 
 Damit liegen wir weit unter dem 6h-Actions-Timeout und haben Puffer für Tests.
 
@@ -175,25 +174,20 @@ Im Workflow:
 
 Die Stage entpackt das Tarball beim Stage-Run nach `/opt/tonado/`.
 
-**Risiko:** Wheels sind pip-Plattform-spezifisch (`linux_aarch64` vs. `linux_armv6l` für Pi Zero W). Wir brauchen pro Matrix-Variante einen eigenen Wheel-Satz. Fallback: Wheels nicht pre-downloaden, First-Boot installiert via pip aus dem Internet (macht Erst-Setup abhängig vom WLAN, was eh vorausgesetzt ist, aber langsamer).
+**Risiko:** Wheels sind pip-Plattform-spezifisch (`linux_aarch64`). Fallback: Wheels nicht pre-downloaden, First-Boot installiert via pip aus dem Internet (macht Erst-Setup abhängig vom WLAN, was eh vorausgesetzt ist, aber langsamer).
 
 ---
 
 ## 4. Release-Upload
 
-### Matrix-Strategy für zwei Architekturen
+### Matrix-Strategy (ein Eintrag)
 
 ```yaml
 jobs:
   build:
     strategy:
-      fail-fast: false
       matrix:
         include:
-          - arch: armhf
-            target: pi-zero-w
-            pi_gen_ref: bookworm   # real: SHA-Pin PI_GEN_REF_ARMHF
-            release: bookworm
           - arch: arm64
             target: pi-3plus-4-5
             pi_gen_ref: bookworm-arm64   # real: SHA-Pin PI_GEN_REF_ARM64
@@ -202,7 +196,7 @@ jobs:
     name: Build ${{ matrix.target }}
 ```
 
-`fail-fast: false`, damit ein kaputter ARMhf-Build nicht den ARM64-Build abbricht — wir wollen im Zweifel wenigstens ein funktionierendes Image releasen.
+Die Matrix hat nur noch einen Eintrag und bleibt als Matrix bestehen, damit Artefakt- und Dateinamen (`image-pi-3plus-4-5`, `tonado-<tag>-pi-3plus-4-5.img.xz`) unverändert bleiben. Ursprünglich lief daneben ein armhf-Eintrag für den Pi Zero W; er ist mit der Streichung der Zero-W-Unterstützung entfallen.
 
 ### Upload + Release-Body
 
@@ -252,8 +246,7 @@ update-release-body:
           echo "3. SD-Karte flashen, Pi booten, Handy mit AP 'Tonado-Setup' verbinden"
           echo ""
           echo "## Varianten"
-          echo "- \`tonado-${TAG}-pi-zero-w.img.xz\` (Pi Zero W, 32-bit)"
-          echo "- \`tonado-${TAG}-pi-3plus-4-5.img.xz\` (Pi 3B+ / 4 / 5, 64-bit)"
+          echo "- \`tonado-${TAG}-pi-3plus-4-5.img.xz\` (Pi 3B / 3B+ / 4 / 5, 64-bit)"
           echo ""
           echo "## SHA256"
           echo '```'
@@ -319,9 +312,7 @@ qemu-system-aarch64 \
 - Boot-Zeit in QEMU: ~60-90 s bis SSH-ready
 - Tonado-Service-Startup: +15 s
 - Smoke-Test: `curl -f http://localhost:8080/api/health` mit `timeout 180` + Retry-Loop
-- **Insgesamt: ~5 min pro Variante**
-
-Pi-Zero-W / armhf in QEMU ist fragiler (Kernel-Passgenauigkeit), darum Test nur für arm64 — das deckt den Hauptpfad, die Zero-W-Variante ist additiv und historisch stabiler, weil sie auf demselben Code basiert.
+- **Insgesamt: ~5 min**
 
 ```yaml
 smoke-test:
@@ -329,7 +320,7 @@ smoke-test:
   runs-on: ubuntu-latest
   strategy:
     matrix:
-      target: [pi-3plus-4-5]  # bewusst nur arm64
+      target: [pi-3plus-4-5]
   steps:
     - name: Install QEMU
       run: sudo apt-get install -y qemu-system-arm qemu-utils
@@ -371,7 +362,7 @@ Implikationen für CI:
 
 - **Public Repo: unlimited Minuten** auf `ubuntu-latest`. Tonado bleibt public, also keine direkten Kosten.
 - **Queue-Zeit**: Free-Tier-Public-Repos teilen sich öffentliche Runner-Pools. Erfahrungswerte 2025/26: Ubuntu-Runner 0-5 min Queue, ARM64-Runner gelegentlich 10-30 min Queue in Peak-Zeit. Unkritisch für Release-Builds (passieren wöchentlich, nicht stündlich).
-- Matrix mit 2 Varianten + Smoke-Test: ~80 Runner-Minuten pro Release. Wenn wir 1x pro Woche releasen: ~5 Std/Monat. Immer noch frei.
+- Build + Smoke-Test: Größenordnung 45 Runner-Minuten pro Release (Schätzung aus der Build-Zeit oben). Immer noch frei.
 
 ### Release-Asset-Storage
 
@@ -380,10 +371,9 @@ Implikationen für CI:
 
 | Image | Roh | xz-komprimiert |
 |-------|-----|----------------|
-| Pi Zero W (armhf, Lite + Tonado) | ~1.8 GB | ~720 MB (gemessen v0.4.1-beta) |
-| Pi 3/4/5 (arm64, Lite + Tonado) | ~2.2 GB | ~620 MB (gemessen v0.4.1-beta) |
+| Pi 3B/3B+/4/5 (arm64, Lite + Tonado) | ~2.2 GB | ~620 MB (gemessen v0.4.1-beta) |
 
-**Komprimierte Images passen komfortabel unter 2 GB.** Unkomprimierte `.img` wären Grenzfall bei arm64 — wir laden nur `.img.xz` hoch, alles gut. Release-Größe gesamt pro Tag: ~1.5-2 GB. 10 Tags = 20 GB, absolut vertretbar für öffentliches OSS-Projekt.
+**Komprimierte Images passen komfortabel unter 2 GB.** Unkomprimierte `.img` wären Grenzfall bei arm64 — wir laden nur `.img.xz` hoch, alles gut. Release-Größe gesamt pro Tag: < 1 GB. 10 Tags = wenige GB, absolut vertretbar für öffentliches OSS-Projekt.
 
 ### Traffic-Kosten
 
@@ -418,12 +408,8 @@ permissions:
 jobs:
   build:
     strategy:
-      fail-fast: false
       matrix:
         include:
-          - arch: armhf
-            target: pi-zero-w
-            pi_gen_ref: bookworm   # real: SHA-Pin PI_GEN_REF_ARMHF
           - arch: arm64
             target: pi-3plus-4-5
             pi_gen_ref: bookworm-arm64   # real: SHA-Pin PI_GEN_REF_ARM64

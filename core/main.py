@@ -57,7 +57,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     """Create and start all services, returning them as a dict.
 
     Services are started in dependency groups using asyncio.gather()
-    to reduce startup time on slow hardware (Pi Zero W: ~30-60s → ~10-15s).
+    to reduce startup time on slow hardware.
 
     Dependency graph:
       Group 0: DB + Config (everything depends on these)
@@ -539,7 +539,7 @@ async def websocket_endpoint(ws: WebSocket) -> None:
     hub: WebSocketHub = ws.app.state.ws_hub
 
     # H10: cap concurrent connections so one misbehaving client can't
-    # OOM a Pi Zero W by opening hundreds of sockets.
+    # OOM a low-end Pi by opening hundreds of sockets.
     if hub.is_full:
         logger.warning(
             "WebSocket rejected: connection cap reached (%d)", MAX_CONNECTIONS

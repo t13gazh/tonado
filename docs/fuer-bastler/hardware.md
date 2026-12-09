@@ -4,19 +4,31 @@
 
 ## Raspberry Pi
 
-Tonado läuft auf Raspberry Pi Modellen mit WLAN. Getestet sind Pi 3B+ und Pi Zero W; Zero 2 W, Pi 4 und Pi 5 sind ungetestet (siehe [README](../../README.md#status)):
+Tonado läuft auf Raspberry Pi Modellen mit WLAN, 64-Bit und mindestens 1 GB RAM. Getestet ist der Pi 3B+; Pi 3B, Pi 4 und Pi 5 sind ungetestet (siehe [Kompatibilität](#kompatibilität)):
 
 | Modell | RAM | Bewertung | Hinweis |
 |---|---|---|---|
-| **Pi Zero W** | 512 MB | Minimum | Funktioniert, aber langsamer Start (~15s). 32-bit OS verwenden. |
-| **Pi Zero 2 W** | 512 MB | Gut | Quad-Core, deutlich schneller als Zero W |
+| **Pi 3B** | 1 GB | Minimum | 64-Bit, WLAN eingebaut |
 | **Pi 3B+** | 1 GB | Empfohlen | Gutes Preis-Leistungs-Verhältnis |
 | **Pi 4** | 1–8 GB | Optimal | Überdimensioniert, aber zukunftssicher |
 | **Pi 5** | 4–8 GB | Optimal | Neuestes Modell, volle Leistung |
 
-**Nicht unterstützt:** Pi 1, Pi B+ v1.2 und ältere Modelle ohne eingebautes WLAN.
+**Nicht unterstützt:** Pi Zero W, Pi 1, Pi B+ v1.2 und ältere Modelle ohne eingebautes WLAN oder mit weniger als 1 GB RAM. Der Pi Zero 2 W ist ungetestet und derzeit kaum zu bekommen — wir empfehlen ihn nicht.
 
 > **Empfehlung für Einsteiger:** Pi 3B+ — günstig, genug Leistung, einfach zu bekommen.
+
+### Kompatibilität
+
+Stand v0.4.1-beta:
+
+| Modell | Status | Hinweise |
+|---|---|---|
+| Raspberry Pi 3B+ | Beta-getestet | Referenz-Plattform. HifiBerry MiniAmp, RC522, MPU6050 und GPIO-Tasten verifiziert. |
+| Raspberry Pi 3B | Ungetestet | Minimum. Gleiche Bauform wie der 3B+, Rückmeldungen willkommen. |
+| Raspberry Pi 4 | Ungetestet | Sollte funktionieren — Rückmeldungen willkommen. |
+| Raspberry Pi 5 | Ungetestet | Neuer GPIO-Controller (RP1); die verwendete GPIO-Bibliothek sollte das abstrahieren, ist aber nicht verifiziert. |
+
+**Performance (Pi 3B+):** API-Antworten 15–25 ms, rund 50 MB RAM im Betrieb, etwa 10 s bis zur Bereitschaft. Die Oberfläche ist ca. 1,1 MB groß (ca. 158 KB komprimiert, gemessen im Dezember 2026).
 
 ## Audio
 
@@ -47,7 +59,7 @@ Der eingebaute Klinkenausgang des Pi. Einfach, aber schlechtere Klangqualität.
 - Standard-Kopfhörer oder Aktivlautsprecher anschließbar
 
 **Einschränkungen:**
-- Nur Pi 3B+ und größer (Pi Zero W und Zero 2 W haben keinen Klinkenausgang)
+- Ab Pi 3B vorhanden
 - Analog-Ausgang — hörbares Rauschen bei geringer Lautstärke
 - Externer Verstärker oder Aktivlautsprecher nötig
 
@@ -102,7 +114,7 @@ USB-Reader, die sich als HID-Tastatur anmelden. Einfach per USB anstecken — ke
 - Funktioniert mit allen Pi-Modellen
 - Keine SPI/I2C-Konfiguration nötig
 
-**Einschränkung:** Belegt einen USB-Port (Pi Zero W hat nur einen).
+**Einschränkung:** Belegt einen USB-Port.
 
 **Kompatible Reader:** Die meisten 13.56 MHz USB-Reader, die MIFARE-Karten lesen und sich als HID-Keyboard anmelden. Häufig als "RFID USB Reader 13.56MHz" zu finden.
 
@@ -216,9 +228,9 @@ dtoverlay=gpio-poweroff,gpiopin=4,active_low=1
 
 ### Minimal (ca. 50 €)
 
-- Pi Zero W
+- Pi 3B
 - USB-RFID-Reader
-- HifiBerry MiniAmp + kleiner Lautsprecher (oder USB-Lautsprecher über einen USB-Hub — der Pi Zero W hat nur einen USB-Port, den der USB-Reader belegt)
+- HifiBerry MiniAmp + kleiner Lautsprecher
 - Kein Gyro
 
 ### Standard (ca. 80 €)

@@ -8,8 +8,8 @@ Architektur-Referenz: [`docs/fuer-entwickler/pi-image-architecture.md`](../../..
 > sehen nur das fertige `.img.xz` auf der GitHub-Releases-Seite.
 
 > Im Normalfall **muss niemand mehr lokal bauen**: GitHub Actions
-> (`.github/workflows/pi-image.yml`) baut beide Architekturen aus jedem
-> `v*`-Tag, signiert sie via Cosign keyless und hängt sie an das Release.
+> (`.github/workflows/pi-image.yml`) baut das arm64-Image aus jedem
+> `v*`-Tag, signiert es via Cosign keyless und hängt es an das Release.
 > Die lokalen Schritte unten sind Backup für Debugging und Bring-up.
 
 ## Voraussetzungen
@@ -18,7 +18,7 @@ Architektur-Referenz: [`docs/fuer-entwickler/pi-image-architecture.md`](../../..
 - Docker Engine (`sudo apt install docker.io && sudo usermod -aG docker $USER`, danach neu einloggen)
 - `git`, `xz-utils`, `coreutils`
 - ~10 GB freier Plattenplatz
-- Die erwartete Build-Zeit liegt bei ca. **35 min** pro Variante
+- Die erwartete Build-Zeit liegt bei ca. **35 min**
 
 ## Setup
 
@@ -34,17 +34,14 @@ cd pi-gen
 #
 # pi-gen hat je Debian-Release einen eigenen Zweig:
 #   master         -> Trixie (Debian 13) -- NICHT unsere Grundlage
-#   bookworm       -> armhf  (Debian 12 / Pi OS 12)
 #   bookworm-arm64 -> arm64  (Debian 12 / Pi OS 12)
 # Tonado baut auf Bookworm. 'master' auszuchecken liefert ein Trixie-Image
 # und weicht damit vom CI-Build ab.
 #
 # Dieselben Pins wie im Workflow (.github/workflows/pi-image.yml, PI_GEN_REF_*,
 # Stand 2026-06-02):
-#   arm64 (Pi 3B+/4/5):
+#   arm64 (Pi 3B/3B+/4/5):
 git checkout 67262a4ad0959aab2a9d84a6392b1967999e8f50
-#   armhf (Pi Zero W):
-#   git checkout de9df5623109331cebf990578f342583d9138376
 # Refresh vor jedem Release-Build:
 #   git ls-remote --heads https://github.com/RPi-Distro/pi-gen
 # Dann die Pins im Workflow UND den README-Eintrag hier aktualisieren.
@@ -102,9 +99,6 @@ FIRST_USER_PASS='<zufälliges-Passwort>'
 export TONADO_VERSION TONADO_EXPECTED_SHA
 ```
 
-Für die 32-bit-Variante (Pi Zero W Original) `ARCH='armhf'` ergänzen und den
-armhf-Pin aus dem Setup-Block verwenden. Details siehe pi-gen-README.
-
 ## Build
 
 ```bash
@@ -137,8 +131,8 @@ Eine `.sha256`-Datei erzeugt pi-gen **nicht** -- siehe nächster Abschnitt.
    ```bash
    cd deploy && sha256sum tonado-*.img.xz > SHA256SUMS.txt
    ```
-2. Auf Pi Zero W (armhf) UND Pi 3B+ (arm64) flashen, First-Boot testen.
-3. Release-Workflow (manuell, Welle-1): GitHub Release anlegen, beide `.img.xz`
+2. Auf einen Pi 3B/3B+ (arm64) flashen, First-Boot testen.
+3. Release-Workflow (manuell): GitHub Release anlegen, die `.img.xz`
    plus `SHA256SUMS.txt` anhängen.
 
 ## Stage-Layout

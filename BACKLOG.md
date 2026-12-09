@@ -114,10 +114,10 @@ Die ausführlichen Berichte (Audit, UX-Review, Doku-Review) werden intern gefüh
 - [ ] **M-1 — Die Box friert bei jeder PIN-Eingabe kurz ein.** Die Passwort-Prüfung (100 000 Runden) läuft im Ereignis-Schleifen-Thread; auf dem Pi Zero W steht in der Zeit alles, auch die Wiedergabe. In einen Arbeits-Thread verlagern.
 - [ ] **M-2 — Nach einem Neustart von MPD ist die Wiedergabe tot.** Kein Wiederverbinden, dazu eine Protokollzeile pro Sekunde (SD-Karten-Verschleiß). Wiederverbinden mit wachsender Wartezeit.
 - [ ] **M-3 — Sicherung einspielen schreibt jeden Konfigurationsschlüssel.** Eine manipulierte oder alte Datei kann Eltern aussperren. Nur freigegebene Schlüssel übernehmen (passt zum geplanten zentralen Schlüssel-Verzeichnis).
-- [ ] **M-4 — Zwei gleichzeitige WLAN-Wechsel möglich.** Der Riegel ist nicht atomar; zwei Anfragen starten zwei Wechsel, die sich gegenseitig sabotieren.
+- [x] **M-4 — Zwei gleichzeitige WLAN-Wechsel möglich.** Der Riegel ist nicht atomar; zwei Anfragen starten zwei Wechsel, die sich gegenseitig sabotieren.
 - [ ] **M-5 — „Fehlgeschlagen" auf einer fertig eingerichteten Box.** Scheitert ein Schritt nach dem Schreiben der Abschluss-Markierung, meldet die Box Fehler, und der zweite Versuch läuft in eine Sackgasse (409).
-- [ ] **M-6 — Kein Zeitbudget für den WLAN-Wechsel**, und die Hilfsfunktion für Systembefehle hat keine Zeitgrenze — ein hängender Befehl hängt den Wechsel.
-- [ ] **M-7 — Netzname mit Doppelpunkt zerlegt die WLAN-Liste.** Die Entschärfung in `imager-wifi-probe.sh` ist wirkungslos (in echtem bash nachgestellt).
+- [x] **M-6 — Kein Zeitbudget für den WLAN-Wechsel**, und die Hilfsfunktion für Systembefehle hat keine Zeitgrenze — ein hängender Befehl hängt den Wechsel.
+- [x] **M-7 — Netzname mit Doppelpunkt zerlegt die WLAN-Liste.** Die Entschärfung in `imager-wifi-probe.sh` ist wirkungslos (in echtem bash nachgestellt).
 - [ ] **M-8 — `health.buttons` wird gesendet und im Frontend verworfen** — Tasten-Zustand ist nirgends sichtbar.
 - [ ] **M-9 — `POST /api/player/play-urls` mit leerer Liste antwortet 500**, ohne Anmeldung erreichbar.
 - [ ] **M-10 — Abgebrochene Gyro-Kalibrierung tötet die Gesten dauerhaft** und lässt eine Abfrage mit 5 Hz stehen.

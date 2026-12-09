@@ -72,7 +72,7 @@ json_escape() {
     # glob because bracket-range matching of control bytes is collation-dependent
     # and silently misses bytes like 0x07 in some locales (verified empirically).
     local code
-    for code in 0 1 2 3 4 5 6 7 8 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31; do
+    for code in 1 2 3 4 5 6 7 8 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31; do
         # 9=\t, 10=\n, 13=\r already handled above and intentionally omitted.
         local raw esc
         printf -v raw '\\x%02x' "${code}"   # e.g. "\x07" as a 4-char literal
@@ -104,8 +104,8 @@ write_scan_cache() {
     local scanned_at
     scanned_at="$(date +%s)"
 
-    # Run the scan under a hard timeout. nmcli's -t (terse) mode escapes field
-    # separators inside values as '\:', so a colon in an SSID arrives as '\:'.
+    # Run the scan under a hard timeout. --escape no keeps values raw, so
+    # the SSID goes LAST and may contain colons (see the split below).
     # --rescan yes forces a fresh scan rather than returning a stale cache.
     # NM reports startup before wlan0 leaves "unavailable"; a scan in that window
     # returns nothing (seen on Pi 3B+: scan at :33, wlan0 ready at :34). Wait for
@@ -117,7 +117,7 @@ write_scan_cache() {
     done
     for i in 1 2; do
         raw="$(timeout "${SCAN_TIMEOUT}" \
-            nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes \
+            nmcli -t --escape no -f SIGNAL,SECURITY,SSID device wifi list --rescan yes \
             2>/dev/null || true)"
         [ -n "${raw}" ] && break
     done
@@ -130,28 +130,14 @@ write_scan_cache() {
     while IFS= read -r line; do
         [ -z "${line}" ] && continue
 
-        # Split on UNescaped colons. nmcli escapes literal colons inside a value
-        # as '\:', so temporarily swap that PAIR to a sentinel, split on the real
-        # field-separator colons, then restore. The pattern must match the '\:'
-        # pair literally: a character class '[\\]:' does this, whereas the naive
-        # '\\:' in bash pattern substitution matches a BARE ':' and would mangle
-        # every separator (verified empirically). nmcli also escapes a literal
-        # backslash as '\\', so first protect '\\' too.
-        local tmp="${line//[\\][\\]/$'\x02'}"  # protect escaped backslash pair
-        tmp="${tmp//[\\]:/$'\x01'}"            # protect escaped colon pair
-        local ssid_raw="${tmp%%:*}"
-        local rest="${tmp#*:}"
-        local signal_raw="${rest%%:*}"
-        local security_raw="${rest#*:}"
-        # Restore: sentinel \x01 -> ':' (literal colon), \x02 -> '\' (literal
-        # backslash). The backslash replacement goes through a $bs variable
-        # because a literal '\\}' inside a quoted ${var//.../...} is a bash
-        # parse error. Order is irrelevant; the two sentinels are distinct.
-        local bs='\'
-        ssid_raw="${ssid_raw//$'\x01'/:}"
-        ssid_raw="${ssid_raw//$'\x02'/${bs}}"
-        security_raw="${security_raw//$'\x01'/:}"
-        security_raw="${security_raw//$'\x02'/${bs}}"
+        # Fields come as SIGNAL:SECURITY:SSID with escaping switched off, so the
+        # SSID is the remainder after the first two colons and may itself hold
+        # colons or backslashes. (The old sentinel-swap split of escaped output
+        # depended on the bash version's pattern matching.)
+        local signal_raw="${line%%:*}"
+        local rest="${line#*:}"
+        local security_raw="${rest%%:*}"
+        local ssid_raw="${rest#*:}"
 
         # Skip hidden networks (empty SSID) — unusable in the wizard.
         [ -z "${ssid_raw}" ] && continue

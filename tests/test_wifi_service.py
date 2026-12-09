@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -662,3 +664,82 @@ async def test_restore_setup_ap_logs_when_unit_stays_inactive(
     assert any("not active after start" in r.message for r in caplog.records), (
         "a dead setup AP must be logged, not reported as success"
     )
+
+
+# --- M-4 / M-6 / M-7 ---
+
+
+@pytest.mark.asyncio
+async def test_second_switch_is_refused_while_one_runs() -> None:
+    """M-4: start_switch itself is the atomic gate, not only the router check."""
+    service = WifiService()
+    gate = asyncio.Event()
+
+    async def slow_probe(ssid: str, password: str, timeout: int = 20) -> dict:
+        await gate.wait()
+        return {"ok": True, "error": None, "ip": "1.2.3.4"}
+
+    async def on_success() -> None:
+        return None
+
+    with patch.object(service, "probe_home_wifi", new=slow_probe):
+        service.start_switch("a", "pw", on_success)
+        with pytest.raises(RuntimeError):
+            service.start_switch("b", "pw", on_success)
+        gate.set()
+        await service._switch_task
+
+
+@pytest.mark.asyncio
+async def test_run_silent_kills_a_hung_command() -> None:
+    """M-6: a hung command is killed and reported as 124, not awaited forever."""
+    service = WifiService()
+    rc = await service._run_silent(
+        [sys.executable, "-c", "import time; time.sleep(30)"], timeout=0.5
+    )
+    assert rc == 124
+
+
+@pytest.mark.asyncio
+async def test_switch_budget_restores_the_ap(tmp_path: Path) -> None:
+    """M-6: a probe that never returns ends as 'failed' and restores the AP."""
+    service = WifiService()
+    restored = AsyncMock()
+
+    async def hung_probe(ssid: str, password: str, timeout: int = 20) -> dict:
+        await asyncio.sleep(60)
+        return {"ok": True}
+
+    async def on_success() -> None:
+        raise AssertionError("must not finalize after a timeout")
+
+    with (
+        patch.object(WifiService, "SWITCH_BUDGET", 0.2),
+        patch.object(service, "probe_home_wifi", new=hung_probe),
+        patch.object(service, "_restore_setup_ap", new=restored),
+    ):
+        service.start_switch("a", "pw", on_success)
+        await service._switch_task
+
+    assert service.switch_result()["state"] == "failed"
+    restored.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_nmcli_scan_keeps_colons_in_ssid() -> None:
+    """M-7: SSID is the last field of unescaped output and may hold colons."""
+    service = WifiService()
+
+    class FakeProc:
+        async def communicate(self):
+            return (b"80:WPA2:yes:My:Net\n70::no:plain\n", b"")
+
+    fake = AsyncMock(return_value=FakeProc())
+    with patch("asyncio.create_subprocess_exec", new=fake):
+        networks = await service._nmcli_scan()
+
+    by_ssid = {n.ssid: n for n in networks}
+    assert set(by_ssid) == {"My:Net", "plain"}
+    assert by_ssid["My:Net"].connected and by_ssid["My:Net"].security == "wpa2"
+    assert by_ssid["plain"].security == "open"
+    assert "--escape" in fake.call_args.args

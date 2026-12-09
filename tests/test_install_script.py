@@ -89,7 +89,7 @@ def test_probe_scan_has_hard_timeout(probe_text: str) -> None:
     """The scan is wrapped in `timeout` so a hung radio can never stall boot."""
     assert "SCAN_TIMEOUT=8" in probe_text
     assert 'timeout "${SCAN_TIMEOUT}"' in probe_text
-    assert "nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes" in probe_text
+    assert "nmcli -t --escape no -f SIGNAL,SECURITY,SSID device wifi list --rescan yes" in probe_text
 
 
 def test_probe_emits_scan_cache_per_contract(probe_text: str) -> None:
@@ -191,16 +191,17 @@ def _sh_squote(s: str) -> str:
 
 
 @bash_required
-def test_probe_parser_round_trips_escaped_colon_ssid(tmp_path: Path) -> None:
-    """BLOCKER regression: an SSID containing a colon (nmcli emits it as '\\:')
-    must round-trip through the real parser, and a neighbouring colon-bearing
+def test_probe_parser_round_trips_colon_ssid(tmp_path: Path) -> None:
+    """BLOCKER regression: an SSID containing a colon (raw, as the last field of
+    `--escape no` output; M-7) must round-trip through the real parser, and a neighbouring colon-bearing
     SSID must NOT corrupt the JSON. A text grep can never catch this — only
     running write_scan_cache + json.loads does."""
     data = _run_probe_scan(
         tmp_path,
         [
-            r"MeinWLAN\:Gast:72:WPA2",  # escaped-colon SSID
-            "HomeNet:88:WPA1 WPA2",  # normal neighbour
+            "72:WPA2:MeinWLAN:Gast",  # colon inside the SSID
+            r"90:WPA2:Back\slash:x:",  # backslash and trailing colon
+            "88:WPA1 WPA2:HomeNet",  # normal neighbour
         ],
     )
     nets = {n["ssid"]: n for n in data["networks"]}
@@ -211,6 +212,7 @@ def test_probe_parser_round_trips_escaped_colon_ssid(tmp_path: Path) -> None:
     assert nets["MeinWLAN:Gast"]["security"] == "wpa2"
 
     # The neighbour is intact (the old bug replaced its separators too).
+    assert nets[r"Back\slash:x:"]["signal"] == 90
     assert nets["HomeNet"]["signal"] == 88
     assert nets["HomeNet"]["security"] == "wpa2"
 
@@ -224,8 +226,8 @@ def test_probe_parser_handles_open_and_hidden_networks(tmp_path: Path) -> None:
     data = _run_probe_scan(
         tmp_path,
         [
-            "OpenCafe:40:",  # empty SECURITY => open
-            ":12:WPA2",  # hidden SSID => skipped
+            "40::OpenCafe",  # empty SECURITY => open
+            "12:WPA2:",  # hidden SSID => skipped
         ],
     )
     nets = {n["ssid"]: n for n in data["networks"]}
@@ -239,7 +241,7 @@ def test_probe_json_escapes_control_chars(tmp_path: Path) -> None:
     strict JSON parsers reject — json.loads succeeding here is the assertion."""
     data = _run_probe_scan(
         tmp_path,
-        ["Wi\x07Fi\x1fX:55:WPA2"],  # BELL (0x07) + unit-separator (0x1f)
+        ["55:WPA2:Wi\x07Fi\x1fX"],  # BELL (0x07) + unit-separator (0x1f)
     )
     nets = {n["ssid"]: n for n in data["networks"]}
     # Round-trips through strict JSON with the control chars preserved.

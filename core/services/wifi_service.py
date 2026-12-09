@@ -335,7 +335,9 @@ class WifiService(BaseService):
 
     async def _nmcli_scan(self) -> list[WifiNetwork]:
         proc = await asyncio.create_subprocess_exec(
-            "nmcli", "-t", "-f", "SSID,SIGNAL,SECURITY,ACTIVE", "device", "wifi", "list",
+            # SSID last + no escaping: an SSID may contain colons (M-7).
+            "nmcli", "-t", "--escape", "no", "-f", "SIGNAL,SECURITY,ACTIVE,SSID",
+            "device", "wifi", "list",
             "--rescan", "yes",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
@@ -345,17 +347,17 @@ class WifiService(BaseService):
         seen: set[str] = set()
 
         for line in stdout.decode().strip().splitlines():
-            parts = line.split(":")
+            parts = line.split(":", 3)
             if len(parts) < 4:
                 continue
-            ssid = parts[0].strip()
+            ssid = parts[3].strip()
             if not ssid or ssid in seen:
                 continue
             seen.add(ssid)
 
-            signal = int(parts[1]) if parts[1].isdigit() else 0
-            security_raw = parts[2].strip().lower()
-            connected = parts[3].strip().lower() == "yes"
+            signal = int(parts[0]) if parts[0].isdigit() else 0
+            security_raw = parts[1].strip().lower()
+            connected = parts[2].strip().lower() == "yes"
 
             if "wpa2" in security_raw:
                 security = "wpa2"
@@ -748,6 +750,7 @@ class WifiService(BaseService):
     # tmpfs and world-writable: the service runs as pi and cannot write to
     # /run/tonado (root-owned). Survives a service restart, not a reboot (a
     # reboot without marker brings the setup AP back by itself).
+    SWITCH_BUDGET = 90  # seconds for AP stop + probe
     SWITCH_STATE_PATH = Path("/dev/shm/tonado-wifi-switch.json")
 
     def switch_result(self) -> dict:
@@ -778,35 +781,46 @@ class WifiService(BaseService):
         box is on the home WiFi. The caller must have checked
         switch_in_flight() / probe_locked() beforehand.
         """
+        if self.switch_in_flight():
+            raise RuntimeError("A WiFi switch is already running")
         self._set_switch_state("running")
         self._switch_task = asyncio.create_task(
             self._switch_to_home_wifi(ssid, password, on_success)
         )
+
+    async def _stop_ap_and_probe(
+        self, ssid: str, password: str
+    ) -> tuple[bool, str | None, str | None]:
+        """Stop the setup AP, then probe the home WiFi. Returns (ok, error, ip)."""
+        if not self._mock:
+            # Stopping the AP unit runs setup-ap.sh stop, which hands
+            # wlan0 back to NetworkManager.
+            rc = await self._run_silent(
+                ["sudo", "-n", "systemctl", "stop", "tonado-ap.service"]
+            )
+            if rc != 0:
+                return False, "Der Einrichtungs-WLAN konnte nicht beendet werden.", None
+            # NM reports "no network with ssid" right after the AP stops
+            # unless it rescans first.
+            await asyncio.sleep(2)
+            await self._run_silent(["nmcli", "device", "wifi", "rescan"])
+            await asyncio.sleep(3)
+        result = await self.probe_home_wifi(ssid, password)
+        return bool(result.get("ok")), result.get("error"), result.get("ip")
 
     async def _switch_to_home_wifi(self, ssid: str, password: str, on_success) -> None:
         ok = False
         error: str | None = None
         ip: str | None = None
         try:
-            if not self._mock:
-                # Stopping the AP unit runs setup-ap.sh stop, which hands
-                # wlan0 back to NetworkManager.
-                rc = await self._run_silent(
-                    ["sudo", "-n", "systemctl", "stop", "tonado-ap.service"]
-                )
-                if rc != 0:
-                    error = "Der Einrichtungs-WLAN konnte nicht beendet werden."
-                else:
-                    # NM reports "no network with ssid" right after the AP stops
-                    # unless it rescans first.
-                    await asyncio.sleep(2)
-                    await self._run_silent(["nmcli", "device", "wifi", "rescan"])
-                    await asyncio.sleep(3)
-            if error is None:
-                result = await self.probe_home_wifi(ssid, password)
-                ok = bool(result.get("ok"))
-                error = result.get("error")
-                ip = result.get("ip")
+            try:
+                # Overall budget (M-6): no single hung step may keep the
+                # parents without a setup network. on_success stays outside it.
+                async with asyncio.timeout(self.SWITCH_BUDGET):
+                    ok, error, ip = await self._stop_ap_and_probe(ssid, password)
+            except TimeoutError:
+                logger.error("Home WiFi switch exceeded %ss", self.SWITCH_BUDGET)
+                ok, error = False, "Die Verbindung hat zu lange gedauert."
             if ok:
                 if not self._mock:
                     # The probe profile is autoconnect=no; make it permanent so
@@ -1090,19 +1104,29 @@ class WifiService(BaseService):
                 return value.split("/")[0] if "/" in value else value
         return None
 
-    async def _run_silent(self, cmd: list[str]) -> int:
-        """Run a command, discarding output. Returns the return code."""
+    async def _run_silent(self, cmd: list[str], timeout: float = 30) -> int:
+        """Run a command, discarding output. Returns the return code.
+
+        A command that exceeds `timeout` is killed and reaped and reports 124
+        (M-6): a hung systemctl/nmcli must never hang the switch.
+        """
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )
-            await proc.wait()
-            return proc.returncode or 0
         except FileNotFoundError:
             # Binary not installed (dev environment). Not fatal.
             return -1
+        try:
+            await asyncio.wait_for(proc.wait(), timeout=timeout)
+        except TimeoutError:
+            logger.error("Command timed out after %ss: %s", timeout, cmd[:3])
+            proc.kill()
+            await proc.wait()
+            return 124
+        return proc.returncode or 0
 
     @staticmethod
     def _translate_nmcli_error(stderr: str) -> str:

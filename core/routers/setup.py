@@ -323,6 +323,10 @@ async def wifi_switch(
         await wizard.require_pin()
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+    # require_pin() awaits: a second request can pass the first check while this
+    # one waits. No await between this re-check and start_switch() (M-4).
+    if wifi.switch_in_flight():
+        raise HTTPException(409, "Die Verbindung wird gerade hergestellt.")
 
     async def on_success() -> None:
         await config.set("wifi.ssid", req.ssid)

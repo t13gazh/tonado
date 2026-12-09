@@ -153,7 +153,7 @@ Die Kennungen unten entsprechen den Abschnitten des ausführlichen Berichts, der
 - [x] **A3 — `SECURITY.md:48` kennt das Dezember-Audit nicht.** Führt nur das April-Audit und liest sich so, als gäbe es außer K4/K5 keine offenen Sicherheitsbefunde. Fehlen: Audit 2026-12-01, das **offene K-6**, und die zwei geschlossenen Löcher (Werksreset ohne Auth, umgehbare PIN-Sperre).
 - [x] **B3 — `stage-tonado/README.md:33` schickt Nachbauer in Trixie.** Sagt „master-HEAD pinnen" für armhf; bei pi-gen ist `master` = Trixie, der Workflow pinnt bewusst Bookworm. Dazu `:96-99`: der dokumentierte lokale Docker-Build schlägt ohne `DOCKER_BUILDKIT=0` fehl.
 - [x] **B4 — `pi-image-architecture.md:21` + Abschnitt 7 stellen die sudoers-Härtung als abgeschlossen dar**, während K-6 sie wirkungslos macht. Lücke in keinem Entwickler-Dokument erwähnt.
-- [ ] **`web/build` neu bauen.** Im Repo liegt der Build vom 2026-10-29, ohne die fünf UX-Fixes. Wer nach dem Push klont und deployt, bekommt Backend-Fixes mit altem Frontend.
+- [x] **`web/build` neu bauen.** Im Repo liegt der Build vom 2026-10-29, ohne die fünf UX-Fixes. Wer nach dem Push klont und deployt, bekommt Backend-Fixes mit altem Frontend.
 
 ### Anleitungen, denen man nicht folgen kann
 

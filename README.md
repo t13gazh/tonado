@@ -118,7 +118,7 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 | Raspberry Pi 4 | ❓ Ungetestet | Sollte funktionieren — Rückmeldungen willkommen. |
 | Raspberry Pi 5 | ❓ Ungetestet | Neuer GPIO-Controller (RP1); gpiod v2 sollte abstrahieren, nicht verifiziert. |
 
-**Performance (Pi 3B+):** API-Responses 15–25 ms, 50 MB RAM, 10s Startup, Frontend ca. 1,1 MB (ca. 146 KB gzipped, gemessen am Build zu `51caf10`).
+**Performance (Pi 3B+):** API-Responses 15–25 ms, 50 MB RAM, 10s Startup, Frontend ca. 1,1 MB (ca. 158 KB gzipped, gemessen am Build zu `87dedfb`).
 
 **Known Issues:**
 - **Erstinbetriebnahme aus dem Image teilweise auf echter Hardware geprüft (Pi 3B+, 29.10.2026).** Bewiesen: flashen, Boot bis zum Setup-WLAN, Wizard erreichbar, Wechsel ins Heim-WLAN mit richtigem und mit falschem Passwort. Offen: der Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall. Bis zum vollständigen Durchlauf bleibt der SSH-Install-Pfad die erprobte Route.

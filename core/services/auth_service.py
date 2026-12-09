@@ -186,6 +186,16 @@ class AuthService(BaseService):
         # initial setup flow (and wizard reset) remains usable.
         # After setup completion the wizard guarantees a parent PIN,
         # so an unset PIN must NOT grant access anymore.
+        # The expert PIN is optional. On a finished box without one, the
+        # parent PIN is the key to the expert tier (the app shows parents all
+        # buttons in that case); an unset PIN must still never wave anyone in.
+        if (
+            required_tier == AuthTier.EXPERT
+            and self._setup_complete
+            and not self._pin_cache.get(AuthTier.EXPERT.value, False)
+        ):
+            required_tier = AuthTier.PARENT
+
         if not self._pin_cache.get(required_tier.value, False):
             return not self._setup_complete
 

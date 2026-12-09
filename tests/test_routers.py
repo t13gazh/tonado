@@ -2236,3 +2236,35 @@ async def test_rename_rollback_keeps_concurrent_card_write(
     assert cards["card-folder"]["content_path"] == "Hoerspiele"
     assert (media_root / "Hoerspiele").is_dir()
     assert not (media_root / "Maerchen").exists()
+
+
+@pytest.mark.asyncio
+async def test_first_expert_pin_needs_a_parent_login_after_setup(client):
+    """Nobody on the LAN may claim the expert tier of a finished box."""
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+    await c.post("/api/setup/complete")  # finishes the wizard and seals auth
+
+    anonymous = await c.post("/api/auth/pin", json={"tier": "expert", "pin": "9999"})
+    assert anonymous.status_code == 403
+
+    token = (await auth_svc.login("1234"))["token"]
+    parent = await c.post(
+        "/api/auth/pin",
+        json={"tier": "expert", "pin": "9999"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert parent.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_parent_can_use_system_endpoints_without_expert_pin(client):
+    """Without an expert PIN the parent login reaches the system endpoints."""
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+    auth_svc.set_setup_complete(True)
+    token = (await auth_svc.login("1234"))["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    assert (await c.post("/api/system/restart", headers=headers)).status_code != 403
+    assert (await c.post("/api/system/restart")).status_code == 403

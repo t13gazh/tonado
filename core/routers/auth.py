@@ -134,10 +134,11 @@ async def set_pin(
     # expert-guarded /setup/reset path they cannot reach yet.
     setup_in_progress = not wizard.is_complete
 
-    # Setting expert PIN requires expert access (or no expert PIN set yet,
-    # or wizard still running)
+    # Setting the expert PIN requires expert access once the wizard is done.
+    # Without an expert PIN yet, check_access accepts the parent PIN for that,
+    # so the first one can be set by a parent but never by an anonymous caller.
     if target_tier == AuthTier.EXPERT:
-        if await auth.is_pin_set(AuthTier.EXPERT) and not setup_in_progress:
+        if not setup_in_progress:
             require_tier(request, AuthTier.EXPERT, auth)
     # Setting parent PIN requires at least parent access (same bootstrap rule)
     elif target_tier == AuthTier.PARENT:

@@ -321,3 +321,27 @@ async def test_set_pin_does_not_freeze_the_event_loop(auth_service: AuthService)
         f"event loop stalled {longest * 1000:.1f} ms during set_pin "
         f"(budget {budget * 1000:.1f} ms)"
     )
+
+
+@pytest.mark.asyncio
+async def test_parent_pin_opens_expert_tier_while_no_expert_pin_exists(
+    auth_service: AuthService,
+) -> None:
+    """The expert PIN is optional: without one, the parent PIN is the key.
+
+    A finished box must neither wave anonymous callers into the expert tier
+    nor lock parents out of update, restore and shutdown.
+    """
+    await auth_service.set_pin(AuthTier.PARENT, "1234")
+    auth_service.set_setup_complete(True)
+    token = (await auth_service.login("1234"))["token"]
+
+    assert auth_service.check_access(token, AuthTier.EXPERT)
+    assert not auth_service.check_access(None, AuthTier.EXPERT)
+
+    # Once an expert PIN exists, the parent token no longer reaches the tier.
+    await auth_service.set_pin(AuthTier.EXPERT, "9999")
+    parent_token = (await auth_service.login("1234"))["token"]
+    assert not auth_service.check_access(parent_token, AuthTier.EXPERT)
+    expert_token = (await auth_service.login("9999"))["token"]
+    assert auth_service.check_access(expert_token, AuthTier.EXPERT)

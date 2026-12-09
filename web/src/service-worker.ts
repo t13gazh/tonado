@@ -41,6 +41,12 @@ sw.addEventListener('fetch', (event) => {
 		return;
 	}
 
+	// Cross-origin requests (the setup wizard probes other hosts for the box)
+	// are none of the cache's business.
+	if (url.origin !== sw.location.origin) {
+		return;
+	}
+
 	// Skip API requests and WebSocket — always go to network
 	if (url.pathname.startsWith('/api') || url.pathname === '/ws') {
 		return;

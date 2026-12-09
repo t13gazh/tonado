@@ -171,6 +171,7 @@
 		else if (step === 'audio') await loadAudioOutputs();
 		else if (step === 'buttons') { await loadFreeGpios(); await loadExistingButtons(); }
 		else if (step === 'card') { cardStep = 'intro'; await loadExistingCards(); }
+		else if (step === 'pin') pinSaved = false; // allow re-editing on re-entry
 		else if (step === 'recovery') recoverySaved = false; // allow re-editing on re-entry
 		else if (step === 'complete') {
 			await loadSavedButtons();

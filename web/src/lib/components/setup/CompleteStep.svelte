@@ -12,7 +12,9 @@
 </script>
 
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n';
+	import { scanForBox } from '$lib/utils/discover-box';
 	import { setupApi, type HardwareDetection, type SystemInfoData, type WifiStatus } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -231,9 +233,52 @@
 	let hardTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 	let redirecting = false;
 
+	// ─── Discovery: find the box by scanning the home network ──────────────
+	// Android browsers often cannot resolve tonado.local. The box learns its IP
+	// only after the switch, when this page can no longer ask it, so we look for
+	// it in the usual home-network ranges once the name lookup has had a chance.
+	const SCAN_DELAY_MS = 15_000;
+	const SCAN_PAUSE_MS = 10_000;
+	let scanAbort: AbortController | null = null;
+	let scanTimer: ReturnType<typeof setTimeout> | null = null;
+	let scanning = $state(false);
+
+	function startDiscovery() {
+		if (scanAbort) return;
+		const ctrl = new AbortController();
+		scanAbort = ctrl;
+		const run = async () => {
+			if (ctrl.signal.aborted || redirecting) return;
+			scanning = true;
+			const ip = await scanForBox({ signal: ctrl.signal });
+			scanning = false;
+			if (ctrl.signal.aborted || redirecting) return;
+			if (ip) {
+				testedIp = ip;
+				await handleReached(`http://${ip}/api/health`);
+				return;
+			}
+			scanTimer = setTimeout(run, SCAN_PAUSE_MS);
+		};
+		scanTimer = setTimeout(run, SCAN_DELAY_MS);
+	}
+
+	function stopDiscovery() {
+		scanAbort?.abort();
+		scanAbort = null;
+		if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+		scanning = false;
+	}
+
+	// Load the QR library while the setup network is still up: it is fetched
+	// lazily, and once the box has left that network the download can never
+	// finish, which left a blank white square on the final screen.
+	onMount(() => { void import('qrcode'); });
+
 	function startPolling() {
 		if (pollTimer) return;
 		progressStage = 0;
+		startDiscovery();
 		// Staggered progress hints.
 		progressTimers = [
 			setTimeout(() => { progressStage = 30; }, PROGRESS_30_MS),
@@ -255,6 +300,7 @@
 	}
 
 	function stopPolling() {
+		stopDiscovery();
 		if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 		progressTimers.forEach((tm) => clearTimeout(tm));
 		progressTimers = [];
@@ -609,6 +655,7 @@
 				{/if}
 			</div>
 			<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_qr_hint')}</p>
+			<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_router_hint')}</p>
 		</div>
 
 		<!-- iOS-specific Safari hint — shown early, not only after 2 min. -->
@@ -626,7 +673,7 @@
 			<div class="flex flex-col items-center gap-2 text-xs text-text-muted max-w-xs">
 				<div class="flex items-center gap-2">
 					<Spinner size="sm" />
-					<span>{t('setup.complete_searching')}</span>
+					<span>{scanning ? t('setup.complete_scanning') : t('setup.complete_searching')}</span>
 				</div>
 				{#if progressHint}
 					<p class="text-xs text-text-muted italic">{progressHint}</p>

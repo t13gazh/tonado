@@ -136,6 +136,22 @@ async def test_wifi(
     return result
 
 
+async def _online_finalize_pending(
+    config: ConfigService, monitor: ConnectivityMonitor
+) -> bool:
+    """True while post-marker online completion work is still outstanding.
+
+    `_finalize_online` writes the `.setup-complete` marker in the middle of
+    its sequence (deliberately: a torn teardown must still skip the AP on the
+    next boot). Everything after that write — AP unit stop/disable, arming the
+    connectivity monitor, the deferred audio reboot — can still fail. This
+    predicate tells a retry whether anything of that tail is left to do.
+    """
+    if await config.get("audio.reboot_pending"):
+        return True
+    return bool(await config.get("wifi.auto_fallback_enabled")) and not monitor.is_running
+
+
 async def _finalize_online(
     wifi: WifiService,
     wizard: SetupWizard,
@@ -166,7 +182,8 @@ async def _finalize_online(
         # knows the AP may still be up. The marker has been written
         # atomically earlier in finalize, so the system won't come back
         # up in AP mode after a reboot anyway. Wizard/auth state is already
-        # COMPLETED; a retry hits the 409 guard and returns ok.
+        # COMPLETED; a retry takes the marker path in confirm_complete, which
+        # finishes the outstanding tail and returns ok (M-5).
         raise HTTPException(500, str(exc)) from exc
 
     # Arm the auto-fallback monitor so home-WiFi loss later recovers into a
@@ -210,9 +227,11 @@ async def confirm_complete(
     and never calls /complete, so everything that makes the box "done"
     must happen here, in this order:
 
-      1. 409 guard — if the marker already exists, setup is finished.
-         409 is treated as success by the client; a retried no-cors call
-         short-circuits here so it can't error-loop or double-reboot.
+      1. Marker guard — if the marker already exists, an earlier finalize
+         got at least that far. The call reports success (200) and only
+         re-drives the part of the tail that is still outstanding, so a
+         retried no-cors call can neither error-loop nor double-reboot,
+         and a finalize that died after the marker can still finish.
       2. Consume the one-shot probe token (403 if missing/expired). Token
          may arrive as a JSON body field or `?token=` query parameter —
          both survive captive-portal redirects differently.
@@ -232,15 +251,24 @@ async def confirm_complete(
     Ordering rationale: completion state (step 3) is set BEFORE teardown
     (step 4) so a PIN-missing call short-circuits with the AP untouched.
     The marker write inside step 4 happens before the systemctl calls, so
-    a teardown failure still leaves the marker — a subsequent retry hits
-    the 409 guard and returns success instead of re-running anything.
+    a teardown failure still leaves the marker — a subsequent retry takes
+    the step-1 path, finishes steps 5-6 and reports success.
 
-    Returns 409 if already finalized (client treats as success), 403 on a
-    bad token, 400 if the parent PIN is missing, 500 if the AP teardown
-    fails partway.
+    Returns 200 if already finalized, 403 on a bad token, 400 if the
+    parent PIN is missing, 500 if the AP teardown fails partway.
     """
     if WifiService.SETUP_COMPLETE_MARKER.exists():
-        raise HTTPException(409, "Setup wurde bereits abgeschlossen.")
+        # M-5: the marker means an earlier finalize crossed its point of no
+        # return. If that run then failed (AP unit stop/disable, monitor,
+        # reboot) the box reported an error while already counting as
+        # "complete". Answering 409 here made the retry a dead end AND left
+        # the tail undone, so instead: report success and re-drive whatever
+        # of the idempotent tail is still outstanding. No token is demanded —
+        # finalize_setup_ap_teardown() cleared every confirm token on the
+        # first run, so requiring one would 403 the only available retry.
+        if await _online_finalize_pending(config, monitor):
+            await _finalize_online(wifi, wizard, monitor, config, system)
+        return {"status": "ok", "already_complete": True}
 
     supplied = req.token or token
     if not consume_confirm_token(supplied):

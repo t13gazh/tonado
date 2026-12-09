@@ -2,6 +2,8 @@
 
 import logging
 import sqlite3
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import aiosqlite
@@ -143,6 +145,36 @@ class DatabaseManager:
         if self._db:
             await self._db.close()
             self._db = None
+
+    @asynccontextmanager
+    async def transaction(self) -> AsyncIterator[aiosqlite.Connection]:
+        """Yield a private connection holding one exclusive write transaction.
+
+        All services share ``connection``, so a ``rollback()`` there discards
+        every uncommitted write that happened to be in flight on it — and a
+        ``commit()`` from another service (a card scan, say) would publish a
+        half-finished multi-statement operation. An operation that spans
+        several statements and must be able to roll back therefore takes its
+        own connection: ``BEGIN IMMEDIATE`` claims the writer slot up front,
+        and WAL plus ``busy_timeout`` make the shared connection wait instead
+        of interleaving. Commits on success, rolls back on any exception.
+        """
+        db = await aiosqlite.connect(str(self._db_path), isolation_level=None)
+        try:
+            await db.execute("PRAGMA busy_timeout=5000")
+            await db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+            except BaseException:
+                try:
+                    await db.rollback()
+                except Exception:
+                    logger.exception("Rollback on the private connection failed")
+                raise
+            else:
+                await db.commit()
+        finally:
+            await db.close()
 
     @property
     def connection(self) -> aiosqlite.Connection:

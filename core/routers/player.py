@@ -241,6 +241,10 @@ async def play_urls(
     dispatcher: PlaybackDispatcher | None = Depends(get_playback_dispatcher),
 ) -> dict:
     """Play multiple URLs as a queue, starting at given index."""
+    if not req.urls:
+        raise HTTPException(400, "Keine Titel zum Abspielen übergeben")
+    if not 0 <= req.start_index < len(req.urls):
+        raise HTTPException(400, "Startposition liegt außerhalb der Liste")
     for url in req.urls:
         try:
             validate_url(url, resolve_dns=False)
@@ -288,6 +292,8 @@ async def play_folder(
 ) -> dict:
     """Play all tracks in a media folder, optionally starting at a specific track."""
     _validate_folder_path(req.path, library)
+    if req.start_index < 0:
+        raise HTTPException(400, "Startposition liegt außerhalb der Liste")
     logger.info("play_folder called with path: %r, start_index: %d", req.path, req.start_index)
     await player.play_folder(req.path, start_index=req.start_index)
     if dispatcher is not None:

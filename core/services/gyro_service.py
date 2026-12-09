@@ -43,6 +43,12 @@ GESTURE_ACTIONS_KEEP_PLAYING = {
 # Number of samples to average during calibration
 CALIBRATION_SAMPLES = 50
 
+# A calibration session pauses gesture detection. If the client never
+# finishes it (browser closed, navigation away, lost connection) nothing
+# would ever resume detection, so every step arms this watchdog and an
+# abandoned session cancels itself.
+CALIBRATION_SESSION_TIMEOUT = 120.0
+
 
 class GyroService(BaseService):
     """Reads gyro sensor data, detects gestures, publishes events."""
@@ -88,6 +94,7 @@ class GyroService(BaseService):
         self._tilt_samples: list[AccelData] = []
         self._collecting: str | None = None  # "rest" or "tilt" or None
         self._collect_done: asyncio.Event = asyncio.Event()
+        self._cal_watchdog: asyncio.Task | None = None
 
     @property
     def enabled(self) -> bool:
@@ -153,6 +160,7 @@ class GyroService(BaseService):
 
     async def stop(self) -> None:
         """Stop gesture detection and release sensor."""
+        self._disarm_calibration_watchdog()
         if self._config_subscribed:
             self._event_bus.unsubscribe("config_changed", self._on_config_changed)
             self._config_subscribed = False
@@ -196,10 +204,12 @@ class GyroService(BaseService):
         self._rest_samples.clear()
         self._tilt_samples.clear()
         self._collecting = None
+        self._arm_calibration_watchdog()
         logger.info("Calibration started — gesture detection paused")
 
     async def calibrate_collect_rest(self) -> dict:
         """Collect rest samples (box flat on table)."""
+        self._arm_calibration_watchdog()
         self._rest_samples.clear()
         self._collecting = "rest"
         self._collect_done.clear()
@@ -223,6 +233,7 @@ class GyroService(BaseService):
 
     async def calibrate_collect_tilt(self) -> dict:
         """Collect tilt-right samples (box tilted to the right)."""
+        self._arm_calibration_watchdog()
         self._tilt_samples.clear()
         self._collecting = "tilt"
         self._collect_done.clear()
@@ -247,6 +258,8 @@ class GyroService(BaseService):
         """Calculate and save calibration from collected samples."""
         if not self._rest_samples or not self._tilt_samples:
             raise RuntimeError("Missing samples — collect rest and tilt first")
+
+        self._disarm_calibration_watchdog()
 
         mapping, bias = calibrate_from_readings(self._rest_samples, self._tilt_samples)
 
@@ -282,13 +295,50 @@ class GyroService(BaseService):
 
     async def calibrate_cancel(self) -> None:
         """Cancel calibration and resume gesture detection."""
-        self._collecting = None
-        self._rest_samples.clear()
-        self._tilt_samples.clear()
-        self._calibrating.set()
+        self._disarm_calibration_watchdog()
+        self._reset_calibration_session()
         logger.info("Calibration cancelled")
 
     # --- Internal ---
+
+    def _reset_calibration_session(self) -> None:
+        """Drop the session's samples and resume gesture detection.
+
+        The stored axis mapping and bias are untouched — only
+        ``calibrate_save`` replaces them, so dropping the session restores
+        the previously working state. The detector base is re-seeded
+        because the box was tilted around during calibration.
+        """
+        self._collecting = None
+        self._collect_done.set()  # release a collect step still waiting
+        self._rest_samples.clear()
+        self._tilt_samples.clear()
+        self._detector.reset_base()
+        self._calibrating.set()
+
+    def _arm_calibration_watchdog(self) -> None:
+        """(Re-)start the abandonment timer for the calibration session."""
+        self._disarm_calibration_watchdog()
+        self._cal_watchdog = asyncio.create_task(self._calibration_watchdog())
+
+    def _disarm_calibration_watchdog(self) -> None:
+        if self._cal_watchdog is not None:
+            self._cal_watchdog.cancel()
+            self._cal_watchdog = None
+
+    async def _calibration_watchdog(self) -> None:
+        """Resume gesture detection if nobody finishes the calibration."""
+        try:
+            await asyncio.sleep(CALIBRATION_SESSION_TIMEOUT)
+        except asyncio.CancelledError:
+            return
+        # Do not call calibrate_cancel(): it would cancel this very task.
+        self._cal_watchdog = None
+        self._reset_calibration_session()
+        logger.warning(
+            "Calibration abandoned (no step for %.0fs) — gesture detection resumed",
+            CALIBRATION_SESSION_TIMEOUT,
+        )
 
     async def _load_calibration(self) -> None:
         """Load axis mapping and bias from config."""

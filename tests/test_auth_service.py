@@ -4,9 +4,19 @@ from pathlib import Path
 
 import pytest
 
+import asyncio
+import contextlib
+import hashlib
+import threading
 import time
 
-from core.services.auth_service import AuthService, AuthTier, _JWT_EXPIRE_HOURS
+from core.services import auth_service as auth_module
+from core.services.auth_service import (
+    _JWT_EXPIRE_HOURS,
+    _PBKDF2_ROUNDS,
+    AuthService,
+    AuthTier,
+)
 from core.services.config_service import ConfigService
 
 
@@ -203,3 +213,111 @@ async def test_remove_pin_rotates_secret(auth_service: AuthService) -> None:
 
     await auth_service.remove_pin(AuthTier.PARENT)
     assert auth_service.verify_token(token) is None
+
+
+# --- M-1: PBKDF2 must not run on the event loop thread ---
+
+
+def _pbkdf2_cost_seconds() -> float:
+    """Wall time of one PBKDF2 derivation on this machine."""
+    start = time.perf_counter()
+    hashlib.pbkdf2_hmac("sha256", b"1234", b"salt", _PBKDF2_ROUNDS)
+    return time.perf_counter() - start
+
+
+async def _longest_loop_stall(coro) -> tuple[object, float]:
+    """Await `coro` while a ticker coroutine measures event loop stalls.
+
+    The ticker yields with sleep(0), so its own gaps are microseconds —
+    any large gap means someone held the loop thread.
+    """
+    longest = 0.0
+
+    async def ticker() -> None:
+        nonlocal longest
+        last = time.perf_counter()
+        while True:
+            await asyncio.sleep(0)
+            now = time.perf_counter()
+            longest = max(longest, now - last)
+            last = now
+
+    task = asyncio.create_task(ticker())
+    await asyncio.sleep(0)  # let the ticker take its first measurement
+    try:
+        result = await coro
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+    return result, longest
+
+
+@pytest.mark.asyncio
+async def test_verify_pin_hashes_off_the_loop_thread(
+    auth_service: AuthService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M-1: the PBKDF2 round trip must happen in a worker thread."""
+    await auth_service.set_pin(AuthTier.PARENT, "1234")
+
+    loop_thread = threading.get_ident()
+    seen: list[int] = []
+    original = hashlib.pbkdf2_hmac
+
+    def spy(*args, **kwargs):
+        seen.append(threading.get_ident())
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(auth_module.hashlib, "pbkdf2_hmac", spy)
+    assert await auth_service.verify_pin(AuthTier.PARENT, "1234")
+    assert seen, "verify_pin did not derive a hash at all"
+    assert all(ident != loop_thread for ident in seen)
+
+
+@pytest.mark.asyncio
+async def test_set_pin_hashes_off_the_loop_thread(
+    auth_service: AuthService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M-1: hashing on the write path costs the same as on the read path."""
+    loop_thread = threading.get_ident()
+    seen: list[int] = []
+    original = hashlib.pbkdf2_hmac
+
+    def spy(*args, **kwargs):
+        seen.append(threading.get_ident())
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(auth_module.hashlib, "pbkdf2_hmac", spy)
+    await auth_service.set_pin(AuthTier.PARENT, "1234")
+    assert seen, "set_pin did not derive a hash at all"
+    assert all(ident != loop_thread for ident in seen)
+
+
+@pytest.mark.asyncio
+async def test_login_does_not_freeze_the_event_loop(auth_service: AuthService) -> None:
+    """M-1: playback keeps running while a PIN is being checked.
+
+    A login checks both tiers, i.e. up to two derivations. Blocking the loop
+    would stall every other coroutine for that whole time.
+    """
+    await auth_service.set_pin(AuthTier.EXPERT, "9999")
+    await auth_service.set_pin(AuthTier.PARENT, "1234")
+    budget = _pbkdf2_cost_seconds() / 2
+
+    result, longest = await _longest_loop_stall(auth_service.login("1234"))
+    assert result is not None and result["tier"] == "parent"
+    assert longest < budget, (
+        f"event loop stalled {longest * 1000:.1f} ms during login "
+        f"(budget {budget * 1000:.1f} ms)"
+    )
+
+
+@pytest.mark.asyncio
+async def test_set_pin_does_not_freeze_the_event_loop(auth_service: AuthService) -> None:
+    """M-1: same for setting/changing a PIN — hashing costs the same there."""
+    budget = _pbkdf2_cost_seconds() / 2
+    _, longest = await _longest_loop_stall(auth_service.set_pin(AuthTier.PARENT, "1234"))
+    assert longest < budget, (
+        f"event loop stalled {longest * 1000:.1f} ms during set_pin "
+        f"(budget {budget * 1000:.1f} ms)"
+    )

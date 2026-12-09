@@ -61,6 +61,13 @@ class PlayerState:
         }
 
 
+# Reconnect backoff bounds (seconds).  MPD restarts (package upgrade,
+# config change) must not leave playback dead, but retrying once a second
+# writes a log line per second — on an SD card that is pure wear.
+_RECONNECT_DELAY_START = 1.0
+_RECONNECT_DELAY_MAX = 60.0
+
+
 class PlayerService(BaseService):
     """Controls MPD for audio playback. Publishes state changes to event bus."""
 
@@ -92,17 +99,35 @@ class PlayerService(BaseService):
         return self._state
 
     async def start(self) -> None:
-        """Connect to MPD and start listening for state changes."""
+        """Connect to MPD and start listening for state changes.
+
+        The loops start even when the first connect fails — _idle_loop owns
+        reconnection, so a late-starting or restarted MPD is picked up.
+        """
+        if await self._connect():
+            await self._sync_state()
+        else:
+            logger.warning(
+                "Could not connect to MPD at %s:%d — retrying in background.",
+                self._host, self._port,
+            )
+        self._idle_task = asyncio.create_task(self._idle_loop())
+        self._elapsed_task = asyncio.create_task(self._elapsed_loop())
+
+    async def _connect(self) -> bool:
+        """(Re-)connect to MPD. Logs only on state change, never per attempt."""
+        # A half-dead client still holds its socket; drop it before reconnecting.
+        if getattr(self._client, "connected", False):
+            self._client.disconnect()
         try:
             await self._client.connect(self._host, self._port)
-            self._connected = True
-            logger.info("Connected to MPD at %s:%d", self._host, self._port)
-            await self._sync_state()
-            self._idle_task = asyncio.create_task(self._idle_loop())
-            self._elapsed_task = asyncio.create_task(self._elapsed_loop())
-        except (ConnectionRefusedError, OSError) as e:
-            logger.warning("Could not connect to MPD: %s. Player will be unavailable.", e)
+        except (ConnectionError, OSError) as e:
             self._connected = False
+            logger.debug("MPD connect attempt failed: %s", e)
+            return False
+        self._connected = True
+        logger.info("Connected to MPD at %s:%d", self._host, self._port)
+        return True
 
     async def stop(self) -> None:
         """Disconnect from MPD."""
@@ -140,6 +165,10 @@ class PlayerService(BaseService):
         """Clear queue, add URLs from start_index onward, play immediately."""
         if not self._connected:
             return
+        if not urls:
+            logger.debug("play_urls called with an empty queue — nothing to play")
+            return
+        start_index = max(0, min(start_index, len(urls) - 1))
         self._state.loading = True
         await self._client.stop()
         await asyncio.sleep(0.3)
@@ -431,8 +460,22 @@ class PlayerService(BaseService):
             pass
 
     async def _idle_loop(self) -> None:
-        """Listen for MPD subsystem changes and sync state."""
-        while self._connected:
+        """Listen for MPD subsystem changes, sync state, and own reconnection.
+
+        python-mpd2's ``idle()`` is an async generator that raises once the
+        connection dies (MPD restart), so this loop doubles as the reconnect
+        loop: it backs off exponentially instead of hammering MPD — and
+        logging — once per second.
+        """
+        delay = _RECONNECT_DELAY_START
+        while True:
+            if not self._connected:
+                if not await self._connect():
+                    await asyncio.sleep(delay)
+                    delay = min(delay * 2, _RECONNECT_DELAY_MAX)
+                    continue
+                delay = _RECONNECT_DELAY_START
+                await self._sync_state()
             try:
                 async for _ in self._client.idle(["player", "mixer", "playlist", "options"]):
                     await self._sync_state()
@@ -440,19 +483,24 @@ class PlayerService(BaseService):
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error("MPD idle error: %s", e)
-                await asyncio.sleep(1)
+                # MPD gone (restart/crash) — one log line per outage, then
+                # hand over to the reconnect branch above.
+                logger.warning("MPD connection lost: %s", e)
+                self._connected = False
 
     async def _elapsed_loop(self) -> None:
         """Periodically update elapsed time during playback for smooth progress.
 
         Skips publishing when no WebSocket clients are connected to avoid
         unnecessary JSON serialization and event bus overhead on Pi Zero W.
+
+        Runs regardless of connection state so a reconnect doesn't need to
+        restart it.
         """
-        while self._connected:
+        while True:
             try:
                 await asyncio.sleep(1)
-                if self._state.state == PlaybackState.PLAYING:
+                if self._connected and self._state.state == PlaybackState.PLAYING:
                     self._state.elapsed += 1.0
                     if self._state.elapsed > self._state.duration and self._state.duration > 0:
                         self._state.elapsed = self._state.duration

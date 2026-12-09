@@ -353,7 +353,7 @@ async def rename_folder(
             if src_path == folder_name or src_path.startswith(f"{folder_name}/"):
                 raise HTTPException(409, "Ordner wird gerade abgespielt")
 
-    db: aiosqlite.Connection = request.app.state.db_manager.connection
+    db_manager = request.app.state.db_manager
 
     try:
         # Step 1: validate + rename directory (raises on issues).
@@ -371,22 +371,16 @@ async def rename_folder(
     clean_new = folder.name
 
     # Step 2: update DB references inside a transaction, with FS rollback on
-    # failure. aiosqlite's default isolation mode auto-begins a transaction
-    # on the first write, so we can just commit or roll back explicitly.
+    # failure. The transaction runs on its own connection (M-11): rolling back
+    # the shared one would also discard a concurrent card scan's writes, and
+    # that scan's commit would publish a half-renamed folder.
     try:
-        cards_updated, items_updated = await _update_path_references(
-            db, folder_name, clean_new
-        )
-        await db.commit()
+        async with db_manager.transaction() as db:
+            cards_updated, items_updated = await _update_path_references(
+                db, folder_name, clean_new
+            )
     except Exception as exc:
         logger.error("Reference update failed, rolling back FS rename: %s", exc)
-        try:
-            await db.rollback()
-        except Exception:
-            logger.exception(
-                "DB rollback failed after reference-update error; "
-                "connection state may be inconsistent",
-            )
         # Best-effort FS rollback — reverse the directory move.
         try:
             os.rename(svc.media_dir / clean_new, svc.media_dir / folder_name)

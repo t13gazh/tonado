@@ -1,10 +1,12 @@
 """Tests for PlayerService using MockMPDClient."""
 
 import asyncio
+import logging
 
 import pytest
 import pytest_asyncio
 
+from core.services import player_service
 from core.services.event_bus import EventBus
 from core.services.player_service import PlaybackState, PlayerService, RepeatMode
 from tests.mock_mpd import MockMPDClient
@@ -249,3 +251,105 @@ async def test_operations_when_disconnected(event_bus: EventBus):
     assert elapsed == 0.0
     outputs = await svc.list_outputs()
     assert outputs == []
+
+
+# --- Empty queue (M-9) ---
+
+
+@pytest.mark.asyncio
+async def test_play_urls_empty_list_is_noop(player: PlayerService):
+    """An empty queue must not raise IndexError (used to surface as HTTP 500)."""
+    await player.play_urls([])
+    assert player.state.state == PlaybackState.STOPPED
+    assert player.state.playlist == []
+
+
+@pytest.mark.asyncio
+async def test_play_urls_clamps_out_of_range_index(player: PlayerService):
+    await player.play_urls(["http://a.mp3", "http://b.mp3"], start_index=99)
+    assert player.state.current_uri == "http://b.mp3"
+
+
+# --- Reconnect after MPD restart (M-2) ---
+
+
+class FlakyMPDClient(MockMPDClient):
+    """MockMPDClient whose connection can drop and whose connect can fail.
+
+    ``fail_on`` holds 1-based connect attempt numbers that raise;
+    ``drops`` is how often ``idle()`` raises a lost connection.
+    """
+
+    def __init__(self, fail_on: set[int] | None = None, drops: int = 0) -> None:
+        super().__init__()
+        self.fail_on = fail_on or set()
+        self.connect_calls = 0
+        self.connect_times: list[float] = []
+        self._drops = drops
+
+    async def connect(self, host: str, port: int) -> None:
+        self.connect_calls += 1
+        self.connect_times.append(asyncio.get_running_loop().time())
+        if self.connect_calls in self.fail_on:
+            raise ConnectionRefusedError("MPD not running")
+        await super().connect(host, port)
+
+    async def idle(self, subsystems: list[str] | None = None):
+        if self._drops > 0:
+            self._drops -= 1
+            raise ConnectionError("Connection lost while idling")
+        await asyncio.sleep(3600)
+        yield ["player"]
+
+
+@pytest.fixture
+def fast_backoff(monkeypatch):
+    """Shrink the reconnect backoff.
+
+    50 ms, not 1 ms: Windows' timer granularity is ~16 ms, so smaller delays
+    are indistinguishable from each other when measuring the growth.
+    """
+    monkeypatch.setattr(player_service, "_RECONNECT_DELAY_START", 0.05, raising=False)
+    monkeypatch.setattr(player_service, "_RECONNECT_DELAY_MAX", 1.0, raising=False)
+
+
+@pytest.mark.asyncio
+async def test_reconnects_after_mpd_restart(event_bus: EventBus, fast_backoff):
+    # Connect 1 succeeds (start), idle drops, connects 2+3 fail, 4 succeeds.
+    client = FlakyMPDClient(fail_on={2, 3}, drops=1)
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    assert svc._connected is True
+
+    reconnected = False
+    for _ in range(100):
+        await asyncio.sleep(0.01)
+        if client.connect_calls >= 4 and svc._connected:
+            reconnected = True
+            break
+    await svc.stop()
+    assert reconnected, f"no reconnect after {client.connect_calls} attempts"
+
+
+@pytest.mark.asyncio
+async def test_reconnect_backs_off_instead_of_logging_every_second(
+    event_bus: EventBus, fast_backoff, caplog
+):
+    """One log line per outage, and growing delays between retries."""
+    client = FlakyMPDClient(fail_on=set(range(2, 100)), drops=1)
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    caplog.set_level(logging.WARNING, logger="core.services.player_service")
+    await svc.start()
+    await asyncio.sleep(0.7)
+    await svc.stop()
+
+    loud = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(loud) == 1, f"expected one outage log line, got {[r.message for r in loud]}"
+    assert svc._connected is False
+
+    # Retry gaps must grow (exponential), not stay at a fixed interval.
+    gaps = [b - a for a, b in zip(client.connect_times[1:], client.connect_times[2:])]
+    assert len(gaps) >= 2, f"too few retries to judge backoff: {client.connect_times}"
+    assert gaps[-1] > gaps[0] * 2, f"backoff not growing: {gaps}"

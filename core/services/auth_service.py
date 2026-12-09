@@ -6,6 +6,7 @@ Three access tiers:
 - expert: Hardware, system, WiFi, debug — separate PIN
 """
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -38,6 +39,22 @@ class AuthTier(StrEnum):
 
 # Tier hierarchy: expert > parent > open
 _TIER_LEVELS = {AuthTier.OPEN: 0, AuthTier.PARENT: 1, AuthTier.EXPERT: 2}
+
+# PBKDF2 work factor. 100k SHA-256 rounds take tens of milliseconds even on a
+# Pi 3B, which is why _derive() must never run on the event loop thread.
+_PBKDF2_ROUNDS = 100_000
+
+
+async def _derive(pin: str, salt: str) -> str:
+    """Derive the PBKDF2 hash for a PIN in a worker thread.
+
+    Blocking this for ~0.1 s on the event loop stalls MPD polling and the
+    websocket feed, i.e. the box audibly freezes on every PIN entry.
+    """
+    digest = await asyncio.to_thread(
+        hashlib.pbkdf2_hmac, "sha256", pin.encode(), salt.encode(), _PBKDF2_ROUNDS
+    )
+    return digest.hex()
 
 
 class AuthService(BaseService):
@@ -84,7 +101,7 @@ class AuthService(BaseService):
         if len(pin) < 4:
             raise ValueError("PIN muss mindestens 4 Zeichen lang sein")
         salt = secrets.token_hex(16)
-        derived = hashlib.pbkdf2_hmac("sha256", pin.encode(), salt.encode(), 100_000).hex()
+        derived = await _derive(pin, salt)
         pin_hash = f"{salt}${derived}"
         await self._config.set(f"auth.pin_hash.{tier}", pin_hash)
         self._pin_cache[tier.value] = True
@@ -118,7 +135,7 @@ class AuthService(BaseService):
         if "$" not in pin_hash:
             return False
         salt, stored_hash = pin_hash.split("$", 1)
-        derived = hashlib.pbkdf2_hmac("sha256", pin.encode(), salt.encode(), 100_000).hex()
+        derived = await _derive(pin, salt)
         return hmac.compare_digest(derived, stored_hash)
 
     async def login(self, pin: str) -> dict[str, Any] | None:

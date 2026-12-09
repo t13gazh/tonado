@@ -3,6 +3,7 @@
 Uses a real FastAPI app with in-memory services (no mocking of app internals).
 """
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -640,7 +641,7 @@ async def test_confirm_complete_retry_after_marker_is_success_no_double_reboot(
     client, tmp_path, monkeypatch
 ):
     """no-cors retry safety: a second confirm-complete after the marker exists
-    returns 409 (treated as success, not an error) and does NOT reboot again."""
+    reports success (200) and does NOT reboot again."""
     from unittest.mock import AsyncMock
     from core.services import wifi_service as ws_mod
 
@@ -666,11 +667,109 @@ async def test_confirm_complete_retry_after_marker_is_success_no_double_reboot(
     assert resp.status_code == 200
     assert reboot_spy.await_count == 1
 
-    # Second call: marker now exists → 409 (client treats as success), no
-    # second reboot.
+    # Second call: marker now exists → success, and no second reboot
+    # (audio.reboot_pending was consumed by the first run).
     resp = await c.post("/api/setup/confirm-complete", json={"token": token})
-    assert resp.status_code == 409
+    assert resp.status_code == 200
+    assert resp.json()["already_complete"] is True
     assert reboot_spy.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_confirm_complete_retry_finishes_tail_after_teardown_failure(
+    client, tmp_path, monkeypatch
+):
+    """M-5: a finalize that dies AFTER the marker must stay recoverable.
+
+    The marker is written mid-sequence on purpose, so a failing AP teardown
+    leaves a box that already counts as 'complete' while the monitor is
+    unarmed and a pending audio reboot has not fired. The retry used to hit
+    a 409 dead end (and had no token left either). It must now report
+    success and run the outstanding tail.
+    """
+    from unittest.mock import AsyncMock
+    from core.services import wifi_service as ws_mod
+
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+
+    app = c._transport.app
+    config = app.state.config_service
+    wifi = app.state.wifi_service
+    marker = tmp_path / "marker" / ".setup-complete"
+    monkeypatch.setattr(ws_mod.WifiService, "SETUP_COMPLETE_MARKER", marker)
+    ws_mod.clear_confirm_tokens()
+
+    await config.set("audio.reboot_pending", True)
+    monitor_start = AsyncMock()
+    reboot_spy = AsyncMock()
+    monkeypatch.setattr(app.state.connectivity_monitor, "start", monitor_start)
+    monkeypatch.setattr(app.state.system_service, "reboot", reboot_spy)
+
+    # Teardown as it behaves on a real Pi with a stuck AP unit: marker is
+    # written (and the confirm tokens are dropped), then systemctl fails.
+    async def failing_teardown() -> None:
+        wifi._write_setup_complete_marker()
+        ws_mod.clear_confirm_tokens()
+        raise RuntimeError("AP-Teardown unvollständig: systemctl stop (rc=1)")
+
+    monkeypatch.setattr(wifi, "finalize_setup_ap_teardown", failing_teardown)
+
+    resp = await c.post(
+        "/api/setup/test-wifi", json={"ssid": "HomeWiFi", "password": "pw"}
+    )
+    token = resp.json()["token"]
+
+    resp = await c.post("/api/setup/confirm-complete", json={"token": token})
+    assert resp.status_code == 500
+    assert marker.exists()
+    monitor_start.assert_not_awaited()
+    reboot_spy.assert_not_awaited()
+
+    # Retry without a token (the first run cleared them) → success + tail.
+    monkeypatch.setattr(wifi, "finalize_setup_ap_teardown", AsyncMock())
+    resp = await c.post("/api/setup/confirm-complete")
+    assert resp.status_code == 200
+    monitor_start.assert_awaited()
+    reboot_spy.assert_awaited_once()
+    assert await config.get("audio.reboot_pending") is False
+
+
+@pytest.mark.asyncio
+async def test_confirm_complete_retry_on_healthy_box_is_a_noop(
+    client, tmp_path, monkeypatch
+):
+    """M-5 must not weaken the guard: on a box whose finalize fully ran, the
+    endpoint stays a pure no-op — no teardown, no monitor, no reboot."""
+    from unittest.mock import AsyncMock
+    from core.services import wifi_service as ws_mod
+
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+
+    app = c._transport.app
+    marker = tmp_path / "marker" / ".setup-complete"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("done\n", encoding="utf-8")
+    monkeypatch.setattr(ws_mod.WifiService, "SETUP_COMPLETE_MARKER", marker)
+    ws_mod.clear_confirm_tokens()
+
+    teardown_spy = AsyncMock()
+    monitor_start = AsyncMock()
+    reboot_spy = AsyncMock()
+    monkeypatch.setattr(app.state.wifi_service, "finalize_setup_ap_teardown", teardown_spy)
+    monkeypatch.setattr(app.state.connectivity_monitor, "start", monitor_start)
+    monkeypatch.setattr(app.state.system_service, "reboot", reboot_spy)
+    # Monitor already armed + nothing pending = nothing left to do.
+    monkeypatch.setattr(
+        type(app.state.connectivity_monitor), "is_running", property(lambda self: True)
+    )
+
+    resp = await c.post("/api/setup/confirm-complete")
+    assert resp.status_code == 200
+    teardown_spy.assert_not_awaited()
+    monitor_start.assert_not_awaited()
+    reboot_spy.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -1764,14 +1863,15 @@ async def test_confirm_complete_with_fresh_token_accepted(
     assert resp.status_code == 200
     assert marker.exists()
 
-    # no-cors retry safety: a second call with the marker present returns 409
-    # (client treats it as success), not a 500 / error-loop. The marker guard
-    # short-circuits before the token / completion machinery.
+    # no-cors retry safety: a second call with the marker present reports
+    # success, not a 500 / error-loop. The marker guard short-circuits before
+    # the token machinery and only re-drives outstanding tail work.
     resp = await c.post(
         "/api/setup/confirm-complete",
         json={"token": token},
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 200
+    assert resp.json()["already_complete"] is True
 
 
 @pytest.mark.asyncio
@@ -2010,3 +2110,129 @@ async def test_wifi_switch_rejects_second_call_while_running(
         assert resp.status_code == 409
     finally:
         blocker.cancel()
+
+
+@pytest.mark.asyncio
+async def test_play_urls_rejects_empty_and_bad_index(client):
+    """Empty queue / out-of-range index must be a clean 400, never a 500."""
+    c, _ = client
+    resp = await c.post("/api/player/play-urls", json={"urls": [], "start_index": 0})
+    assert resp.status_code == 400
+    assert "Titel" in resp.json()["detail"]
+
+    resp = await c.post(
+        "/api/player/play-urls",
+        json={"urls": ["http://a.example.com/a.mp3"], "start_index": 5},
+    )
+    assert resp.status_code == 400
+
+    resp = await c.post(
+        "/api/player/play-urls",
+        json={"urls": ["http://a.example.com/a.mp3"], "start_index": -1},
+    )
+    assert resp.status_code == 400
+
+    resp = await c.post("/api/player/play-folder", json={"path": "Hoerbuch", "start_index": -1})
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_playback_routes_stay_open_without_pin(client):
+    """Playback is deliberately unauthenticated — the box must work for kids.
+
+    Guards against "fixing" play-urls by adding a tier the UI never sends.
+    """
+    c, auth_svc = client
+    await auth_svc.set_pin(AuthTier.PARENT, "1234")
+    for path, body in (
+        ("/api/player/play", None),
+        ("/api/player/pause", None),
+        ("/api/player/volume", {"volume": 30}),
+        ("/api/player/play-urls", {"urls": ["http://a.example.com/a.mp3"], "start_index": 0}),
+        ("/api/player/play-url", {"url": "http://a.example.com/live"}),
+    ):
+        resp = await c.post(path, json=body) if body else await c.post(path)
+        assert resp.status_code != 403, f"{path} unexpectedly requires auth"
+    # Contrast: configuration of an output does require the parent tier.
+    resp = await c.post("/api/player/outputs/0", json={"enabled": True})
+    assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_rename_rollback_keeps_concurrent_card_write(
+    client, tmp_path: Path, monkeypatch
+):
+    """M-11: the rename's rollback must not ride on the shared connection.
+
+    A card scan writing while the rename holds an open transaction used to
+    share that transaction, so the scan's ``commit()`` published the
+    half-applied path rewrite and the rename's ``rollback()`` came too late.
+    """
+    from core.routers import library as lib_router
+    from core.services.card_service import CardMapping
+
+    c, auth_svc = client
+    token = await _get_token(auth_svc, AuthTier.PARENT)
+    headers = {"Authorization": f"Bearer {token}"}
+    media_root = tmp_path / "media"
+    _seed_folder(media_root, "Hoerspiele", tracks=1)
+
+    resp = await c.post(
+        "/api/cards/",
+        json={
+            "card_id": "card-folder",
+            "name": "Hoerspiele",
+            "content_type": "folder",
+            "content_path": "Hoerspiele",
+        },
+        headers=headers,
+    )
+    assert resp.status_code in (200, 201)
+
+    card_svc = c._transport.app.state.card_service
+    real_update = lib_router._update_path_references
+    hold = asyncio.Event()
+
+    async def update_then_hold_then_fail(db, old_name, new_name):
+        await real_update(db, old_name, new_name)
+        await hold.wait()  # keep the transaction open for the scan below
+        raise RuntimeError("simulated sql failure")
+
+    monkeypatch.setattr(lib_router, "_update_path_references", update_then_hold_then_fail)
+
+    rename_task = asyncio.create_task(
+        c.put(
+            "/api/library/folders/Hoerspiele",
+            json={"new_name": "Maerchen"},
+            headers=headers,
+        )
+    )
+    await asyncio.sleep(0.1)  # rename is now inside its transaction
+
+    # A figure hits the reader meanwhile and the scan persists its mapping.
+    scan_task = asyncio.create_task(
+        card_svc.set_mapping(
+            CardMapping(
+                card_id="card-scanned",
+                name="Neue Figur",
+                content_type="folder",
+                content_path="Hoerspiele",
+            )
+        )
+    )
+    await asyncio.sleep(0.1)
+
+    hold.set()
+    resp = await rename_task
+    assert resp.status_code == 500
+    await scan_task
+
+    resp = await c.get("/api/cards/")
+    assert resp.status_code == 200
+    cards = {row["card_id"]: row for row in resp.json()}
+    # The scan's own write survived the rename's rollback ...
+    assert "card-scanned" in cards
+    # ... and the rename was rolled back completely, not half-committed.
+    assert cards["card-folder"]["content_path"] == "Hoerspiele"
+    assert (media_root / "Hoerspiele").is_dir()
+    assert not (media_root / "Maerchen").exists()

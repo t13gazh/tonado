@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { systemApi } from '$lib/api';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -18,11 +19,15 @@
 	let testGesture = $state('');
 	let testPollTimer = $state<ReturnType<typeof setInterval> | null>(null);
 	let flipped = $state(false);
+	// True between calibrate/start and save or cancel: only then does leaving
+	// need to tell the box to resume gesture detection.
+	let calibrationOpen = false;
 
 	async function startCalibration() {
 		error = '';
 		try {
 			await systemApi.gyroCalibrateStart();
+			calibrationOpen = true;
 			step = 'rest_ready';
 		} catch {
 			error = t('gyro.error');
@@ -49,6 +54,8 @@
 			step = 'saving';
 			const saveResult = await systemApi.gyroCalibrateSave();
 			if (saveResult.status === 'ok') {
+				// Saved: the box runs its gestures again, nothing left to cancel.
+				calibrationOpen = false;
 				step = 'test';
 				startTestPolling();
 			}
@@ -112,9 +119,22 @@
 
 	async function cancel() {
 		stopTestPolling();
+		calibrationOpen = false;
 		await systemApi.gyroCalibrateCancel().catch(() => {});
 		onCancel();
 	}
+
+	// Leaving mid-calibration (closing the sheet, navigating away, closing the
+	// browser) used to leave the poll running and the box paused: gesture
+	// detection stays off until the service restarts. The box has its own
+	// watchdog for that now, this just ends it immediately in the common case.
+	onDestroy(() => {
+		stopTestPolling();
+		if (calibrationOpen) {
+			calibrationOpen = false;
+			systemApi.gyroCalibrateCancel().catch(() => {});
+		}
+	});
 </script>
 
 <div class="flex flex-col gap-4">

@@ -217,3 +217,100 @@ def test_gesture_maps_cover_all_gestures() -> None:
     assert GESTURE_ACTIONS_KEEP_PLAYING[Gesture.TILT_FORWARD] == "volume_up"
     assert GESTURE_ACTIONS[Gesture.TILT_BACK] == "stop"
     assert GESTURE_ACTIONS_KEEP_PLAYING[Gesture.TILT_BACK] == "volume_down"
+
+
+# --- M-10: an aborted calibration must not kill gestures permanently ---
+
+@pytest.mark.asyncio
+async def test_abandoned_calibration_resumes_gesture_detection(
+    sensor: ScriptedSensor, event_bus: EventBus, monkeypatch
+) -> None:
+    """A client that vanishes mid-calibration must not pause gestures forever.
+
+    Before the watchdog this left ``_calibrating`` cleared for good: no save,
+    no cancel, no gestures until the box was restarted.
+    """
+    import core.services.gyro_service as gyro_mod
+
+    monkeypatch.setattr(gyro_mod, "CALIBRATION_SESSION_TIMEOUT", 0.2)
+
+    svc = GyroService(sensor, event_bus, enabled=True)
+    await svc.start()
+    try:
+        seen: list[AccelData] = []
+        real_detect = svc._detector.detect
+
+        def spy(accel: AccelData):
+            seen.append(accel)
+            return real_detect(accel)
+
+        monkeypatch.setattr(svc._detector, "detect", spy)
+
+        await svc.calibrate_start()
+        assert svc._calibrating.is_set() is False
+
+        # Gesture detection is paused while calibrating.
+        seen.clear()
+        await asyncio.sleep(0.1)
+        assert seen == []
+
+        # Client is gone — nobody calls save or cancel.
+        await asyncio.sleep(0.3)
+        assert svc._calibrating.is_set() is True
+        assert svc._collecting is None
+        assert svc._cal_watchdog is None
+
+        # ... and the poll loop feeds the detector again.
+        seen.clear()
+        await asyncio.sleep(0.1)
+        assert seen, "gesture detection did not resume after the aborted calibration"
+    finally:
+        await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_calibration_step_rearms_watchdog(
+    sensor: ScriptedSensor, event_bus: EventBus, monkeypatch
+) -> None:
+    """Each wizard step restarts the clock, so a slow user is not cut off."""
+    import core.services.gyro_service as gyro_mod
+
+    monkeypatch.setattr(gyro_mod, "CALIBRATION_SESSION_TIMEOUT", 0.3)
+
+    svc = GyroService(sensor, event_bus, enabled=False)
+    await svc.calibrate_start()
+    first = svc._cal_watchdog
+
+    async def _finish():
+        await asyncio.sleep(0.05)
+        svc._collect_done.set()
+
+    asyncio.create_task(_finish())
+    with pytest.raises(RuntimeError, match="Too few rest"):
+        await svc.calibrate_collect_rest()
+
+    assert svc._cal_watchdog is not None
+    assert svc._cal_watchdog is not first  # re-armed
+    assert first.cancelled() or first.done()
+    # Still paused — the user may retry this step.
+    assert svc._calibrating.is_set() is False
+    await svc.calibrate_cancel()
+    assert svc._cal_watchdog is None
+    assert svc._calibrating.is_set() is True
+
+
+@pytest.mark.asyncio
+async def test_stop_during_calibration_cancels_watchdog(
+    sensor: ScriptedSensor, event_bus: EventBus
+) -> None:
+    """stop() must leave no watchdog task behind on a dead service."""
+    svc = GyroService(sensor, event_bus, enabled=True)
+    await svc.start()
+    await svc.calibrate_start()
+    watchdog = svc._cal_watchdog
+    assert watchdog is not None
+
+    await svc.stop()
+    assert svc._cal_watchdog is None
+    assert watchdog.cancelled() or watchdog.done()
+    assert svc._poll_task is not None and svc._poll_task.done()

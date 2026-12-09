@@ -58,4 +58,5 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Ein zentrales Verzeichnis aller Konfigurationsschlüssel
 - [ ] Öffentliche und vollständige Systeminfo als getrennte Antwort-Typen
 - [ ] Gemeinsames Komponenten-Set für die Oberfläche
+- [ ] README: Preise und Gesamtkosten neu ermitteln (die Angaben stammen noch aus der Zeit mit dem Pi Zero W)
 - [ ] Hardware-Angaben in der Bastler-Anleitung von einem Bastler mit echtem Aufbau gegenprüfen lassen

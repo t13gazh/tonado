@@ -43,7 +43,7 @@ Ja. In den Eltern-Einstellungen gibt es eine **Maximale Lautstärke**. Auch wenn
 
 Im Alltag ja, mit ehrlichen Grenzen:
 
-- **Lokal und ohne Tonado-Konto:** Deine Musik, deine Einstellungen und die Figuren-Zuordnungen liegen nur auf der Box. Es gibt kein Abo-Konto und keine Datenübermittlung an uns. Verbindungen ins Internet entstehen nur, wenn du Radio oder Podcasts startest (dann verbindet sich die Box direkt mit dem jeweiligen Sender) und wenn du ein Update anstößt (dann lädt sie es von GitHub).
+- **Lokal und ohne Tonado-Konto:** Deine Musik, deine Einstellungen und die Figuren-Zuordnungen liegen nur auf der Box. Es gibt kein Abo-Konto und keine Datenübermittlung an uns. Ins Internet geht die Box nur für Radio und Podcasts (beim Start holt sie die Folgenlisten der Podcasts, beim Hören verbindet sie sich mit dem Sender) und wenn du ein Update anstößt (dann lädt sie es von GitHub). Alles Genaue steht auf der Seite [Datenschutz](datenschutz.md).
 - **Eltern-PIN für Verwaltung:** Bibliothek, Figuren-Zuordnung und Einstellungen sind mit einer Eltern-PIN gesichert, vier Ziffern. Nach fünf falschen Eingaben ist die Anmeldung kurz gesperrt. System-Einstellungen haben zusätzlich eine Experten-PIN.
 - **Abspielen ist offen:** Wer im selben Heim-WLAN ist, kann Musik starten, stoppen und die Lautstärke ändern, auch ohne PIN. Eine zu laute Einstellung wird auf die **Maximale Lautstärke** zurückgeregelt.
 - **Beim Einrichten:** Solange du die Box einrichtest, ist das WLAN „Tonado-Setup" offen. Richte sie deshalb in einem Rutsch ein und nicht nebenbei.

@@ -67,7 +67,7 @@ Das war's. Die Figur „kennt" jetzt ihren Inhalt.
 
 Figur auf die Box legen → Musik startet.
 
-Nimmt dein Kind die Figur weg, pausiert die Musik (oder spielt weiter — je nachdem, wie du es in den Einstellungen wählst).
+Nimmt dein Kind die Figur weg, spielt die Musik zunächst weiter. Wenn sie stattdessen pausieren soll, stellst du das in den Einstellungen unter **Figur wegnehmen** ein.
 
 Legt dein Kind eine andere Figur auf, wechselt die Box sofort zum neuen Inhalt.
 

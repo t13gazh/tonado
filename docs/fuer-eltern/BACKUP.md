@@ -26,7 +26,7 @@ Für den Import fragt die Box nach der Experten-PIN — weil ein Import die gesa
 ## Was ist im Backup drin?
 
 - Deine Figuren- und Karten-Zuordnungen (welche Figur spielt was).
-- Eltern-Einstellungen wie Lautstärke-Obergrenze und Standard-Einschlaftimer.
+- Eltern-Einstellungen wie Lautstärke-Obergrenze und die Dauer der Ausblendung beim Einschlaftimer.
 - Was der Einrichtungs-Assistent über deine Box gelernt hat: die Belegung der Tasten und die Einstellung des Bewegungssensors.
 - Deine eigenen Playlisten.
 - Deine Liste gespeicherter Radio-Sender und Podcast-Feeds.

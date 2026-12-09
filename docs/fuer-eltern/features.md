@@ -8,7 +8,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 - **Figur auflegen → Musik spielt.** Eine Figur oder Karte mit einem winzigen Funk-Chip auflegen, der Rest passiert von allein.
 - **Mehrere Quellen in einer Bibliothek:** eigene Musik-Dateien (gängige Formate), Internetradio, Podcasts (du fügst sie über die Adresse des Podcasts hinzu) und eigene Playlisten.
-- **Suche** über Ordner, Radio-Sender, Podcasts und Playlisten — Umlaute egal: „Ueber" findet auch „Über".
+- **Suche** über Ordner, Radio-Sender, Podcasts und Playlisten — Umlaute und Akzente egal: „Uber" findet auch „Über".
 - **Cover-Bilder** werden automatisch aus deinen Musik-Dateien gezogen oder aus einem Bild namens cover.jpg im Ordner. Wenn nichts da ist, zeigt Tonado eine farbige Kachel mit dem Anfangsbuchstaben.
 - **Verschiedene Quellen pro Figur:** eine Figur kann einem Ordner, einem Radiosender, einem Podcast oder einer Playlist zugeordnet werden.
 
@@ -34,7 +34,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 ### Gesten-Steuerung (optional, mit Bewegungssensor)
 
-- **Kippen links/rechts** = nächster/vorheriger Titel.
+- **Kippen links/rechts** = vorheriger/nächster Titel.
 - **Schütteln** = Shuffle.
 - **Kippen vor/zurück** passt sich dem „Abnehmen"-Verhalten an: Entweder Lautstärke +/- oder Play/Pause + Stop.
 - **Drei Empfindlichkeitsstufen** (sanft / normal / wild) für unterschiedlich bewegungsfreudige Kinder.
@@ -48,7 +48,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 ### Updates und Sicherheit
 
-- **Updates aus der App:** „Nach Updates suchen" in den System-Einstellungen, ein Klick, Box aktualisiert sich selbst. Vorher siehst du in normaler Sprache, was neu ist. Schlägt die Installation von Abhängigkeiten fehl, kehrt die Box automatisch zur vorherigen Version zurück.
+- **Updates aus der App:** „Nach Updates suchen" in den System-Einstellungen, ein Klick, Box aktualisiert sich selbst. Vorher siehst du in normaler Sprache, was neu ist. Schlägt die Installation fehl, stellt die Box die vorherige Version wieder her.
 - **Backup exportieren:** Alle Figur-Zuordnungen, Radio-Listen, Einstellungen als einzelne Datei herunterladen. Sicher aufbewahren.
 - **Backup wiederherstellen:** Bei einem Neuaufbau oder Umzug auf einen anderen Pi dieselbe Datei zurückspielen.
 - **WLAN-Notfall:** Wenn das Heim-WLAN länger ausfällt, spannt die Box automatisch ein eigenes Setup-Netz auf, damit du sie wieder einrichten kannst, ohne den Pi auseinanderzubauen.

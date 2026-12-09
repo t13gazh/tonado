@@ -21,12 +21,13 @@ Tonado ist seit `v0.3.0-beta` in der Beta-Phase. Der Update-Mechanismus zieht ak
 
 ## Manuelles Update via SSH
 
-Per SSH auf dem Pi:
+Bevorzugt über die App. Per SSH auf dem Pi geht es so (die letzte Zeile erneuert die root-eigenen Hilfsskripte und Units; ohne sie kommen Änderungen an `system/` nie an):
 
 ```bash
 cd /opt/tonado
-git pull
-.venv/bin/pip install -e ".[pi]"
+sudo -u pi git pull --ff-only origin main
+sudo -u pi .venv/bin/pip install -e ".[pi]" -q
+sudo /usr/local/lib/tonado/update-system.sh
 sudo systemctl restart tonado
 ```
 

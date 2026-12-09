@@ -4,7 +4,7 @@ Kurze Antworten auf die Fragen, die sich Eltern meistens als Erstes stellen. Lä
 
 ## Kann mein Kind die App bedienen?
 
-Das entscheidest du. Gedacht ist die App für dich: Musik verwalten, Figuren einrichten, Grenzen setzen. Dein Kind bedient die Box im Alltag mit Figuren — auflegen startet die Musik, wegnehmen pausiert (oder spielt weiter, je nach Einstellung). Tasten für Lautstärke und Skip liegen optional direkt an der Box.
+Das entscheidest du. Gedacht ist die App für dich: Musik verwalten, Figuren einrichten, Grenzen setzen. Dein Kind bedient die Box im Alltag mit Figuren — auflegen startet die Musik, wegnehmen lässt die Musik weiterspielen oder pausiert sie, je nachdem, was du eingestellt hast. Tasten für Lautstärke und Skip liegen optional direkt an der Box.
 
 Ob und ab wann dein Kind auch die App benutzen darf, hängt vom Alter und von euch ab. Die Bereiche mit Einstellungen sind mit deiner **PIN** gesichert, sodass die Box auch dann nicht verstellt wird, wenn dein Kind das Handy in die Hand nimmt.
 
@@ -28,21 +28,25 @@ Musik liegt bei Tonado immer in einem Ordner — du legst also zuerst einen an. 
 
 Das entscheidest du. In den Einstellungen gibt es zwei Modi:
 
-- **Pausiert** — gut für lose Karten, die beim Kippen der Box runterfallen.
-- **Spielt weiter** — gut für Figuren, die fest im Halter stecken.
+- **Musik weiterspielen** (so ist die Box eingestellt, wenn du nichts änderst) — gut für Figuren, die fest im Halter stecken.
+- **Musik pausieren** — gut für lose Karten, die beim Kippen der Box runterfallen.
+
+Du findest die Einstellung unter **Figur wegnehmen**.
 
 Legt dein Kind eine andere Figur auf, wechselt die Musik sofort — egal welcher Modus aktiv ist.
 
 ## Kann ich die Lautstärke begrenzen?
 
-Ja. In den Eltern-Einstellungen gibt es eine **Lautstärke-Obergrenze**. Auch wenn dein Kind den „lauter"-Knopf tausend Mal drückt, kommt nichts Lauteres als dein eingestellter Wert raus. Dazu kannst du eine **Start-Lautstärke** definieren, mit der die Box immer hochfährt.
+Ja. In den Eltern-Einstellungen gibt es eine **Maximale Lautstärke**. Auch wenn dein Kind den „lauter"-Knopf tausend Mal drückt, kommt nichts Lauteres als dein eingestellter Wert raus. Dazu kannst du eine **Lautstärke beim Start** festlegen, mit der die Box immer hochfährt.
 
 ## Ist das sicher?
 
-Ja, zwei Schutzschichten:
+Im Alltag ja, mit ehrlichen Grenzen:
 
-- **Lokal und ohne Cloud:** Deine Musik, deine Einstellungen und die Figuren-Zuordnungen liegen nur auf der Box. Kein Tracking, kein Abo-Konto.
-- **PIN-geschützte Bereiche:** Bibliothek, Figur-Zuordnung und Einstellungen sind mit einer Eltern-PIN gesichert. System-Einstellungen haben zusätzlich eine Experten-PIN.
+- **Lokal und ohne Tonado-Konto:** Deine Musik, deine Einstellungen und die Figuren-Zuordnungen liegen nur auf der Box. Es gibt kein Abo-Konto und keine Datenübermittlung an uns. Verbindungen ins Internet entstehen nur, wenn du Radio oder Podcasts startest (dann verbindet sich die Box direkt mit dem jeweiligen Sender) und wenn du ein Update anstößt (dann lädt sie es von GitHub).
+- **Eltern-PIN für Verwaltung:** Bibliothek, Figuren-Zuordnung und Einstellungen sind mit einer Eltern-PIN gesichert, vier Ziffern. Nach fünf falschen Eingaben ist die Anmeldung kurz gesperrt. System-Einstellungen haben zusätzlich eine Experten-PIN.
+- **Abspielen ist offen:** Wer im selben Heim-WLAN ist, kann Musik starten, stoppen und die Lautstärke ändern, auch ohne PIN. Eine zu laute Einstellung wird auf die **Maximale Lautstärke** zurückgeregelt.
+- **Beim Einrichten:** Solange du die Box einrichtest, ist das WLAN „Tonado-Setup" offen. Richte sie deshalb in einem Rutsch ein und nicht nebenbei.
 
 ## Was passiert, wenn die Box vom Netz getrennt wird?
 

@@ -422,15 +422,11 @@ Konsequenzen je Zielgruppe:
 - **Eltern:** brauchen nie SSH. Zugang ausschliesslich über den Setup-AP + Wizard (Abschnitt 1), danach `http://tonado.local`.
 - **Bastler/Entwickler:** wer SSH will, legt **nach dem Flashen** auf die `bootfs`-FAT-Partition (im Windows-Explorer/Finder sichtbar) eine `userconf.txt` mit `pi:<crypt-hash>` (Hash via `openssl passwd -6`) und/oder einen Public Key nach `/home/pi/.ssh/authorized_keys`. Der Image-Build setzt `DISABLE_FIRST_BOOT_USER_RENAME=1`; ob die Bookworm-`userconf`-Datei beim ersten Boot dennoch konsumiert wird, ist nicht verifiziert — der robuste Weg ist ein Public Key in `authorized_keys`. Beim Pi 3B+/4/5 ist LAN-Kabel der robusteste Headless-Zugang (kein WLAN-Raten nötig).
 
-### 7.5 Offene Lücke: keine Integritätsgrenze zwischen Dienst-Code und root-Code
+### 7.5 Trennung von Dienst-Code und root-Code
 
-**Status: offen** (Backlog-Befund K-6, Audit 2026-12-01). Die sudoers- und polkit-Härtung oben ist sorgfältig, aber **noch nicht wirksam abgeschlossen**.
+**Status: umgesetzt, auf dem Gerät noch nicht geprüft.** Der Dienst läuft als `pi`, und `/opt/tonado` gehört `pi` (das Selbst-Update macht `git pull` als `pi`). Früher lagen im selben Baum auch die Dateien, die als root laufen — die per sudoers freigegebenen Helfer und die systemd-Units. Der Dienst-Benutzer hätte sie ändern können, womit die engen sudoers-Grants aus 7.1–7.4 nur nominell geschützt hätten.
 
-Grund: Der Dienst läuft als `pi`, und der komplette Installationsbaum gehört ebenfalls `pi` (`chown -R pi:pi /opt/tonado` in [`04-tonado-finalize/00-run.sh`](../../scripts/pi-gen-stage/stage-tonado/04-tonado-finalize/00-run.sh) und [`system/install.sh`](../../system/install.sh)). Im selben Baum lagen aber genau die Dateien, die **als root** ausgeführt werden: die per sudoers freigegebenen Helfer (`setup-ap.sh`, `apply-audio-overlay.sh`) und die systemd-Units, die die Stage aus dem Repo nach `/etc/systemd/system` gebracht hat. Der Dienst-Benutzer kann damit Dateien ändern, die später mit root-Rechten laufen — damit ist die Trennung zwischen unprivilegiertem Dienst und privilegiertem Systemteil nur nominell vorhanden, und die engen sudoers-Grants begrenzen den möglichen Schaden nicht so weit, wie die Abschnitte 7.1–7.4 es nahelegen.
-
-Erschwerend: Das Selbst-Update macht `git pull` als `pi` im Installationsverzeichnis ([`core/services/system_service.py`](../../core/services/system_service.py)). Die Eigentümerschaft einfach umzudrehen würde deshalb den Update-Pfad brechen — ein halber Fix ist hier schlechter als keiner.
-
-**Behebung läuft** (Image-Stage, `install.sh` und sudoers werden gerade umgebaut; der aktuelle Stand steht in den Dateien selbst, nicht hier). Der gewählte Weg: die root-ausgeführten Artefakte aus dem Dienst-Baum herausnehmen (privilegierte Helfer nach `/usr/local/lib/tonado/` mit `root:root`, die Units als echte Kopien statt Symlinks nach `/etc/systemd/system`), sudoers auf die neuen Pfade zeigen lassen und einen privilegierten Nachinstallations-Schritt im Update ergänzen, der diese Artefakte aus einem frischen Clone erneuert. Betrifft Installer, Image-Stage und Update-Pfad; Stand und Begründung im [`BACKLOG.md`](../../BACKLOG.md) (K-6). Bis dahin gilt: **die Härtung in Abschnitt 7 ist unvollständig.**
+Jetzt liegen die privilegierten Helfer root-eigen in `/usr/local/lib/tonado/`, die Units sind echte Kopien statt Symlinks in den Checkout, und `/opt` gehört root. Nach einem Update, das `system/` berührt, erneuert `system/update-system.sh` (als root, eigener Shallow-Clone vom offiziellen Remote) diese Artefakte. Maßgeblich ist der Stand in `system/`, `scripts/pi-gen-stage/` und den Tests in `tests/test_system_integrity_boundary.py`.
 
 ## 8. Rollout-Plan
 

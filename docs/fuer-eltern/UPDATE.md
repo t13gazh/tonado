@@ -1,6 +1,6 @@
 # Updates
 
-Tonado bekommt regelmäßig neue Funktionen und Fehlerbehebungen. Du musst nichts davon manuell machen — ein Klick in der App reicht.
+Tonado bekommt regelmäßig neue Funktionen und Fehlerbehebungen. Ein Tipp in der App reicht.
 
 ## In 2 Minuten aktualisieren
 
@@ -15,7 +15,7 @@ Tonado bekommt regelmäßig neue Funktionen und Fehlerbehebungen. Du musst nicht
 
 Die Box holt sich die neue Version, installiert sie und startet sich frisch. Deine Musik, die Figuren-Zuordnungen und alle Einstellungen bleiben dabei unangetastet — die liegen getrennt von der Programm-Version.
 
-Eine automatische Rückkehr zur alten Version gibt es noch **nicht**. Bleibt die Box nach einem Update stumm oder unerreichbar, hilft dir die [Update-Anleitung für Bastler](../fuer-bastler/update-details.md) weiter. Deshalb der Rat: nicht updaten, wenn du die Box in der nächsten Stunde brauchst.
+Schlägt die Installation selbst fehl, stellt die Box die alte Version wieder her. Eine automatische Rückkehr gibt es **noch nicht**, wenn die Box nach einem gelungenen Update nicht mehr richtig startet. Bleibt die Box nach einem Update stumm oder unerreichbar, hilft dir die [Update-Anleitung für Bastler](../fuer-bastler/update-details.md) weiter. Deshalb der Rat: nicht updaten, wenn du die Box in der nächsten Stunde brauchst.
 
 Der Audio-Ausgang ist während des Neustarts kurz weg (ein paar Sekunden). Danach spielt deine Musik weiter, deine Figuren-Zuordnungen und Einstellungen bleiben erhalten.
 
@@ -23,7 +23,7 @@ Der Audio-Ausgang ist während des Neustarts kurz weg (ein paar Sekunden). Danac
 
 Updates sind empfohlen, aber nicht verpflichtend. Wenn etwas wunderbar läuft, musst du nichts ändern. Wenn du neue Funktionen oder Fehlerbehebungen willst, ist das Update der schnellste Weg dahin.
 
-Die Box prüft **nicht** selbstständig auf Updates im Hintergrund — sie baut keine eigenen Internetverbindungen auf. Du entscheidest, wann gesucht wird.
+Die Box prüft **nicht** von selbst im Hintergrund auf Updates. Du entscheidest, wann gesucht wird. Gesucht und geladen wird direkt beim Quellcode-Archiv des Projekts auf GitHub, die Box lädt dabei den jeweils aktuellen Stand.
 
 ## Wenn etwas nicht klappt
 

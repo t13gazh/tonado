@@ -16,7 +16,7 @@ Vollständige Anleitung zur Installation von Tonado auf einem Raspberry Pi.
 
 1. Raspberry Pi Imager herunterladen und installieren
 2. Unter **Betriebssystem** wählen:
-   - **Raspberry Pi OS Lite (64-bit)** — für Pi 3B+, 4, 5
+   - **Raspberry Pi OS Lite (64-bit), Debian 12 „Bookworm"** — für Pi 3B+, 4, 5 (die neuere Ausgabe „Trixie" ist noch nicht unterstützt)
    - **Raspberry Pi OS Lite (32-bit)** — für Pi Zero W
 3. Unter **SD-Karte** eure microSD auswählen
 4. Auf **Einstellungen bearbeiten** klicken (Zahnrad-Icon unten rechts):
@@ -145,22 +145,17 @@ Auf Knopfdruck prüft Tonado, ob eine neue Version verfügbar ist, und installie
 
 ### Per SSH
 
-```bash
-cd /opt/tonado && sudo -u pi git pull --ff-only origin main && sudo -u pi .venv/bin/pip install -e ".[pi]" -q && sudo systemctl restart tonado
-```
+Die Befehle stehen an einer Stelle: [Update-Details](update-details.md#manuelles-update-via-ssh).
 
 ## Deinstallation
 
 Falls du Tonado entfernen möchtest:
 
 ```bash
-sudo systemctl stop tonado
-sudo systemctl disable tonado
-sudo rm /etc/systemd/system/tonado.service
-sudo rm -rf /opt/tonado
-sudo rm /etc/nginx/sites-enabled/tonado
-sudo systemctl restart nginx
+sudo bash /opt/tonado/system/uninstall.sh
 ```
+
+Das Script entfernt Dienst, Code, Webserver-Einstellung, alle vier Systemdienste, die Hilfsskripte samt sudo- und polkit-Regel und die MPD-Einstellung.
 
 Die Musik-Dateien liegen unter `/home/<benutzer>/tonado/media/` (Standard: `/home/pi/tonado/media/`, wenn du den Benutzer `pi` angelegt hast) und werden nicht automatisch gelöscht.
 

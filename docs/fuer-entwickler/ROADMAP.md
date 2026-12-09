@@ -106,8 +106,8 @@ Letzter Tag: **`v0.4.1-beta`** (2026-06-11). Darauf liegt eine **ungetaggte Deze
 
 Die Häkchen in den Meilensteinen 1 bis 1.6 beziehen sich darauf, dass die jeweilige Funktion **gebaut** ist, nicht darauf, dass alles daran erledigt wäre. Offen und im [Backlog](../../BACKLOG.md) geführt:
 
-- **K-6 (HOCH, offen)** — zwischen Dienst-Code und root-ausgeführtem Code fehlt eine Integritätsgrenze. Damit ist die unter Meilenstein 1.5 als erledigt geführte **Security-Härtung Phase 1 nicht abgeschlossen**: die sudoers-Härtung verliert durch K-6 ihre Wirkung. Lösungsweg steht, Behebung läuft, betrifft Installer, Image-Stage und Update-Pfad gemeinsam.
-- **M-1 bis M-11 (offen)** — verifizierte Korrektheits-Befunde aus dem Audit 2026-12-01 (PIN-Prüfung blockiert die Event-Loop, kein MPD-Reconnect, Restore ohne Schlüssel-Whitelist, nicht-atomarer WLAN-Riegel, fehlende Zeitbudgets u. a.).
+- **Trennung von Dienst-Code und root-Code:** behoben. Die root-ausgeführten Helfer und Units liegen root-eigen außerhalb des Dienst-Verzeichnisses. Gilt erst für frisch aufgespielte Abbilder; auf dem Gerät noch nicht geprüft.
+- **Korrektheits-Befunde aus dem Audit vom Dezember 2026** (PIN-Prüfung blockiert die Event-Loop, kein MPD-Reconnect, Restore ohne Schlüssel-Whitelist, WLAN-Riegel, fehlende Zeitbudgets u. a.): behoben, Gerätetest steht aus.
 - **Headless-Erstboot mit nicht-technischen Eltern** — noch nicht durchlaufen; die Entwickler-Prüfung am Pi 3B+ (29.10.2026) deckt nur einen Teil des Wegs ab.
 - **Pi Zero W fällt (PO-Entscheidung 2026-12-08)** — Minimum ist der Pi 3B. Die Prinzipien unten sprechen noch vom Zero W als Performance-Referenz; das wird mit der Trixie-/Mindest-Hardware-Welle nachgezogen.
 

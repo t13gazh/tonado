@@ -11,13 +11,13 @@
 
 Open-Source Kinder-Musikbox mit Figuren und Karten, gesteuert vom Smartphone. Raspberry Pi basiert, kein Abo, keine Cloud, keine Limits.
 
-Jede Figur oder Karte enthält einen kleinen RFID-Chip (13.56 MHz), den die Box beim Auflegen erkennt. Ab hier im Text nur noch „Figur".
+Jede Figur oder Karte enthält einen kleinen Funk-Chip (RFID), den die Box beim Auflegen erkennt. Ab hier im Text nur noch „Figur".
 
 ![Tonado — Die Musikbox, die dir gehört](docs/screenshots/social-preview.png)
 
 ## Schnellstart
 
-Fertiges Image auf die SD-Karte, Box starten, im Browser einrichten — kein Terminal, kein SSH. Plane eine knappe Viertelstunde ein.
+Fertiges Image auf die SD-Karte, Box starten, im Browser einrichten — ohne Computerkenntnisse. Plane eine halbe Stunde ein, das meiste davon ist Warten.
 
 1. **Image laden:** Auf der [Release-Seite](https://github.com/t13gazh/tonado/releases) die Datei `tonado-….img.xz` herunterladen (nicht entpacken).
 2. **SD-Karte beschreiben:** Mit dem kostenlosen [Raspberry Pi Imager](https://www.raspberrypi.com/software/) **„Eigenes Image wählen"**, Datei und SD-Karte auswählen, schreiben. Fragt der Imager nach Einstellungen: **„Nein"**.
@@ -80,7 +80,7 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 
 > **Beta (v0.4.1)** — Installierbar und funktionsfähig auf Pi 3B+ und Pi Zero W. Das **flashbare Pi-Image** samt [Eltern-Anleitung](docs/fuer-eltern/flashen.md) — SD-Karte flashen, Box starten, im Browser einrichten, kein SSH nötig. v0.4.1-beta bringt den headless-Boot-Fix und den überarbeiteten Setup-Wizard (Wahl zwischen Heim-WLAN und reinem Offline-Betrieb, funktionierende WLAN-Liste, echte Audio-Aktivierung). Dieser headless-Image-Pfad ist bisher nur von den Entwicklern auf echter Hardware geprüft (Pi 3B+, und auch dort nur teilweise — siehe Known Issues); der Durchlauf mit nicht-technischen Eltern steht noch aus. Bis dahin ist die Installation per Script ([Installationsanleitung](docs/fuer-bastler/installation.md)) die länger erprobte Route. [Changelog](CHANGELOG.md) · [Install-Strategie](docs/fuer-entwickler/install-strategy.md)
 
-**Implementiert:** Player, Bibliothek mit Ordnern/Radio/Podcasts/Playlisten, Figuren-Wizard, Eltern-Einstellungen (PIN, Lautstärkelimit, Sleep-Timer mit Fade-Out), PIN-geschützter Bibliothek-Zugriff, Hardware-Erkennung (RC522/PN532/USB), Gesten-Steuerung, interaktive GPIO-Button-Erkennung, Setup-Wizard (7 Schritte, Re-Run-sicher), Error-Boundaries mit globalem Toast-System, Audio-Testton im Wizard, Hardware Graceful Degradation, Browser-Audio, Update über die App (auf Knopfdruck — die Box sucht nicht von selbst nach Updates), Backup/Restore.
+**Implementiert:** Player, Bibliothek mit Ordnern/Radio/Podcasts/Playlisten, Figuren-Wizard, Eltern-Einstellungen (PIN, Lautstärkelimit, Sleep-Timer mit Fade-Out), PIN-geschützter Bibliothek-Zugriff, Hardware-Erkennung (RC522/PN532/USB), Gesten-Steuerung, interaktive GPIO-Button-Erkennung, Setup-Wizard (8 Schritte, Re-Run-sicher), Error-Boundaries mit globalem Toast-System, Audio-Testton im Wizard, Hardware Graceful Degradation, Browser-Audio, Update über die App (auf Knopfdruck — die Box sucht nicht von selbst nach Updates), Backup/Restore.
 
 **Pi-Kompatibilitätsmatrix (Stand v0.4.1-beta):**
 

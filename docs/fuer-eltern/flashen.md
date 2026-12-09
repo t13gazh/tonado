@@ -1,6 +1,6 @@
 # Tonado auf eine SD-Karte spielen
 
-Du hast einen Raspberry Pi und eine leere SD-Karte und möchtest Tonado das erste Mal aufspielen? Das ist einfacher, als es klingt. Du überträgst dafür eine fertige Tonado-Datei auf die SD-Karte und startest die Box danach einmal — den Rest erledigt die Box selbst. Plane etwa eine Viertelstunde ein, das meiste davon ist Warten.
+Du hast einen Raspberry Pi und eine leere SD-Karte und möchtest Tonado das erste Mal aufspielen? Das ist einfacher, als es klingt. Du überträgst dafür eine fertige Tonado-Datei auf die SD-Karte und startest die Box danach einmal — den Rest erledigt die Box selbst. Plane etwa eine halbe Stunde ein, das meiste davon ist Warten.
 
 ## 1. Was du brauchst
 

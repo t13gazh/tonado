@@ -1,6 +1,6 @@
 # Was Tonado kann
 
-Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächlich leistet, was bald dazu kommt und was in fernerer Zukunft vielleicht möglich wird. Kein Fachjargon, keine Code-Referenzen.
+Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächlich leistet und was als Nächstes dazukommt. Kein Fachjargon, keine Code-Referenzen.
 
 ## Was Tonado heute kann (Stand: Version 0.4, Beta)
 
@@ -62,7 +62,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 ## Was bald dazu kommt
 
-Diese Features sind für die nächsten Versionen geplant.
+Diese Funktionen sind als Nächstes geplant. Eine feste Reihenfolge oder ein Datum versprechen wir nicht.
 
 - **Sprachaufnahme direkt in der App:** Figur auflegen → aufnehmen — fertig. Besonders schön für eigene Gute-Nacht-Geschichten oder Grüße von Großeltern.
 - **Offline-Schalter in der App:** Streaming-Features werden klar als „aus" markiert, lokale Musik läuft weiter. (Die Einrichtung „Ohne Internet" gibt es schon.)
@@ -71,34 +71,4 @@ Diese Features sind für die nächsten Versionen geplant.
 - **Update-Rollback beim Start:** Wenn die Box nach einem Update nicht mehr hochfährt, kehrt sie automatisch zur vorherigen Version zurück.
 - **Offline-Update per USB-Stick:** Update-Paket auf einen USB-Stick ziehen, in die Box stecken — fertig. Praktisch, wenn die Box woanders steht als dein Computer.
 
-## Was in Zukunft denkbar ist
-
-Diese Ideen sammeln wir. Manche brauchen zusätzliche Hardware, manche mehr Entwicklungszeit, manche hängen an offenen Fragen.
-
-- **Box-Name frei wählbar** — deine Box z.B. unter dem Namen „Kinderzimmer" erreichbar.
-- **Farbthema** der App nach Lieblingsfarbe des Kindes einstellbar.
-- **Fertiger Radio- und Podcast-Katalog** öffentlich-rechtlicher Kindersender — direkt in der App durchsuchen und hinzufügen.
-- **Kategorien und Tags** für die Bibliothek — Einschlafen, Weihnachten, Lieblingshörbuch.
-- **Gleicher Inhalt auf mehreren Figuren** — Lieblingshörbuch gibt's auf der Zimmer-Figur und auf der Auto-Figur.
-- **Vollbackup inklusive Musik-Dateien** (nicht nur Konfiguration).
-- **Tonado auf Englisch und weiteren Sprachen.**
-- **Klopfen statt Kippen** als Alternative, falls Kippen zu kräftig für kleine Hände ist.
-- **Startup-Sound** beim Einschalten, wenn gewünscht.
-- **Kindersicherung für die physischen Tasten** — Lautstärke- oder Skip-Tasten per App deaktivieren.
-- **Eltern-Dashboard** — was wurde heute gehört, wie lange.
-- **Drag & Drop** in der Bibliothek, Batch-Upload ganzer Alben.
-- **Mehrere Boxen in einer App** verwalten (Kinderzimmer und Wohnzimmer).
-- **Box als AirPlay- oder Spotify-Connect-Empfänger** (nur als Abspielziel, nicht als eigener Player — die Kinder-Musikbox bleibt das Hauptziel).
-- **Nachtlicht** über einen angeschlossenen LED-Ring.
-- **Migration von Phoniebox** — bestehende Karten-Zuordnungen automatisch übernehmen.
-
-## Was Tonado bewusst NICHT sein will
-
-Damit die Box einfach bleibt, verzichten wir auf einige Dinge:
-
-- **Kein Spotify-Player im Kinderzimmer.** Kein Streaming-Abo, kein Tracking.
-- **Kein Smart-Home-Hub.** Tonado steuert keine Lampen, Rollläden oder Heizungen.
-- **Keine Cloud-Pflicht.** Deine Musik und Einstellungen liegen auf der Box, nicht in fremden Rechenzentren. Lokale Dateien und Figuren-Funktion laufen auch ohne aktive Internet-Verbindung (Radio und Podcasts brauchen Netz). Einen expliziten Offline-Modus mit App-Schalter ergänzen wir später — siehe [Was bald dazu kommt](#was-bald-dazu-kommt).
-- **Keine laufenden Kosten** nach dem einmaligen Kauf der Hardware.
-
-Diese Prinzipien stehen in der [Vision](../VISION.md).
+Alles Weitere, was wir uns vorstellen können (etwa ein frei wählbarer Box-Name, ein Farbthema für die App oder ein Katalog öffentlich-rechtlicher Kindersender), sammeln wir im [Backlog](../../BACKLOG.md). Wünsche und Ideen gern als [Issue](https://github.com/t13gazh/tonado/issues).

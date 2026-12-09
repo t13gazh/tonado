@@ -72,7 +72,7 @@
 - OverlayFS (Read-Only Root) — opt-in hinter Config-Flag
 - System-Info, Restart, Shutdown im Experten-Bereich
 
-> **Verschoben auf Post-Beta:** Hardware-Watchdog mit systemd-notify-Integration (siehe [Backlog](../../BACKLOG.md), Abschnitt „Architektur-Refactorings").
+> **Verschoben auf Post-Beta:** Hardware-Watchdog mit systemd-notify-Integration (siehe [Backlog](../../BACKLOG.md), Abschnitt „Technische Schulden").
 
 ### Phase 8: PWA & Polish ✓
 > Nach dieser Phase: App zum Homescreen hinzufügen, Offline-fähig, Performance optimiert.

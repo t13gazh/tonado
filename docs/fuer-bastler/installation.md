@@ -2,7 +2,7 @@
 
 Vollständige Anleitung zur Installation von Tonado auf einem Raspberry Pi.
 
-> **Schnellstart:** Die Kurzversion findest du in der [README](../../README.md#schnellstart). Ohne SSH geht es mit dem fertigen Image: [Tonado auf eine SD-Karte spielen](../fuer-eltern/flashen.md).
+> **Der bequemere Weg:** Ohne SSH und Terminal geht es mit dem fertigen Image — siehe den [Schnellstart in der README](../../README.md#schnellstart) oder [Tonado auf eine SD-Karte spielen](../fuer-eltern/flashen.md). Diese Seite ist für alle, die Tonado auf ein vorhandenes Raspberry Pi OS installieren wollen.
 
 ## Voraussetzungen
 

@@ -15,6 +15,18 @@ Jede Figur oder Karte enthält einen kleinen RFID-Chip (13.56 MHz), den die Box 
 
 ![Tonado — Die Musikbox, die dir gehört](docs/screenshots/social-preview.png)
 
+## Schnellstart
+
+Fertiges Image auf die SD-Karte, Box starten, im Browser einrichten — kein Terminal, kein SSH. Plane eine knappe Viertelstunde ein.
+
+1. **Image laden:** Auf der [Release-Seite](https://github.com/t13gazh/tonado/releases) die Datei `tonado-….img.xz` herunterladen (nicht entpacken).
+2. **SD-Karte beschreiben:** Mit dem kostenlosen [Raspberry Pi Imager](https://www.raspberrypi.com/software/) **„Eigenes Image wählen"**, Datei und SD-Karte auswählen, schreiben. Fragt der Imager nach Einstellungen: **„Nein"**.
+3. **Starten und einrichten:** SD-Karte in den Pi, Strom an, ein bis zwei Minuten warten. Am Handy mit dem WLAN **„Tonado-Setup"** verbinden und `http://192.168.4.1` öffnen. Der Assistent führt dich durch den Rest.
+
+Mit allen Einzelheiten und Hilfe bei Problemen: **[Tonado auf eine SD-Karte spielen](docs/fuer-eltern/flashen.md)**. Was du an Hardware brauchst, steht direkt darunter.
+
+*Du kennst dich mit Linux aus und hast schon ein laufendes Raspberry Pi OS? Dann geht es auch per Script: [Installationsanleitung für Bastler](docs/fuer-bastler/installation.md).*
+
 ## Features
 
 - **Figur auflegen, Musik spielt** — Kinder legen eine Figur oder Karte auf, der Rest passiert von allein
@@ -58,44 +70,6 @@ Die App läuft im Browser auf deinem Smartphone, Tablet oder Laptop — kein App
 
 Alle Details zu Modellen, Optionen und Verkabelung: **[Hardware-Anleitung](docs/fuer-bastler/hardware.md)**
 
-## Schnellstart
-
-> **Ohne SSH und Terminal:** Es gibt ein fertiges Image zum Flashen — siehe [Tonado auf eine SD-Karte spielen](docs/fuer-eltern/flashen.md). Die folgenden Schritte beschreiben den SSH-Weg für Bastler.
-
-### 1. SD-Karte vorbereiten
-
-1. [Raspberry Pi Imager](https://www.raspberrypi.com/software/) installieren
-2. **Raspberry Pi OS Lite** auswählen (64-bit, oder 32-bit für Pi Zero W)
-3. In den Einstellungen: Hostname, SSH, WLAN, Benutzername `pi` konfigurieren
-4. Image auf SD-Karte schreiben
-
-### 2. Tonado installieren
-
-Per SSH auf dem Pi einloggen und einen Befehl ausführen:
-
-```bash
-ssh pi@<hostname>.local
-curl -sSL https://raw.githubusercontent.com/t13gazh/tonado/main/system/install.sh | sudo bash
-```
-
-Das Script erledigt alles automatisch — Pakete, Audio, RFID, Webserver. Dauert 5–30 Minuten je nach Pi-Modell (Pi Zero W am längsten). Falls ein Neustart nötig ist: `sudo reboot`
-
-### 3. Loslegen
-
-Browser öffnen, `http://<hostname>.local` aufrufen, Musik hochladen, Figuren zuweisen — fertig.
-
-Ausführliche Anleitung mit Troubleshooting: **[Installationsanleitung](docs/fuer-bastler/installation.md)**
-
-## Aktualisierung
-
-Über die App: **Einstellungen > System > Nach Updates suchen**
-
-Oder per SSH:
-
-```bash
-cd /opt/tonado && sudo -u pi git pull --ff-only origin main && sudo -u pi .venv/bin/pip install -e ".[pi]" -q && sudo systemctl restart tonado
-```
-
 ## Für Entwickler
 
 Tonado ist gebaut mit **Svelte 5**, **FastAPI**, **MPD** und **SQLite**. Hardware-Services laufen auf Windows/Mac im Mock-Modus.
@@ -104,7 +78,7 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 
 ## Status
 
-> **Beta (v0.4.1)** — Installierbar und funktionsfähig auf Pi 3B+ und Pi Zero W. Das **flashbare Pi-Image** samt [Eltern-Anleitung](docs/fuer-eltern/flashen.md) — SD-Karte flashen, Box starten, im Browser einrichten, kein SSH nötig. v0.4.1-beta bringt den headless-Boot-Fix und den überarbeiteten Setup-Wizard (Wahl zwischen Heim-WLAN und reinem Offline-Betrieb, funktionierende WLAN-Liste, echte Audio-Aktivierung). Dieser headless-Image-Pfad ist bisher nur von den Entwicklern auf echter Hardware geprüft (Pi 3B+, und auch dort nur teilweise — siehe Known Issues); der Durchlauf mit nicht-technischen Eltern steht noch aus. Bis dahin bleibt der bewährte SSH-Pfad (`curl | sudo bash`) die erprobte Route. [Changelog](CHANGELOG.md) · [Install-Strategie](docs/fuer-entwickler/install-strategy.md)
+> **Beta (v0.4.1)** — Installierbar und funktionsfähig auf Pi 3B+ und Pi Zero W. Das **flashbare Pi-Image** samt [Eltern-Anleitung](docs/fuer-eltern/flashen.md) — SD-Karte flashen, Box starten, im Browser einrichten, kein SSH nötig. v0.4.1-beta bringt den headless-Boot-Fix und den überarbeiteten Setup-Wizard (Wahl zwischen Heim-WLAN und reinem Offline-Betrieb, funktionierende WLAN-Liste, echte Audio-Aktivierung). Dieser headless-Image-Pfad ist bisher nur von den Entwicklern auf echter Hardware geprüft (Pi 3B+, und auch dort nur teilweise — siehe Known Issues); der Durchlauf mit nicht-technischen Eltern steht noch aus. Bis dahin ist die Installation per Script ([Installationsanleitung](docs/fuer-bastler/installation.md)) die länger erprobte Route. [Changelog](CHANGELOG.md) · [Install-Strategie](docs/fuer-entwickler/install-strategy.md)
 
 **Implementiert:** Player, Bibliothek mit Ordnern/Radio/Podcasts/Playlisten, Figuren-Wizard, Eltern-Einstellungen (PIN, Lautstärkelimit, Sleep-Timer mit Fade-Out), PIN-geschützter Bibliothek-Zugriff, Hardware-Erkennung (RC522/PN532/USB), Gesten-Steuerung, interaktive GPIO-Button-Erkennung, Setup-Wizard (7 Schritte, Re-Run-sicher), Error-Boundaries mit globalem Toast-System, Audio-Testton im Wizard, Hardware Graceful Degradation, Browser-Audio, Update über die App (auf Knopfdruck — die Box sucht nicht von selbst nach Updates), Backup/Restore.
 
@@ -121,7 +95,7 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 **Performance (Pi 3B+):** API-Responses 15–25 ms, 50 MB RAM, 10s Startup, Frontend ca. 1,1 MB (ca. 158 KB gzipped, gemessen am Build zu `87dedfb`).
 
 **Known Issues:**
-- **Erstinbetriebnahme aus dem Image teilweise auf echter Hardware geprüft (Pi 3B+, 29.10.2026).** Bewiesen: flashen, Boot bis zum Setup-WLAN, Wizard erreichbar, Wechsel ins Heim-WLAN mit richtigem und mit falschem Passwort. Offen: der Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall. Bis zum vollständigen Durchlauf bleibt der SSH-Install-Pfad die erprobte Route.
+- **Erstinbetriebnahme aus dem Image teilweise auf echter Hardware geprüft (Pi 3B+, 29.10.2026).** Bewiesen: flashen, Boot bis zum Setup-WLAN, Wizard erreichbar, Wechsel ins Heim-WLAN mit richtigem und mit falschem Passwort. Offen: der Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall. Bis zum vollständigen Durchlauf ist die Installation per Script ([Installationsanleitung](docs/fuer-bastler/installation.md)) die länger erprobte Route.
 - **Die Setup-Seite öffnet sich nicht von selbst.** Nach dem Verbinden mit dem Netz „Tonado-Setup" muss `http://192.168.4.1` im Browser aufgerufen werden; auf Android greift die automatische Weiterleitung nicht.
 - **Radio und Podcasts im Image noch nicht nutzbar.** Der zuständige Dienst startet auf der Image-Installation wegen fehlender Schreibrechte am Podcast-Verzeichnis nicht (gemessen am 29.10.2026). Eigene Dateien und Figuren sind nicht betroffen.
 

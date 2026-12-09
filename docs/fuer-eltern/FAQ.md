@@ -4,7 +4,9 @@ Kurze Antworten auf die Fragen, die sich Eltern meistens als Erstes stellen. Lä
 
 ## Kann mein Kind die App bedienen?
 
-Nein — und das ist Absicht. Die App ist für dich. Dein Kind bedient die Box mit Figuren: auflegen startet die Musik, wegnehmen pausiert (oder spielt weiter, je nach Einstellung). Tasten für Lautstärke und Skip liegen optional direkt an der Box.
+Das entscheidest du. Gedacht ist die App für dich: Musik verwalten, Figuren einrichten, Grenzen setzen. Dein Kind bedient die Box im Alltag mit Figuren — auflegen startet die Musik, wegnehmen pausiert (oder spielt weiter, je nach Einstellung). Tasten für Lautstärke und Skip liegen optional direkt an der Box.
+
+Ob und ab wann dein Kind auch die App benutzen darf, hängt vom Alter und von euch ab. Die Bereiche mit Einstellungen sind mit deiner **PIN** gesichert, sodass die Box auch dann nicht verstellt wird, wenn dein Kind das Handy in die Hand nimmt.
 
 ## Muss ich Updates manuell machen?
 

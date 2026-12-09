@@ -386,7 +386,7 @@ Das Image enthält `.git/` (siehe [2.4](#24-python-dependencies-im-image)). Wir 
 - `firstrun.service` schreibt `safe.directory /opt/tonado` direkt in die `~/.gitconfig` des pi-Users (`git config --global` träfe unter systemd `/root`). Bei Image-Owner-Mismatch zwischen pi-gen-Chroot und Pi-Laufzeit kann Git sonst `fatal: detected dubious ownership` werfen.
 - `firstrun.service` setzt `user.email "tonado@localhost"` + `user.name "Tonado"` (ebenfalls direkt in `~/.gitconfig`) — nicht, weil wir committen, sondern weil manche Git-Operationen ohne Identity meckern.
 
-### 6.3 Übergang zu GitHub-Releases-API (Prio 2.5 in BACKLOG)
+### 6.3 Übergang zu GitHub-Releases-API (Abschnitt „Updates" im BACKLOG)
 
 Wenn wir später (Post-Beta) von `git pull` auf Download+Extract von GitHub Releases umstellen, brauchen wir `.git/` **nicht** mehr. Image-Größe sinkt um ~50 MB. Das ist aber ein **separater Arbeitsschritt** nach der Image-Welle, nicht deren Voraussetzung.
 
@@ -439,7 +439,7 @@ Erschwerend: Das Selbst-Update macht `git pull` als `pi` im Installationsverzeic
 1. **Interne Tests auf 3 Pi-Modellen**, je 1 Tag Burn-In:
    - Pi Zero W (armhf) — schlechtester Fall, 512 MB RAM
    - Pi 3B+ (arm64) — Standard
-   - Pi 4 oder Pi 5 (arm64) — wenn Hardware verfügbar (laut BACKLOG noch nicht zwingend für `v0.4.0-beta`)
+   - Pi 4 oder Pi 5 (arm64) — wenn Hardware verfügbar (für `v0.4.0-beta` nicht zwingend)
 2. **Freundes-Test** — ein nicht-technisches Eltern-Paar bekommt Image + Imager-Anleitung, wir sitzen daneben (nicht dazwischen), messen Time-to-First-Song.
 3. **Release:** GitHub-Release mit beiden `.img.xz`-Varianten + `SHA256SUMS-<target>.txt` + cosign-Signatur (`.sig`/`.pem`, keyless) — umgesetzt, siehe [`pi-image-ci.md`](pi-image-ci.md).
 4. **Doku-Rollout** parallel (siehe 8.3).
@@ -497,7 +497,7 @@ pi-gen baut in QEMU — das läuft **nicht** auf GitHub Actions Standard-Runner 
 Ursprünglich vor der Impl-Welle zu beantworten (Ja/Nein oder A/B/C):
 
 **Q1 — Varianten-Strategie:** Liefern wir **beide** Varianten (arm64 + armhf) aus, oder verlegen wir Pi Zero W auf den Bastler-Pfad (`curl | sudo bash`)?
-- A) Beide Varianten (empfohlen, BACKLOG-Beta-Matrix verlangt Zero-W-Support)
+- A) Beide Varianten (empfohlen, die damalige Beta-Matrix verlangte Zero-W-Support)
 - B) Nur arm64, Zero W bleibt Bastler-Pfad
 
 **Q2 — Setup-WLAN-PSK:** Wie kommt das PSK zum User?

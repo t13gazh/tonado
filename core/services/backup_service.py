@@ -68,9 +68,22 @@ class BackupService(BaseService):
         if key in _SENSITIVE_KEY_EXACT:
             return True
         k = key.lower()
+        # The word list, not the exact set above, is what keeps the promise in
+        # docs/fuer-eltern/datenschutz.md once someone adds a new key. It
+        # therefore covers the usual spellings rather than only today's keys:
+        # a leak here is silent, and the backup file is made to be passed on.
         return any(
             word in k
-            for word in ("secret", "pin_hash", "password", "token", "private_key")
+            for word in (
+                "secret",
+                "pin_hash",
+                "password",
+                "passphrase",
+                "psk",
+                "token",
+                "credential",
+                "private_key",
+            )
         )
 
     async def export_backup(self) -> dict[str, Any]:

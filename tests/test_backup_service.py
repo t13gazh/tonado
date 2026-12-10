@@ -204,3 +204,69 @@ async def test_import_skips_audio_device(backup_service) -> None:
     assert counts["config"] == 1
     assert await config.get("audio.device") == "hw:original"
     assert await config.get("player.max_volume") == 70
+
+
+# --- The privacy promise in the parent documentation --------------------------
+#
+# docs/fuer-eltern/datenschutz.md tells parents the backup file contains
+# "keine PINs und keine WLAN-Passwörter". That promise rests entirely on
+# BackupService._is_sensitive, which had no test of its own: a renamed key or
+# a shortened word list would have broken the promise silently, and the file
+# is meant to be passed around ("bewahre sie wie private Familiendaten auf").
+
+
+@pytest.mark.asyncio
+async def test_export_omits_pins_and_passwords(backup_service) -> None:
+    service, config, _db = backup_service
+
+    # Real keys the box writes, by the services that own them.
+    await config.set("auth.pin_hash.parent", "salt$deadbeef")
+    await config.set("auth.pin_hash.expert", "salt$c0ffee")
+    await config.set("auth.jwt_secret", "0123456789abcdef")
+    await config.set("captive_portal.ap_password", "GeheimesNotfallWLAN")
+    # Something harmless must survive, or an empty export would pass as well.
+    await config.set("player.max_volume", 70)
+
+    backup = await service.export_backup()
+    exported = backup["config"]
+
+    assert exported.get("player.max_volume") == 70, "the export kept nothing at all"
+    for key in (
+        "auth.pin_hash.parent",
+        "auth.pin_hash.expert",
+        "auth.jwt_secret",
+        "captive_portal.ap_password",
+    ):
+        assert key not in exported, f"backup leaks {key}"
+
+    # Not just absent as a key: the value must not appear anywhere in the file.
+    import json
+
+    dumped = json.dumps(backup)
+    for secret in ("deadbeef", "c0ffee", "0123456789abcdef", "GeheimesNotfallWLAN"):
+        assert secret not in dumped, f"backup leaks the value {secret!r}"
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "auth.pin_hash.parent",
+        "auth.jwt_secret",
+        "captive_portal.ap_password",
+        "wifi.psk",
+        "some.api_token",
+        "ssh.private_key",
+        "AUTH.PIN_HASH.PARENT",  # the word match is case-insensitive
+    ],
+)
+def test_sensitive_keys_are_recognised(key: str) -> None:
+    assert BackupService._is_sensitive(key), f"{key} would end up in the backup"
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["player.max_volume", "card.remove_pauses", "wifi.ssid", "gyro.sensitivity"],
+)
+def test_harmless_keys_stay_in_the_backup(key: str) -> None:
+    """Over-filtering would quietly drop settings parents expect to come back."""
+    assert not BackupService._is_sensitive(key)

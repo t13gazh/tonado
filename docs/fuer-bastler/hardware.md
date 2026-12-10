@@ -198,6 +198,30 @@ Drei Profile, einstellbar über die App unter **Einstellungen > Gesten**:
 
 > **Kalibrierung:** Die Achsen-Zuordnung hängt von der Einbau-Orientierung ab. Nach dem Einbau über **Einstellungen > System > Gesten kalibrieren** kalibrieren.
 
+## Eigener Ein/Aus-Taster am Akku-Board (optional)
+
+Wer die Taste am PiSugar 3 von außen nicht erreicht, kann einen zweiten Taster anlöten. Er verhält sich wie die Taste auf dem Board: ein Druck schaltet ein, zwei Sekunden halten fährt herunter. Es ist keine Einstellung nötig.
+
+**Taster** (Schließer, der von selbst zurückfedert, kein Rastschalter):
+
+| Tasterkontakt | Lötstelle auf dem PiSugar |
+|---|---|
+| Kontakt 1 | **Power Button Pad** (Nr. 10 in der PCB-Anleitung des Herstellers) |
+| Kontakt 2 | **BAT** (Nr. 2) |
+
+Die Nummern zeigt die [PCB-Anleitung von PiSugar](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series).
+
+> **Vorsicht:** BAT ist direkt der Pluspol des Akkus (3 bis 4,2 V). Er darf nie GND oder einen Pin des Pi berühren, sonst Kurzschluss. Akku vor dem Löten trennen.
+
+**LED im Taster:** Sie braucht eigene Anschlüsse, getrennt von den Tasterkontakten. Sie kommt an den Pi und leuchtet, solange die Box Strom hat.
+
+| LED | Anschluss |
+|---|---|
+| Plus (Anode) | Pin 16 (GPIO 23), über einen Vorwiderstand von 330 Ω bis 1 kΩ |
+| Minus (Kathode) | Pin 14 (GND) |
+
+Hat der Taster schon einen Vorwiderstand eingebaut, muss er für 3 bis 6 V ausgelegt sein. Modelle für 12 V bleiben dunkel. Die LED darf höchstens 16 mA ziehen. GPIO 23 ist deshalb für eigene Tasten gesperrt.
+
 ## OnOff SHIM (optional)
 
 Der [Pimoroni OnOff SHIM](https://shop.pimoroni.com/products/onoff-shim) ermöglicht sauberes Ein- und Ausschalten per Taster. Ohne SHIM muss der Pi über die App heruntergefahren und der Strom manuell getrennt werden.

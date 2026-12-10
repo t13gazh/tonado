@@ -218,6 +218,15 @@ else
     echo "  OnOff SHIM: bereits konfiguriert."
 fi
 
+# Status LED on GPIO 23, lit while the box has power
+if ! grep -q "^gpio=23=" "$BOOT_CONFIG"; then
+    echo "" >> "$BOOT_CONFIG"
+    echo "# Tonado: status LED on GPIO 23, lit while the box has power" >> "$BOOT_CONFIG"
+    echo "gpio=23=op,dh" >> "$BOOT_CONFIG"
+    echo "  Status-LED: GPIO 23 eingeschaltet."
+    NEEDS_REBOOT=true
+fi
+
 # Check for USB RFID reader (works without SPI/I2C)
 USB_RFID=false
 for hidraw in /dev/hidraw*; do

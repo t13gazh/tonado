@@ -360,6 +360,7 @@ OCCUPIED_GPIOS: dict[str, set[int]] = {
     "onoff_shim": {4, 17},  # GPIO 4 = power-off signal, GPIO 17 = shutdown button
     "uart": {14, 15},
     "eeprom": {0, 1},
+    "status_led": {23},  # lit while the Pi has power (config.txt: gpio=23=op,dh)
 }
 
 # All usable BCM GPIO pins on the 40-pin header
@@ -375,6 +376,7 @@ def get_occupied_gpios(profile: HardwareProfile) -> set[int]:
     occupied: set[int] = set()
     occupied |= OCCUPIED_GPIOS["eeprom"]  # Always reserved
     occupied |= OCCUPIED_GPIOS["uart"]  # Always reserved (console)
+    occupied |= OCCUPIED_GPIOS["status_led"]  # An output: a button here would short it
 
     # I2S audio (HifiBerry etc.)
     if any(a.type == "i2s" for a in profile.audio_outputs):

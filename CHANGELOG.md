@@ -9,6 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Hinzugefügt
 
+- **Status-LED an GPIO 23.** Sie leuchtet, solange die Box Strom hat, zum Beispiel die LED in einem eigenen Ein/Aus-Taster. GPIO 23 steht dadurch nicht mehr für Tasten zur Verfügung. Anschluss und Taster am Akku-Board beschreibt die Hardware-Anleitung.
 - **Box mit der Taste am Akku ausschalten.** Wer die Ein/Aus-Taste des PiSugar 3 zwei Sekunden hält, fährt die Box sauber herunter. Rund 45 Sekunden nach jedem Herunterfahren über Tonado (Taste, App, leerer Akku) schaltet das Akku-Board den Strom ab. Ein einzelner Druck auf dieselbe Taste schaltet sie wieder ein.
 - **Akku-Betrieb mit PiSugar 3 (optional).** Steckt ein Akku-Board in der Box, wird es beim Start erkannt: Die App zeigt oben rechts den Ladestand und ein Blitz-Symbol am Netzteil. Unter Einstellungen lässt sich ein Warnton bei etwa 15 % einschalten (ab Werk aus, einmal pro Entladung). Bei etwa 5 % ohne Netzteil fährt die Box sauber herunter. Ohne Akku ändert sich nichts. Die Uhr des Akkus belegt die Adresse des Bewegungssensors; mit Akku muss der Sensor auf `0x69` gelegt werden (Hardware-Anleitung).
 

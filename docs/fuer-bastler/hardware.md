@@ -209,7 +209,7 @@ Wer die Taste am PiSugar 3 von außen nicht erreicht, kann einen zweiten Taster 
 | Kontakt 1 | **Power Button Pad** (Nr. 10 in der PCB-Anleitung des Herstellers) |
 | Kontakt 2 | **BAT** (Nr. 2) |
 
-Die Nummern zeigt die [PCB-Anleitung von PiSugar](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series).
+Auf dem 3 Plus sind die beiden Lötflächen neben den Tasten mit **PWR** und **BAT** beschriftet; die Stiftleiste des Boards ist dafür nicht geeignet. Die Nummern zeigt die [PCB-Anleitung von PiSugar](https://docs.pisugar.com/docs/product-wiki/battery/pisugar3/pisugar-3-series).
 
 > **Vorsicht:** BAT ist direkt der Pluspol des Akkus (3 bis 4,2 V). Er darf nie GND oder einen Pin des Pi berühren, sonst Kurzschluss. Akku vor dem Löten trennen.
 

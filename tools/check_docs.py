@@ -337,8 +337,11 @@ def check_frontend_config_keys() -> list[str]:
     checks one direction only: a key the web app writes but the API refuses
     would fail silently in the browser, with the switch flipping back.
     """
+    # Keys may be dotted or flat: `sleep_fade_duration` has no prefix, and a
+    # pattern that demanded one would skip it without a word.
+    key_pattern = r"([a-z_]+(?:\.[a-z_]+)*)"
     whitelist = set(
-        re.findall(r'"([a-z_]+\.[a-z_]+)"\s*:', _read("core/schemas/config_whitelist.py"))
+        re.findall(rf'"{key_pattern}"\s*:', _read("core/schemas/config_whitelist.py"))
     )
     if not whitelist:
         return ["core/schemas/config_whitelist.py: no config keys found — has it moved?"]
@@ -349,8 +352,8 @@ def check_frontend_config_keys() -> list[str]:
             continue
         rel = path.relative_to(REPO_ROOT).as_posix()
         text = path.read_text(encoding="utf-8")
-        written = set(re.findall(r"(?:config|configApi)\.set\(\s*'([a-z_]+\.[a-z_]+)'", text))
-        written |= set(re.findall(r"saveSetting\(\s*'([a-z_]+\.[a-z_]+)'", text))
+        written = set(re.findall(rf"(?:config|configApi)\.set\(\s*'{key_pattern}'", text))
+        written |= set(re.findall(rf"saveSetting\(\s*'{key_pattern}'", text))
         for key in sorted(written - whitelist):
             problems.append(
                 f"{rel}: writes config key '{key}', which PUT /api/config rejects "

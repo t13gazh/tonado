@@ -11,7 +11,7 @@ import statistics
 import struct
 import wave
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 
 from core.hardware.battery import (
     BatteryReading,
@@ -79,7 +79,6 @@ class BatteryService(BaseService):
         reader: Callable[[], BatteryReading | None] = read_pisugar,
         enabled: bool = True,
         probe: Callable[[], BatteryReading | None] = probe_pisugar,
-        before_shutdown: Callable[[], Awaitable[None]] | None = None,
         button: Callable[[], bool | None] = read_button,
         take_button: Callable[[bool], bool] = take_over_button,
         power_off: Callable[[int], bool] = cut_power_after,
@@ -91,7 +90,6 @@ class BatteryService(BaseService):
         self._reader = reader
         self._enabled = enabled
         self._probe = probe
-        self._before_shutdown = before_shutdown
         self._button = button
         self._take_button = take_button
         self._power_off = power_off
@@ -159,7 +157,7 @@ class BatteryService(BaseService):
         elif now - self._pressed_since >= BUTTON_HOLD_SECONDS:
             self._button_armed = False
             logger.info("Power button held, shutting down")
-            await self._shut_down()
+            await self._system.shutdown()
 
     def health(self) -> dict:
         if not self._present:
@@ -200,7 +198,7 @@ class BatteryService(BaseService):
                 # Counting restarts, so a failed shutdown is tried again.
                 self._low_readings = 0
                 logger.warning("Battery empty (%d %%), shutting down", percent)
-                await self._shut_down()
+                await self._system.shutdown()
                 return
         else:
             self._low_readings = 0
@@ -211,14 +209,6 @@ class BatteryService(BaseService):
                 # Stays unarmed until a playback succeeds, so a busy audio
                 # device only delays the tone.
                 self._warned = await self._play_tone()
-
-    async def _shut_down(self) -> None:
-        if self._before_shutdown:
-            try:
-                await self._before_shutdown()
-            except Exception:
-                logger.exception("Saving before shutdown failed")
-        await self._system.shutdown()
 
     async def _play_tone(self) -> bool:
         proc = None

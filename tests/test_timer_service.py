@@ -1,15 +1,28 @@
 """Tests for TimerService — sleep timer, volume enforcement, idle shutdown."""
 
 import asyncio
+import time
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 import pytest_asyncio
 
 from core.services.config_service import ConfigService
 from core.services.event_bus import EventBus
-from core.services.player_service import PlayerService
+from core.services.player_service import PlaybackState, PlayerService
 from core.services.timer_service import TimerService
 from tests.mock_mpd import MockMPDClient
+
+_real_sleep = asyncio.sleep
+
+
+async def _no_wait(_seconds: float) -> None:
+    """Stand-in for the loop's one-minute pause: yields without waiting."""
+    await _real_sleep(0)
+
+
+async def _record(seen: list[str]) -> None:
+    seen.append("idle_shutdown")
 
 
 @pytest_asyncio.fixture
@@ -319,3 +332,72 @@ async def test_save_resume_position(timer_setup):
     assert len(events) == 1
     assert events[0]["card_id"] == "card123"
     assert events[0]["position"] == 120.5
+
+
+# --- Idle shutdown --------------------------------------------------------
+#
+# The file claimed to cover this from the start, and did not. The timer
+# published `idle_shutdown`, nothing subscribed, and the box never switched
+# itself off. These tests cover both halves and the chain between them.
+
+
+@pytest.mark.asyncio
+async def test_idle_timeout_publishes_the_event(timer_setup, monkeypatch):
+    timer, _player, config, bus = timer_setup
+    await config.set("system.idle_shutdown_minutes", 1)
+    timer._last_activity = time.monotonic() - 120
+
+    seen: list[str] = []
+    bus.subscribe("idle_shutdown", lambda: _record(seen))
+    # The loop waits a minute between checks; yield instead of waiting.
+    monkeypatch.setattr(asyncio, "sleep", _no_wait)
+
+    await asyncio.wait_for(timer._idle_loop(), timeout=2)
+
+    assert seen == ["idle_shutdown"]
+
+
+@pytest.mark.asyncio
+async def test_playing_box_is_never_idle(timer_setup, monkeypatch):
+    timer, player, config, bus = timer_setup
+    await config.set("system.idle_shutdown_minutes", 1)
+    stale = time.monotonic() - 120
+    timer._last_activity = stale
+    player._state.state = PlaybackState.PLAYING
+
+    seen: list[str] = []
+    bus.subscribe("idle_shutdown", lambda: _record(seen))
+    monkeypatch.setattr(asyncio, "sleep", _no_wait)
+
+    task = asyncio.create_task(timer._idle_loop())
+    # Each pass reads the config from SQLite, which needs real time rather
+    # than a bare yield -- waiting with sleep(0) would leave the loop stuck
+    # before its first check and make this test pass without testing anything.
+    deadline = time.monotonic() + 3
+    while timer._last_activity == stale and time.monotonic() < deadline:
+        await _real_sleep(0.01)
+
+    assert timer._last_activity > stale, "the loop never got to a check"
+    assert seen == []
+    assert not task.done(), "the loop gave up although the box was playing"
+    task.cancel()
+    await task
+
+
+@pytest.mark.asyncio
+async def test_idle_box_really_shuts_down(timer_setup, monkeypatch):
+    """The whole chain: timer announces, main's wiring halts the box."""
+    from core.main import wire_idle_shutdown
+
+    timer, _player, config, bus = timer_setup
+    await config.set("system.idle_shutdown_minutes", 1)
+    timer._last_activity = time.monotonic() - 120
+
+    system = MagicMock()
+    system.shutdown = AsyncMock()
+    wire_idle_shutdown(bus, system)
+    monkeypatch.setattr(asyncio, "sleep", _no_wait)
+
+    await asyncio.wait_for(timer._idle_loop(), timeout=2)
+
+    system.shutdown.assert_awaited_once()

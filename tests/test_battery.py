@@ -29,7 +29,7 @@ def make_service(sound: bool = True) -> BatteryService:
     player.state.volume = 50
     service = BatteryService(
         config, player, system,
-        reader=lambda: None, probe=lambda: None, before_shutdown=AsyncMock(),
+        reader=lambda: None, probe=lambda: None,
         button=lambda: False,
         take_button=MagicMock(return_value=True),
         power_off=MagicMock(return_value=True),
@@ -91,7 +91,6 @@ async def test_shutdown_after_consecutive_empty_readings():
     service._system.shutdown.assert_not_awaited()
     await service.update(reading(3, voltage=3300))
     service._system.shutdown.assert_awaited_once()
-    service._before_shutdown.assert_awaited_once()
     # Tried again if the box is still running a minute later.
     for _ in range(SHUTDOWN_READINGS):
         await service.update(reading(3, voltage=3300))
@@ -166,7 +165,6 @@ async def test_holding_the_button_shuts_down_once():
     await service.update_button(True, 3.0)
     await service.update_button(True, 9.0)
     service._system.shutdown.assert_awaited_once()
-    service._before_shutdown.assert_awaited_once()
 
 
 @pytest.mark.asyncio

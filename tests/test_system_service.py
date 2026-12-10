@@ -422,3 +422,60 @@ async def test_rollback_git_reset_failure_is_logged(
     assert "oldcommit" in msg, f"rollback log must include hash, got: {msg!r}"
     assert "rc=1" in msg, f"rollback log must include rc, got: {msg!r}"
     assert "reference broken" in msg, f"rollback log must include stderr, got: {msg!r}"
+
+
+# --- Saving before a halt -------------------------------------------------
+#
+# Every way of switching the box off has to persist the resume position:
+# the empty battery, the button on the board, the idle timeout and the button
+# in the app. The app's own button used to skip it, because only the battery
+# service called a save of its own. The hook therefore belongs to the service
+# that performs the halt.
+
+
+@pytest.mark.asyncio
+async def test_shutdown_saves_state_first(svc: SystemService) -> None:
+    order: list[str] = []
+    svc._is_pi = True
+    svc.before_shutdown = AsyncMock(side_effect=lambda: order.append("save"))
+    svc.before_poweroff = AsyncMock(side_effect=lambda: order.append("arm"))
+    svc._may_shut_down = AsyncMock(return_value=True)
+    svc._fire_and_forget = lambda *cmd: order.append("halt")
+
+    await svc.shutdown()
+
+    assert order == ["save", "arm", "halt"]
+
+
+@pytest.mark.asyncio
+async def test_shutdown_saves_even_without_a_board(svc: SystemService) -> None:
+    svc._is_pi = True
+    svc.before_shutdown = AsyncMock()
+    svc._fire_and_forget = lambda *cmd: None
+
+    await svc.shutdown()
+
+    svc.before_shutdown.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_failed_save_does_not_block_the_halt(
+    svc: SystemService, caplog: pytest.LogCaptureFixture
+) -> None:
+    """On battery, a refused halt would mean running until the cell is flat."""
+    halted: list[str] = []
+    svc._is_pi = True
+    svc.before_shutdown = AsyncMock(side_effect=RuntimeError("database locked"))
+    svc._fire_and_forget = lambda *cmd: halted.append(" ".join(cmd))
+
+    with caplog.at_level(logging.ERROR, logger="core.services.system_service"):
+        await svc.shutdown()
+
+    assert halted == ["sudo shutdown -h now"]
+    assert any("before shutdown failed" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_shutdown_without_a_save_hook_is_fine(svc: SystemService) -> None:
+    svc._is_pi = False
+    await svc.shutdown()  # must not raise

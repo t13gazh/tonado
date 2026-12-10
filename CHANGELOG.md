@@ -15,6 +15,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **„Automatisch ausschalten" schaltet die Box jetzt wirklich aus.** Die Einstellung gab es seit Langem, gewirkt hat sie nie: Die Box merkte, dass sie lange nichts zu tun hatte, sagte es aber nur sich selbst und lief weiter. Wer sie gesetzt hatte, musste trotzdem den Stecker ziehen.
+- **Jedes Ausschalten merkt sich die Stelle in der Geschichte.** Bisher tat das nur das Abschalten bei leerem Akku. Über „Pi ausschalten" in der App ging die Hörposition verloren, und beim automatischen Ausschalten wäre es genauso gewesen.
 - **Podcasts im fertigen Image.** Der Ordner über der Musik gehörte `root`, die Box konnte den Podcast-Ordner nicht anlegen und der Radio- und Podcast-Dienst startete nicht.
 - **Nach der Einrichtung nennt die Box dem Handy ihre Adresse.** Bisher musste das Handy die Box im Heimnetz suchen, was auf Android nicht funktionierte. Jetzt verbindet sich die Box mit dem Heim-WLAN, holt das Einrichtungs-WLAN noch einmal kurz zurück, nennt ihre Adresse und wechselt dann endgültig. Fragt kein Handy nach, schließt sie nach zwei Minuten von selbst ab. Die Seite leitet nicht mehr zu früh weiter, merkt sich bei einem neuen Versuch keine alte Adresse und nimmt die Adresse auch dann noch an, wenn das Handy spät zurückkommt. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
 

@@ -54,6 +54,23 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def wire_idle_shutdown(event_bus: EventBus, system: SystemService) -> None:
+    """Let the idle timeout actually switch the box off.
+
+    The timer service only announces `idle_shutdown`; for months nothing
+    listened, so a box left alone ran until someone pulled the plug. Both sides
+    were correct on their own, which is why no test failed -- hence this wiring
+    has a name and a test of its own, and `tools/check_docs.py` now reports any
+    event that is published without a listener.
+    """
+
+    async def _shut_down_when_idle() -> None:
+        logger.info("Idle timeout reached — shutting down")
+        await system.shutdown()
+
+    event_bus.subscribe("idle_shutdown", _shut_down_when_idle)
+
+
 async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     """Create and start all services, returning them as a dict.
 
@@ -194,6 +211,8 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     timer_service = TimerService(event_bus, player_service, config_service)
     dispatcher._timer_service = timer_service  # Now available for resume saves
     system_service = SystemService()
+    # Every halt saves the resume position, no matter what triggered it.
+    system_service.before_shutdown = dispatcher.save_current_resume
     backup_service = BackupService(db, config_service)
     captive_portal = CaptivePortalService(config_service=config_service)
     battery_service = BatteryService(
@@ -201,8 +220,11 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         player_service,
         system_service,
         enabled=settings.hardware_mode != "mock",
-        before_shutdown=dispatcher.save_current_resume,
     )
+
+    # Before timer_service.start(), so the idle loop cannot fire into an empty
+    # bus (see the function for why this one is wired by name).
+    wire_idle_shutdown(event_bus, system_service)
 
     setup_wizard = SetupWizard(
         config_service=config_service,

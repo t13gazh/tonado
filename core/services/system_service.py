@@ -77,6 +77,12 @@ class SystemService(BaseService):
         self._update_lock = asyncio.Lock()
         # Set by the battery service: its board has to switch itself off.
         self.before_poweroff: Callable[[], Awaitable[None]] | None = None
+        # Set in main: persist what a halt would otherwise lose, above all the
+        # resume position of the story that is playing. This hook lives here
+        # rather than at each trigger because every way of switching off has to
+        # save -- the empty battery, the button on the board, the idle timeout
+        # and the button in the app. The app's own button used to skip it.
+        self.before_shutdown: Callable[[], Awaitable[None]] | None = None
 
     async def get_info(self) -> SystemInfo:
         """Gather system information."""
@@ -124,6 +130,7 @@ class SystemService(BaseService):
 
     async def shutdown(self) -> None:
         """Shutdown the system (fire-and-forget so HTTP response is sent first)."""
+        await self._save_before_halt()
         if self._is_pi:
             logger.info("System shutdown initiated...")
             # The board cuts the power on a timer: only arm it if we may halt.
@@ -132,6 +139,16 @@ class SystemService(BaseService):
             self._fire_and_forget("sudo", "shutdown", "-h", "now")
         else:
             logger.info("Shutdown requested (no-op on non-Pi)")
+
+    async def _save_before_halt(self) -> None:
+        if not self.before_shutdown:
+            return
+        try:
+            await self.before_shutdown()
+        except Exception:
+            # A lost resume position must never keep the box from halting: on
+            # battery that would mean running on until the cell is flat.
+            logger.exception("Saving state before shutdown failed")
 
     async def _may_shut_down(self) -> bool:
         rc, _, stderr = await async_run(["sudo", "-n", "-l", "shutdown", "-h", "now"])

@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Nach der Einrichtung findet das Handy die Box jetzt selbst.** Eine Sicherheitsregel des Webservers hat die Netzsuche blockiert, sie konnte nie etwas finden. Außerdem startet die Suche auch dann, wenn die Box beim WLAN-Wechsel nicht mehr antworten kann (der Normalfall auf Android), statt mit einer Fehlerseite abzubrechen. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
+
 ### Verbessert
 
 - **Neue Seite „Datenschutz" für Eltern.** Sie sagt in Alltagssprache, was auf der Box gespeichert ist (kein Hörverlauf, PINs nur als Prüfwert), wann die Box ins Internet geht (Radio, Podcast-Folgenlisten beim Start, Updates auf Knopfdruck, Uhrzeit durch das Betriebssystem), wer im Heim-WLAN was darf und dass die Verbindung zwischen Handy und Box im Heimnetz nicht zusätzlich verschlüsselt ist. Die FAQ sagt jetzt zutreffend, dass die Box beim Start die Folgenlisten der Podcasts abruft.

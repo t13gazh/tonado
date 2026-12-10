@@ -362,7 +362,8 @@ _CSP_SETUP = (
     "default-src 'self'; "
     "script-src 'self' 'unsafe-inline'; "
     "style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data: blob:; "
+    # The wizard looks for the box in the home network by loading its icon.
+    "img-src 'self' data: blob: http:; "
     # Setup wizard probes http://<box>/api/* across origins — allow any http/https/ws target.
     "connect-src 'self' ws: wss: http: https:; "
     "media-src 'self' blob: http: https:; "

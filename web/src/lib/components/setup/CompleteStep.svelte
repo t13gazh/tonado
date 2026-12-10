@@ -214,7 +214,9 @@
 				if (redirecting) return;
 			}
 			if (Date.now() - startedAt > SWITCH_TIMEOUT_MS) {
-				status = 'timeout';
+				// No answer over this connection: keep looking, the scan finds the box.
+				status = 'switching';
+				startPolling();
 				return;
 			}
 			switchTimer = setTimeout(tick, POLL_INTERVAL_MS);
@@ -561,6 +563,8 @@
 			<span>{t('setup.complete_address')}:</span>
 			<span class="text-primary font-medium">{hostnameFull}</span>
 		</div>
+		<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_qr_hint')}</p>
+		<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_router_hint')}</p>
 
 		<div class="w-full max-w-xs flex flex-col gap-2">
 			<button

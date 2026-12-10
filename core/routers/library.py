@@ -397,7 +397,10 @@ async def rename_folder(
         folder_name, clean_new, cards_updated, items_updated,
     )
 
-    # Notify subscribers that the library changed so the frontend refreshes.
+    # Announce the rename for anything that keeps its own view of the library.
+    # Nothing listens today -- pushing it through to the browser is a backlog
+    # item ("Bibliothek verwalten"), see EVENTS_WITHOUT_SUBSCRIBER in
+    # tools/check_docs.py.
     event_bus = getattr(request.app.state, "event_bus", None)
     if event_bus is not None:
         try:

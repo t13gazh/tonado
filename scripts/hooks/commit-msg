@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Tonado commit-msg hook — the checks that need the commit message.
+#
+# Why these do not live in pre-commit: that hook is not given the message.
+# It used to read .git/COMMIT_EDITMSG instead, which still holds the PREVIOUS
+# commit's message when the message comes from `-F file` (and sometimes from
+# `-m`). The CHANGELOG gate therefore judged the wrong commit -- it blocked a
+# `test:` commit because the commit before it had been a `fix:`, and it would
+# just as happily have waved a `fix:` through after a `docs:` one. A gate that
+# reads the wrong input is worse than no gate, because it looks green.
+#
+# commit-msg receives the real message as $1, so these checks belong here.
+#
+# Installed by scripts/install-hooks.sh together with pre-commit.
+
+set -euo pipefail
+
+msg_file="${1:?commit-msg hook needs the message file}"
+[[ -f "$msg_file" ]] || exit 0
+
+# --- Private-sibling guard (message half) ----------------------------------
+# The file half runs in pre-commit. This repository is public; the internal
+# working repository may name it, never the other way round, and a pushed
+# commit message cannot be taken back without rewriting published tags.
+#
+# Bypass (rare, document why -- e.g. quoting a historical finding):
+#   SKIP_PRIVATE_CHECK=1 git commit ...
+if [[ "${SKIP_PRIVATE_CHECK:-0}" != "1" ]]; then
+  # Split string literals so this file does not match its own patterns.
+  priv_re='([A-Za-z0-9_.-]+-priv''ate([^A-Za-z0-9]|$)|priv''at(es|en|e)[[:space:]]+(Arbeits-?)?Repo|priv''ate[[:space:]]+(working[[:space:]]+)?repo)'
+  if msg_found=$(grep -nEi -- "$priv_re" "$msg_file"); then
+    {
+      echo
+      echo "  Tonado private-sibling guard"
+      echo "  ----------------------------"
+      echo "  Diese Commit-Nachricht wuerde die Existenz oder den Namen des"
+      echo "  internen Arbeits-Repos in dieses oeffentliche Repo schreiben:"
+      echo
+      printf '%s\n' "$msg_found" | cut -c1-120 | sed 's/^/      /'
+      echo
+      echo "  Der Verweis darf nur in eine Richtung gehen: intern kennt"
+      echo "  oeffentlich, nicht umgekehrt. Bitte neutral formulieren, z.B."
+      echo "  \"wird intern gefuehrt\" ohne Repo-Namen und ohne Pfad."
+      echo
+      echo "  Ist die Nennung gewollt (etwa ein Zitat aus einem Altbefund):"
+      echo "    SKIP_PRIVATE_CHECK=1 git commit ..."
+      echo
+    } >&2
+    exit 1
+  fi
+fi
+# --- /Private-sibling guard ------------------------------------------------
+
+# --- Doc-discipline gate ---------------------------------------------------
+# Blocks feat:/fix: commits that change user-visible source but forget the
+# CHANGELOG, so parents can read in the update dialog what changed.
+#
+# Never checked: chore, docs, refactor, test, style, ci, build, perf, revert.
+#
+# Bypass (rare, document why -- e.g. a hotfix with no user impact):
+#   SKIP_DOC_CHECK=1 git commit ...
+if [[ "${SKIP_DOC_CHECK:-0}" == "1" ]]; then
+  exit 0
+fi
+
+# Comment lines are not part of the message.
+subject=$(grep -vE '^\s*#' "$msg_file" | sed '/./,$!d' | head -n1 | tr -d '\r')
+
+gate_re='^(feat|fix)(\([^)]*\))?!?:'
+if [[ ! "$subject" =~ $gate_re ]]; then
+  exit 0
+fi
+
+mapfile -d '' -t staged < <(git diff --cached --name-only --diff-filter=ACMR -z)
+if [[ ${#staged[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+touched_source=0
+changelog_staged=0
+for f in "${staged[@]}"; do
+  case "$f" in
+    CHANGELOG.md) changelog_staged=1 ;;
+    core/*|web/src/*) touched_source=1 ;;
+  esac
+done
+
+if [[ $touched_source -eq 0 || $changelog_staged -eq 1 ]]; then
+  exit 0
+fi
+
+cat >&2 <<'EOF'
+
+  Tonado doc-discipline gate
+  --------------------------
+  Dieser Commit aendert Source (core/ oder web/src/), hat aber keinen
+  CHANGELOG.md-Eintrag. Feat/Fix-Commits muessen im Changelog landen,
+  damit Eltern im Update-Dialog lesen koennen was sich aendert.
+
+  Bitte:
+    - CHANGELOG.md unter der aktuellen Alpha/Beta-Version erweitern
+      (Sektion "Hinzugefuegt" / "Verbessert" / "Behoben")
+    - danach erneut committen
+
+  Bypass (nur mit Grund, z.B. Hotfix ohne User-Impact):
+    SKIP_DOC_CHECK=1 git commit ...
+
+EOF
+
+exit 1

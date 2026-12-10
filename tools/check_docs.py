@@ -1,0 +1,435 @@
+"""Guards the documentation against drifting away from the code.
+
+Every finding this module reports is a fact that is stated in more than one
+place, where only one of them was kept up to date. That is the single most
+common defect in this repository's history: a feature lands with a CHANGELOG
+entry, and the five other documents that describe the same thing keep saying
+something that is no longer true. The pre-commit hook only enforces *that*
+CHANGELOG.md was touched, so all of those commits were green.
+
+Two entry points, one implementation:
+
+    python tools/check_docs.py          # report, exit 1 on findings
+    python tools/check_docs.py --fix    # rewrite the derived numbers
+    pytest tests/test_docs_consistency.py
+
+Only mechanical, exact relationships belong here. Prose is not checked — a
+guard that cries wolf gets bypassed, and a bypassed guard is worse than none.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+ARCHITECTURE = Path("docs/fuer-entwickler/ARCHITEKTUR.md")
+
+# The LOC column is rounded to 5, and every edit moves it. Flagging a 3-line
+# change would train everyone to ignore this check, so only gross drift counts
+# as a finding -- 245 against 375, not 265 against 270. `--fix` keeps the
+# column exact anyway.
+LOC_TOLERANCE = 0.15
+LOC_FLOOR = 20
+
+# Events published without a listener. Each entry is a decision that someone
+# wrote down -- either the event is genuinely informational, or the missing
+# half is a known gap with somewhere to follow it up. An event that is neither
+# is dead code and the check says so.
+EVENTS_WITHOUT_SUBSCRIBER = {
+    "gyro.calibrated": "informational, kept for the log and a future UI",
+    "sleep_timer_expired": (
+        "informational; the UI is driven by sleep_timer_updated, and the timer "
+        "service stops playback itself"
+    ),
+    "library_changed": (
+        "known gap: pushing it to the browser needs a handler in the web app and "
+        "a decision about reloading the list while someone is scrolling it "
+        "(BACKLOG.md, 'Bibliothek verwalten')"
+    ),
+}
+
+# A translation key reached through a variable or a ternary cannot be found by
+# reading the source, so the 'key is used but undefined' check would miss it.
+# That direction is still worth checking; the reverse (defined but unused) is
+# not asserted at all for the same reason.
+I18N_DYNAMIC_KEY_PREFIXES = ("battery.label",)
+
+
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+
+
+def _read(rel: Path | str) -> str:
+    return (REPO_ROOT / rel).read_text(encoding="utf-8")
+
+
+def _loc(rel: str) -> int:
+    path = REPO_ROOT / rel
+    if not path.exists():
+        return -1
+    with path.open(encoding="utf-8") as fh:
+        return sum(1 for _ in fh)
+
+
+def _round5(n: int) -> int:
+    return 5 * round(n / 5)
+
+
+class Row:
+    """One line of the service table in the architecture document."""
+
+    PATTERN = re.compile(
+        r"^\|\s*`?(?P<name>[^`|]+?)`?\s*\|\s*`(?P<file>[^`]+)`\s*\|\s*~(?P<loc>\d+)\s*\|"
+    )
+
+    def __init__(self, index: int, line: str, match: re.Match[str]) -> None:
+        self.index = index
+        self.line = line
+        self.name = match.group("name").strip()
+        self.file = match.group("file").strip()
+        self.loc = int(match.group("loc"))
+
+    @property
+    def actual(self) -> int:
+        return _loc(self.file)
+
+    def with_loc(self, loc: int) -> str:
+        return self.line.replace(f"| ~{self.loc} |", f"| ~{loc} |", 1)
+
+
+def _service_rows(text: str) -> list[Row]:
+    rows = []
+    for i, line in enumerate(text.splitlines()):
+        match = Row.PATTERN.match(line)
+        if match and match.group("file").endswith(".py"):
+            rows.append(Row(i, line, match))
+    return rows
+
+
+def _event_names(attr: str) -> dict[str, list[str]]:
+    """Map event name -> source locations, for `.publish(...)` or `.subscribe(...)`.
+
+    Parsed rather than grepped: half of these calls span several lines.
+    """
+    found: dict[str, list[str]] = defaultdict(list)
+    wanted = {"publish"} if attr == "publish" else {"subscribe", "unsubscribe"}
+    for path in sorted((REPO_ROOT / "core").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                continue
+            if node.func.attr not in wanted or not node.args:
+                continue
+            first = node.args[0]
+            if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                rel = path.relative_to(REPO_ROOT).as_posix()
+                found[first.value].append(f"{rel}:{node.lineno}")
+    return found
+
+
+def _heading_slug(heading: str) -> str:
+    slug = heading.strip().lower()
+    slug = re.sub(r"[`*_\[\]():.,/„“\"'!?–—>&;]", "", slug)
+    return slug.replace(" ", "-")
+
+
+def _anchors(path: Path) -> set[str]:
+    out = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^#{1,6}\s+(.*)", line)
+        if match:
+            out.add(_heading_slug(match.group(1)))
+    return out
+
+
+def _markdown_files() -> list[Path]:
+    skip = ("node_modules", "web/build", ".venv", ".git")
+    return [
+        p
+        for p in sorted(REPO_ROOT.rglob("*.md"))
+        if not any(part in p.relative_to(REPO_ROOT).as_posix() for part in skip)
+    ]
+
+
+def _i18n_keys(rel: str) -> set[str]:
+    return set(re.findall(r"^\t'([^']+)':", _read(rel), re.M))
+
+
+# --------------------------------------------------------------------------
+# checks
+# --------------------------------------------------------------------------
+
+
+def check_every_service_has_a_row() -> list[str]:
+    """A new service must appear in the architecture table.
+
+    The battery service shipped without a row and the table went on claiming a
+    service count that no longer matched it.
+    """
+    rows = _service_rows(_read(ARCHITECTURE))
+    listed = {row.file for row in rows}
+    problems = []
+    for path in sorted((REPO_ROOT / "core" / "services").glob("*.py")):
+        if path.name == "__init__.py":
+            continue
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        if rel not in listed:
+            problems.append(
+                f"{ARCHITECTURE}: no table row for {rel} — add one with its purpose"
+            )
+    for row in rows:
+        if row.actual < 0:
+            problems.append(
+                f"{ARCHITECTURE}: table row '{row.name}' points at {row.file}, "
+                "which does not exist"
+            )
+    return problems
+
+
+def check_service_count_sentence() -> list[str]:
+    text = _read(ARCHITECTURE)
+    rows = _service_rows(text)
+    match = re.search(r"Tonado hat aktuell \*?\*?(\d+)\*?\*? Python-Services/Layer", text)
+    if not match:
+        return [f"{ARCHITECTURE}: sentence stating the service count is missing"]
+    stated = int(match.group(1))
+    if stated != len(rows):
+        return [
+            f"{ARCHITECTURE}: says {stated} services, the table has {len(rows)} rows "
+            "— run `python tools/check_docs.py --fix`"
+        ]
+    return []
+
+
+def check_table_is_sorted() -> list[str]:
+    rows = _service_rows(_read(ARCHITECTURE))
+    values = [row.loc for row in rows]
+    if values != sorted(values):
+        culprits = [
+            f"{rows[i].name} (~{rows[i].loc}) before {rows[i + 1].name} (~{rows[i + 1].loc})"
+            for i in range(len(rows) - 1)
+            if rows[i].loc > rows[i + 1].loc
+        ]
+        return [
+            f"{ARCHITECTURE}: the service table is no longer sorted by its LOC column "
+            f"— {'; '.join(culprits)} — run `python tools/check_docs.py --fix`"
+        ]
+    return []
+
+
+def check_loc_numbers() -> list[str]:
+    problems = []
+    for row in _service_rows(_read(ARCHITECTURE)):
+        actual = row.actual
+        if actual < 0:
+            continue  # reported by check_every_service_has_a_row
+        allowed = max(LOC_FLOOR, actual * LOC_TOLERANCE)
+        if abs(row.loc - actual) > allowed:
+            problems.append(
+                f"{ARCHITECTURE}: '{row.name}' is listed with ~{row.loc} lines, "
+                f"{row.file} has {actual} — run `python tools/check_docs.py --fix`"
+            )
+    return problems
+
+
+def check_event_wiring() -> list[str]:
+    """Every published event needs a listener, every listener needs a publisher.
+
+    `idle_shutdown` was published for months while nothing acted on it, so the
+    box never switched itself off. Tests passed throughout: each side was
+    correct on its own.
+    """
+    published = _event_names("publish")
+    subscribed = _event_names("subscribe")
+    problems = []
+    for event in sorted(set(published) - set(subscribed)):
+        if event in EVENTS_WITHOUT_SUBSCRIBER:
+            continue
+        problems.append(
+            f"event '{event}' is published ({', '.join(published[event])}) but nothing "
+            "subscribes to it — wire up a handler, or record the reason in "
+            "EVENTS_WITHOUT_SUBSCRIBER in tools/check_docs.py"
+        )
+    for event in sorted(set(subscribed) - set(published)):
+        problems.append(
+            f"event '{event}' is subscribed to ({', '.join(subscribed[event])}) but "
+            "nothing publishes it — the handler is dead code"
+        )
+    for event, reason in sorted(EVENTS_WITHOUT_SUBSCRIBER.items()):
+        if event not in published:
+            problems.append(
+                f"EVENTS_WITHOUT_SUBSCRIBER lists '{event}' ({reason}), but nothing "
+                "publishes it any more — drop the entry"
+            )
+        elif event in subscribed:
+            problems.append(
+                f"EVENTS_WITHOUT_SUBSCRIBER lists '{event}' as having no listener, "
+                f"but {', '.join(subscribed[event])} subscribes — drop the entry"
+            )
+    return problems
+
+
+def check_internal_links() -> list[str]:
+    problems = []
+    for path in _markdown_files():
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        for match in re.finditer(r"\[[^\]]*\]\(([^)\s]+)\)", text):
+            target = match.group(1)
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            if target.startswith("#"):
+                if _heading_slug(target[1:]) not in _anchors(path):
+                    problems.append(f"{rel}: link '{target}' points at a missing heading")
+                continue
+            file_part, _, fragment = target.partition("#")
+            resolved = (path.parent / file_part).resolve()
+            if not resolved.exists():
+                problems.append(f"{rel}: link '{target}' points at a missing file")
+            elif fragment and resolved.suffix == ".md":
+                if _heading_slug(fragment) not in _anchors(resolved):
+                    problems.append(f"{rel}: link '{target}' points at a missing heading")
+    return problems
+
+
+def check_i18n() -> list[str]:
+    german = _i18n_keys("web/src/lib/i18n/de.ts")
+    english = _i18n_keys("web/src/lib/i18n/en.ts")
+    problems = []
+    for key in sorted(german - english):
+        problems.append(f"i18n: '{key}' exists in de.ts but not in en.ts")
+    for key in sorted(english - german):
+        problems.append(f"i18n: '{key}' exists in en.ts but not in de.ts")
+
+    used: dict[str, str] = {}
+    for path in sorted((REPO_ROOT / "web" / "src").rglob("*")):
+        if path.suffix not in {".svelte", ".ts"} or "i18n" in path.parts:
+            continue
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            stripped = line.lstrip()
+            if stripped.startswith(("//", "*", "/*")):
+                continue  # a doc comment showing example usage is not a call
+            for key in re.findall(r"\bt\(\s*'([a-zA-Z0-9_.]+)'", line):
+                used.setdefault(key, rel)
+    for key, where in sorted(used.items()):
+        if key.startswith(I18N_DYNAMIC_KEY_PREFIXES):
+            continue
+        if key not in german:
+            problems.append(f"i18n: {where} uses '{key}', which de.ts does not define")
+        if key not in english:
+            problems.append(f"i18n: {where} uses '{key}', which en.ts does not define")
+    return problems
+
+
+CHECKS = (
+    check_every_service_has_a_row,
+    check_service_count_sentence,
+    check_table_is_sorted,
+    check_loc_numbers,
+    check_event_wiring,
+    check_internal_links,
+    check_i18n,
+)
+
+
+def run_all() -> list[str]:
+    problems: list[str] = []
+    for check in CHECKS:
+        problems.extend(check())
+    return problems
+
+
+# --------------------------------------------------------------------------
+# --fix: rewrite the numbers that are derived from the code
+# --------------------------------------------------------------------------
+
+
+def fix_architecture_table() -> list[str]:
+    """Recompute the LOC column, the sort order and the service count.
+
+    These three are derived values. Keeping them by hand is what produced
+    '503 tests' and 'playlists are not included' in the first place.
+    """
+    path = REPO_ROOT / ARCHITECTURE
+    raw = path.read_text(encoding="utf-8")
+    crlf = "\r\n" in raw
+    text = raw.replace("\r\n", "\n")
+    lines = text.split("\n")
+    rows = _service_rows(text)
+    if not rows:
+        return []
+
+    changed = []
+    rewritten = []
+    for row in rows:
+        actual = row.actual
+        if actual < 0:
+            rewritten.append((row.loc, row.line))
+            continue
+        target = _round5(actual)
+        if target != row.loc:
+            changed.append(f"{row.name}: ~{row.loc} -> ~{target}")
+        rewritten.append((target, row.with_loc(target)))
+
+    order_before = [loc for loc, _ in rewritten]
+    rewritten.sort(key=lambda item: item[0])
+    if [loc for loc, _ in rewritten] != order_before:
+        changed.append("service table sorted by LOC")
+
+    start, end = rows[0].index, rows[-1].index
+    lines[start : end + 1] = [line for _, line in rewritten]
+    text = "\n".join(lines)
+
+    match = re.search(r"Tonado hat aktuell (\d+) Python-Services/Layer", text)
+    if match and int(match.group(1)) != len(rows):
+        changed.append(f"service count: {match.group(1)} -> {len(rows)}")
+        text = text.replace(
+            f"Tonado hat aktuell {match.group(1)} Python-Services/Layer",
+            f"Tonado hat aktuell {len(rows)} Python-Services/Layer",
+            1,
+        )
+
+    if changed:
+        path.write_text(text.replace("\n", "\r\n") if crlf else text, encoding="utf-8")
+    return changed
+
+
+def main() -> int:
+    # Windows consoles default to cp1252 and would mangle the dashes and
+    # umlauts in these messages.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="rewrite the derived numbers in the architecture document",
+    )
+    args = parser.parse_args()
+
+    if args.fix:
+        for change in fix_architecture_table():
+            print(f"  fixed: {change}")
+
+    problems = run_all()
+    if not problems:
+        print("Doku und Code stimmen überein.")
+        return 0
+    print(f"{len(problems)} Befund(e):", file=sys.stderr)
+    for problem in problems:
+        print(f"  - {problem}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

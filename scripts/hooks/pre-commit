@@ -1,21 +1,15 @@
 #!/usr/bin/env bash
-# Tonado pre-commit hook — enforces documentation discipline.
+# Tonado pre-commit hook — the checks that only need the staged files.
 #
-# Blocks `feat:` / `fix:` commits that touch user-visible source code
-# but forget to update CHANGELOG.md. The hook is opt-in: install via
-# `scripts/install-hooks.sh`.
+# Anything that needs the commit message lives in scripts/hooks/commit-msg:
+# git does not give this hook the message, and reading .git/COMMIT_EDITMSG
+# here returns the PREVIOUS commit's message. The hooks are opt-in: install
+# both via `scripts/install-hooks.sh`.
 #
-# Bypass (rare, document why):
-#   SKIP_DOC_CHECK=1 git commit ...
-#
-# Triggering conditions (ALL must match):
-#   1. Commit message subject starts with `feat` or `fix`
-#      (Conventional Commits: with or without scope/breaking marker)
-#   2. At least one staged file lives under core/ or web/src/
-#   3. CHANGELOG.md is NOT among the staged files
-#
-# Commit types that are *never* checked:
-#   chore, docs, refactor, test, style, ci, build, perf, revert
+# Guards here:
+#   1. Junk-file guard  — staged 0-byte files in the repo root
+#   2. Private-sibling  — the internal repo's name must not land here
+#   3. Doc-consistency  — tools/check_docs.py, documentation against code
 
 set -euo pipefail
 
@@ -73,7 +67,8 @@ fi
 # This has already slipped through twice and been cleaned up once, which is
 # why it is a gate and not a note in a document.
 #
-# Checks the STAGED CONTENT of every text file plus the commit message. It
+# Checks the STAGED CONTENT of every text file; the commit message is checked
+# by the commit-msg hook, the only one git hands the message to. It
 # deliberately checks whole files rather than only added lines: the tracked
 # tree is clean today, so any occurrence at all is a regression. The patterns
 # are generic on purpose -- no actual repository name appears in this file.
@@ -97,15 +92,6 @@ if [[ "${SKIP_PRIVATE_CHECK:-0}" != "1" ]]; then
     fi
   done < <(git diff --cached --name-only --diff-filter=ACMR -z)
 
-  msg_f=".git/COMMIT_EDITMSG"
-  if [[ -f "$msg_f" ]]; then
-    msg_found=$(grep -nEi -- "$priv_re" "$msg_f") || msg_found=""
-    if [[ -n "$msg_found" ]]; then
-      hits+="  (Commit-Nachricht)"$'\n'
-      hits+=$(printf '%s\n' "$msg_found" | cut -c1-120 | sed 's/^/      /')$'\n'
-    fi
-  fi
-
   if [[ -n "$hits" ]]; then
     {
       echo
@@ -128,75 +114,58 @@ if [[ "${SKIP_PRIVATE_CHECK:-0}" != "1" ]]; then
 fi
 # --- /Private-sibling guard ------------------------------------------------
 
-if [[ "${SKIP_DOC_CHECK:-0}" == "1" ]]; then
-  exit 0
+# --- Doc-consistency guard -------------------------------------------------
+# Catches facts that are stated in several places where only one of them was
+# kept up to date: a service missing from the architecture table, a line count
+# or service count that no longer matches, a dead link, a translation key that
+# exists in one language only, an event that is published without a listener.
+#
+# That last one is why this guard exists: the idle timeout announced itself
+# for months while nothing acted on it, so the box never switched off. Every
+# commit on the way was green, because each half was correct on its own.
+#
+# Numbers that are derived from the code can be rewritten:
+#   python tools/check_docs.py --fix
+#
+# Bypass (rare, document why):
+#   SKIP_DOC_CHECK=1 git commit ...
+if [[ "${SKIP_DOC_CHECK:-0}" != "1" ]]; then
+  relevant=0
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      web/build/*) ;;
+      core/*|web/src/*|docs/*|tools/check_docs.py|*.md) relevant=1 ;;
+    esac
+  done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+  if [[ $relevant -eq 1 ]]; then
+    # The Microsoft Store stub named `python` exits without running anything,
+    # so prefer the project venv and fall back deliberately.
+    py=""
+    for candidate in .venv/Scripts/python.exe .venv/bin/python python3 python; do
+      if command -v "$candidate" >/dev/null 2>&1; then py="$candidate"; break; fi
+    done
+    if [[ -z "$py" ]]; then
+      echo "  Hinweis: kein Python gefunden, Doku-Pruefung uebersprungen." >&2
+    elif ! "$py" -I tools/check_docs.py; then
+      {
+        echo
+        echo "  Tonado doc-consistency guard"
+        echo "  ----------------------------"
+        echo "  Doku und Code widersprechen sich (Befunde oben). Geprueft wird"
+        echo "  der Arbeitsbaum, nicht nur die gestageten Dateien."
+        echo
+        echo "  Abgeleitete Zahlen korrigiert:"
+        echo "    python tools/check_docs.py --fix"
+        echo
+        echo "  Bypass (nur mit Grund):"
+        echo "    SKIP_DOC_CHECK=1 git commit ..."
+        echo
+      } >&2
+      exit 1
+    fi
+  fi
 fi
+# --- /Doc-consistency guard ------------------------------------------------
 
-# Resolve the commit message: prefer prepared message, fall back to the
-# message being edited via -m. Git invokes the commit-msg hook with the
-# message path; pre-commit doesn't receive it, so we read .git/COMMIT_EDITMSG
-# if present (git stages the typed-in message there before calling us).
-msg_file=".git/COMMIT_EDITMSG"
-if [[ ! -f "$msg_file" ]]; then
-  # No message yet — nothing to gate on.
-  exit 0
-fi
-
-subject=$(head -n1 "$msg_file" | tr -d '\r')
-
-# Only gate feat/fix commits. Regex in a variable so bash parses it
-# as pattern rather than a conditional expression with literal parens.
-gate_re='^(feat|fix)(\([^)]*\))?!?:'
-if [[ ! "$subject" =~ $gate_re ]]; then
-  exit 0
-fi
-
-# Collect staged file list (added/copied/modified/renamed — excludes deletes
-# of rename partners). NUL-separated for safety against unusual filenames.
-mapfile -d '' -t staged < <(git diff --cached --name-only --diff-filter=ACMR -z)
-
-if [[ ${#staged[@]} -eq 0 ]]; then
-  exit 0
-fi
-
-touched_source=0
-changelog_staged=0
-
-for f in "${staged[@]}"; do
-  case "$f" in
-    CHANGELOG.md)
-      changelog_staged=1
-      ;;
-    core/*|web/src/*)
-      touched_source=1
-      ;;
-  esac
-done
-
-if [[ $touched_source -eq 0 ]]; then
-  exit 0
-fi
-
-if [[ $changelog_staged -eq 1 ]]; then
-  exit 0
-fi
-
-cat >&2 <<'EOF'
-
-  Tonado doc-discipline gate
-  --------------------------
-  Dieser Commit aendert Source (core/ oder web/src/), hat aber keinen
-  CHANGELOG.md-Eintrag. Feat/Fix-Commits muessen im Changelog landen,
-  damit Eltern im Update-Dialog lesen koennen was sich aendert.
-
-  Bitte:
-    - CHANGELOG.md unter der aktuellen Alpha/Beta-Version erweitern
-      (Sektion "Hinzugefuegt" / "Verbessert" / "Behoben")
-    - danach erneut committen
-
-  Bypass (nur mit Grund, z.B. Hotfix ohne User-Impact):
-    SKIP_DOC_CHECK=1 git commit ...
-
-EOF
-
-exit 1
+exit 0

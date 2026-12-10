@@ -9,7 +9,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 **Das Image auf echter Hardware absichern**
 
 - [ ] Kompletter Durchlauf des flashbaren Images auf dem Pi 3B+ — Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall
-- [ ] Radio und Podcasts auf der Image-Installation nutzbar machen
+- [ ] Radio und Podcasts auf der Image-Installation: Ursache behoben (Schreibrechte am Podcast-Ordner), auf einer frisch bespielten Karte noch nicht nachgewiesen
 - [ ] Setup-Seite öffnet sich auf Android nicht von selbst
 - [ ] Eine Datenbank an einem Ort (Image-Box und Script-Installation weichen heute ab)
 - [ ] Einrichtungs-Assistent: Notfall-Passwort kopierbar, Sicherung einspielen mit Rückfrage, Herunterfahren abbrechbar, Notch-Abstand
@@ -17,8 +17,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 **Funktionen**
 
 - [ ] Sprachaufnahme direkt in der App (Figur auflegen → aufnehmen)
-- [ ] Akku-Betrieb (PiSugar 3): gebaut, am Gerät noch offen: Warnton hörbar (neben Musik läuft er am Klinkenausgang fehlerfrei durch, HifiBerry ungeprüft), Herunterfahren bei leerem Akku. Ausschalten per Taste samt Abschalten des Boards und Einschalten per Druck am Gerät belegt (2026-12-10)
-- [ ] Abschalten nach Leerlauf wirkt nicht: `timer_service.py` meldet nur `idle_shutdown`, niemand reagiert darauf, die Box fährt nie herunter
+- [ ] Akku-Betrieb (PiSugar 3): gebaut. Am Gerät belegt (2026-12-10): Ausschalten per Taste samt Abschalten des Boards, Einschalten per Druck, Weiterlauf beim Ziehen des Netzteils. Offen: der Warnton selbst wurde noch nie ausgelöst (der Tonweg über den HifiBerry ist geprüft, mit einem eigenen Testton), Herunterfahren bei leerem Akku, Laden bei lauter Musik, Gyro auf 0x69
 - [ ] Offline-Schalter in der App
 - [ ] WLAN in den Einstellungen wechseln
 - [ ] Dateien von der Box herunterladen
@@ -35,7 +34,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Farbthema der App
 - [ ] Radio- und Podcast-Katalog öffentlich-rechtlicher Sender
 - [ ] Kategorien und Tags, Filter und Sortierung in der Bibliothek
-- [ ] Bibliothek verwalten: Titel verschieben und löschen, Reihenfolge ändern, Metadaten bearbeiten, ganze Ordner hochladen
+- [ ] Bibliothek verwalten: Titel verschieben und löschen, Reihenfolge ändern, Metadaten bearbeiten, ganze Ordner hochladen. Dazu gehört, dass sich die Bibliothek auf einem zweiten Handy von selbst aktualisiert, wenn jemand einen Ordner umbenennt (das Backend meldet die Änderung schon, die App hört noch nicht zu)
 - [ ] Gleicher Inhalt auf mehreren Figuren
 - [ ] Vollbackup inklusive Musik
 - [ ] Englisch und weitere Sprachen

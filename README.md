@@ -23,7 +23,7 @@ Fertiges Image auf die SD-Karte, Box starten, im Browser einrichten — ohne Com
 2. **SD-Karte beschreiben:** Mit dem kostenlosen [Raspberry Pi Imager](https://www.raspberrypi.com/software/) **„Eigenes Image wählen"**, Datei und SD-Karte auswählen, schreiben. Fragt der Imager nach Einstellungen: **„Nein"**.
 3. **Starten und einrichten:** SD-Karte in den Pi, Strom an, ein bis zwei Minuten warten. Am Handy mit dem WLAN **„Tonado-Setup"** verbinden und `http://192.168.4.1` öffnen. Der Assistent führt dich durch den Rest.
 
-*Beta: Radio und Podcasts laufen auf dem Image noch nicht, eigene Musik und Figuren schon.*
+*Beta: Eigene Musik und Figuren laufen auf dem Image. Radio und Podcasts standen bis vor Kurzem still; die Ursache ist behoben, auf einer frisch bespielten Karte aber noch nicht nachgeprüft.*
 
 Mit allen Einzelheiten und Hilfe bei Problemen: **[Tonado auf eine SD-Karte spielen](docs/fuer-eltern/flashen.md)**. Was du an Hardware brauchst, steht direkt darunter.
 
@@ -86,7 +86,7 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 **Bekannte Einschränkungen:**
 
 - Die Setup-Seite öffnet sich auf Android nicht von selbst — dort `http://192.168.4.1` im Browser aufrufen.
-- Radio und Podcasts sind auf der Image-Installation noch nicht nutzbar (gemessen am 29.10.2026, Schreibrechte am Podcast-Verzeichnis). Eigene Musik und Figuren sind nicht betroffen.
+- Radio und Podcasts starteten auf der Image-Installation nicht (gemessen am 29.10.2026, Schreibrechte am Podcast-Verzeichnis). Die Ursache ist behoben; der Nachweis auf einer frisch bespielten Karte fehlt noch. Eigene Musik und Figuren waren nie betroffen.
 - Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall sind im Image noch nicht auf echter Hardware geprüft.
 
 ## Dokumentation

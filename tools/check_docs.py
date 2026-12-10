@@ -329,6 +329,36 @@ def check_i18n() -> list[str]:
     return problems
 
 
+def check_frontend_config_keys() -> list[str]:
+    """Settings the app writes must be allowed by the public config whitelist.
+
+    `PUT /api/config` only accepts whitelisted keys; internal callers go
+    straight to ConfigService and are deliberately not listed there. So this
+    checks one direction only: a key the web app writes but the API refuses
+    would fail silently in the browser, with the switch flipping back.
+    """
+    whitelist = set(
+        re.findall(r'"([a-z_]+\.[a-z_]+)"\s*:', _read("core/schemas/config_whitelist.py"))
+    )
+    if not whitelist:
+        return ["core/schemas/config_whitelist.py: no config keys found — has it moved?"]
+
+    problems = []
+    for path in sorted((REPO_ROOT / "web" / "src").rglob("*")):
+        if path.suffix not in {".svelte", ".ts"}:
+            continue
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        text = path.read_text(encoding="utf-8")
+        written = set(re.findall(r"(?:config|configApi)\.set\(\s*'([a-z_]+\.[a-z_]+)'", text))
+        written |= set(re.findall(r"saveSetting\(\s*'([a-z_]+\.[a-z_]+)'", text))
+        for key in sorted(written - whitelist):
+            problems.append(
+                f"{rel}: writes config key '{key}', which PUT /api/config rejects "
+                "— add it to core/schemas/config_whitelist.py with its range"
+            )
+    return problems
+
+
 CHECKS = (
     check_every_service_has_a_row,
     check_service_count_sentence,
@@ -337,6 +367,7 @@ CHECKS = (
     check_event_wiring,
     check_internal_links,
     check_i18n,
+    check_frontend_config_keys,
 )
 
 

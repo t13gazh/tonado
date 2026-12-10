@@ -182,6 +182,8 @@ Der MPU6050 Gyro-Sensor ermöglicht Gesten-Steuerung.
 
 > **Hinweis:** Der MPU6050 und der PN532 teilen sich den I2C-Bus. Beide können gleichzeitig angeschlossen werden — sie haben unterschiedliche I2C-Adressen (MPU6050: 0x68, PN532: 0x24).
 
+> **Mit Akku-Board (PiSugar 3):** Die Uhr des Akkus belegt `0x68`. Verbinde dann den Pin `AD0` des MPU6050 mit 3,3 V, damit er auf `0x69` liegt. Tonado findet ihn dort von selbst. Der Akku selbst antwortet auf `0x57` und wird beim Start erkannt, eine zusätzliche Software des Herstellers ist nicht nötig. Neu gesteckte Hardware braucht einen Neustart.
+
 ### Empfindlichkeit
 
 Drei Profile, einstellbar über die App unter **Einstellungen > Gesten**:
@@ -317,5 +319,5 @@ mpc play
 ```bash
 # I2C-Geräte scannen
 i2cdetect -y 1
-# MPU6050 sollte auf Adresse 0x68 erscheinen
+# MPU6050 sollte auf Adresse 0x68 erscheinen (mit Akku-Board: 0x69; 0x68 ist dann die Uhr des Akkus)
 ```

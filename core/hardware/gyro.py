@@ -512,6 +512,27 @@ class GestureDetector:
         return None
 
 
+# WHO_AM_I of the MPU6050 and register-compatible chips (6500, 9250, 9255, clones).
+_GYRO_IDS = {0x68, 0x70, 0x71, 0x72, 0x73, 0x98}
+
+
+def find_gyro_address(bus) -> int | None:
+    """Return the I2C address of the gyro (0x68, or 0x69 with AD0 high).
+
+    Checks the chip identity: battery boards put a clock at 0x68 which answers
+    reads but must never be treated (and written to) as a gyro.
+    """
+    for address in (0x69, 0x68):
+        try:
+            chip_id = bus.read_byte_data(address, 0x75)
+        except OSError:
+            continue
+        if chip_id in _GYRO_IDS:
+            return address
+        logger.info("Ignoring chip at 0x%02x: unknown gyro id 0x%02x", address, chip_id)
+    return None
+
+
 def detect_gyro(hardware_mode: str = "auto") -> GyroSensor:
     """Detect and return the appropriate gyro sensor."""
     if hardware_mode == "mock":
@@ -522,14 +543,11 @@ def detect_gyro(hardware_mode: str = "auto") -> GyroSensor:
             import smbus2  # noqa: F401
             from pathlib import Path
             if Path("/dev/i2c-1").exists():
-                bus = smbus2.SMBus(1)
-                try:
-                    bus.read_byte_data(0x68, 0x75)
-                    bus.close()
-                    logger.info("Auto-detected MPU6050 gyro sensor")
-                    return Mpu6050Sensor()
-                except OSError:
-                    bus.close()
+                with smbus2.SMBus(1) as bus:
+                    address = find_gyro_address(bus)
+                if address is not None:
+                    logger.info("Auto-detected MPU6050 gyro sensor at 0x%02x", address)
+                    return Mpu6050Sensor(address=address)
         except ImportError:
             pass
 

@@ -417,6 +417,11 @@ export default {
 	'health.gyro_unavailable': 'No motion sensor detected.',
 	'health.storage_critical': 'Storage almost full! Please delete files.',
 	'health.storage_low': 'Low storage space ({free_mb} MB free).',
+	'battery.label': 'Battery {percent} %',
+	'battery.label_plugged': 'Battery {percent} %, on power',
+	'settings.battery': 'Battery',
+	'settings.battery_warning_sound': 'Low battery warning tone',
+	'settings.battery_warning_desc': 'Warning tone when the battery is low (about 15 %), once per discharge.',
 	'health.audio_no_output': 'No audio output available.',
 
 	// Library (detail)

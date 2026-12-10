@@ -49,6 +49,7 @@ PUBLIC_CONFIG_WHITELIST: dict[str, Callable[[Any], Any]] = {
     "player.startup_volume": _int_range(0, 100),
     "card.remove_pauses": _bool,
     "card.rescan_cooldown": _number_range(0.5, 30.0),
+    "battery.warning_sound": _bool,
     "gyro.enabled": _bool,
     "gyro.sensitivity": _enum("gentle", "normal", "wild"),
     "system.idle_shutdown_minutes": _int_range(0, 1440),

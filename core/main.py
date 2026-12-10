@@ -27,6 +27,7 @@ from core.routers import auth, buttons, cards, config, library, player, playlist
 from core.services.button_service import ButtonService
 from core.services.auth_service import AuthService
 from core.services.backup_service import BackupService
+from core.services.battery_service import BatteryService
 from core.services.captive_portal import CaptivePortalService
 from core.services.card_service import CardService
 from core.services.connectivity_monitor import ConnectivityMonitor
@@ -195,6 +196,13 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     system_service = SystemService()
     backup_service = BackupService(db, config_service)
     captive_portal = CaptivePortalService(config_service=config_service)
+    battery_service = BatteryService(
+        config_service,
+        player_service,
+        system_service,
+        enabled=settings.hardware_mode != "mock",
+        before_shutdown=dispatcher.save_current_resume,
+    )
 
     setup_wizard = SetupWizard(
         config_service=config_service,
@@ -206,6 +214,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     await asyncio.gather(
         timer_service.start(),
         setup_wizard.start(),
+        battery_service.start(),
     )
 
     # The first-boot setup AP is owned by systemd (tonado-ap.service →
@@ -255,6 +264,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         "timer_service": timer_service,
         "system_service": system_service,
         "backup_service": backup_service,
+        "battery_service": battery_service,
         "setup_wizard": setup_wizard,
         "wifi_service": wifi_service,
         "captive_portal": captive_portal,
@@ -295,6 +305,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "wifi_service",
         "ws_hub",
         "backup_service",
+        "battery_service",
         "timer_service",
         "system_service",
         "auth_service",

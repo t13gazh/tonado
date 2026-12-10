@@ -78,6 +78,13 @@ export function isGyroAvailable(): boolean {
 	return health.gyro.status === 'connected';
 }
 
+/** Charge state of the optional battery, or null when there is none to show. */
+export function getBattery(): { percent: number; plugged: boolean } | null {
+	const battery = health?.battery;
+	if (battery?.status !== 'ok') return null;
+	return { percent: battery.percent ?? 0, plugged: battery.plugged ?? false };
+}
+
 /** True when health data has been loaded at least once. */
 export function isHealthLoaded(): boolean {
 	return health !== null;

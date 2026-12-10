@@ -141,11 +141,7 @@ class PlaybackDispatcher:
             logger.warning("Unknown command: %s", cmd)
 
     async def _on_card_removed(self, card_id: str | None = None, should_pause: bool = False, **_) -> None:
-        # Save resume position directly (not via event bus — avoids race condition)
-        if self._current_card_id:
-            elapsed = await self._player.get_elapsed()
-            if elapsed > 0:
-                await self._card_service.update_resume_position(self._current_card_id, elapsed)
+        await self.save_current_resume()
         if should_pause:
             await self._player.pause()
         else:
@@ -153,6 +149,16 @@ class PlaybackDispatcher:
             # card-driven source is no longer authoritative.
             self.clear_source()
         self._current_card_id = None
+
+    async def save_current_resume(self) -> None:
+        """Store the position of the card that is currently playing.
+
+        Writes directly (not via event bus) to avoid a race with the caller.
+        """
+        if self._current_card_id:
+            elapsed = await self._player.get_elapsed()
+            if elapsed > 0:
+                await self._card_service.update_resume_position(self._current_card_id, elapsed)
 
     async def _dispatch_action(self, action: str) -> None:
         """Shared dispatch logic for gesture and button actions."""

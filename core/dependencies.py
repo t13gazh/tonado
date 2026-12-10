@@ -5,11 +5,12 @@ from fastapi import HTTPException, Request
 from core.playback_dispatcher import PlaybackDispatcher
 from core.services.auth_service import AuthService, AuthTier
 from core.services.backup_service import BackupService
+from core.services.battery_service import BatteryService
 from core.services.button_service import ButtonService
 from core.services.captive_portal import CaptivePortalService
 from core.services.card_service import CardService
-from core.services.connectivity_monitor import ConnectivityMonitor
 from core.services.config_service import ConfigService
+from core.services.connectivity_monitor import ConnectivityMonitor
 from core.services.gyro_service import GyroService
 from core.services.hardware_detector import HardwareDetector
 from core.services.library_service import LibraryService
@@ -21,7 +22,6 @@ from core.services.system_service import SystemService
 from core.services.timer_service import TimerService
 from core.services.wifi_service import WifiService
 from core.settings import Settings
-
 
 # --- Auth helpers ---
 
@@ -104,6 +104,10 @@ def get_captive_portal(request: Request) -> CaptivePortalService:
 
 def get_connectivity_monitor(request: Request) -> ConnectivityMonitor:
     return request.app.state.connectivity_monitor
+
+
+def get_battery_service(request: Request) -> BatteryService:
+    return request.app.state.battery_service
 
 
 def get_gyro_service(request: Request) -> GyroService:

@@ -3,9 +3,10 @@
 	import { t } from '$lib/i18n';
 	import { connectWebSocket, disconnectWebSocket, isConnected } from '$lib/stores/player.svelte';
 	import { setBrowserAudioElement } from '$lib/stores/browser-audio.svelte';
-	import { startHealthPolling, stopHealthPolling, isBackendOffline, isMpdConnected, isRfidAvailable, isGyroAvailable, isStorageCritical, isStorageLow, getHealth } from '$lib/stores/health.svelte';
+	import { startHealthPolling, stopHealthPolling, isBackendOffline, isMpdConnected, isRfidAvailable, isGyroAvailable, isStorageCritical, isStorageLow, getHealth, getBattery } from '$lib/stores/health.svelte';
 	import { startAuthPolling, stopAuthPolling } from '$lib/stores/auth.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
+	import BatteryIndicator from '$lib/components/BatteryIndicator.svelte';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -52,6 +53,7 @@
 		{ href: '/settings', label: () => t('nav.settings'), icon: 'settings' },
 	];
 
+	const battery = $derived(getBattery());
 	const isSetupRoute = $derived(page.url.pathname.startsWith('/setup'));
 </script>
 
@@ -122,8 +124,11 @@
 				</a>
 			{/each}
 
-			<!-- Connection indicator -->
-			<div class="absolute top-2 right-3">
+			<!-- Battery (if present) and connection indicator -->
+			<div class="absolute top-[calc(var(--spacing-safe-top,0px)+0.25rem)] right-3 z-30 flex items-center gap-2">
+				{#if battery}
+					<BatteryIndicator {...battery} />
+				{/if}
 				<div class="w-2 h-2 rounded-full {isConnected() ? 'bg-green-500' : 'bg-red-500'}"></div>
 			</div>
 		</nav>

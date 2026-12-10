@@ -416,6 +416,11 @@ export default {
 	'health.gyro_unavailable': 'Kein Bewegungssensor erkannt.',
 	'health.storage_critical': 'Speicher fast voll! Bitte Dateien löschen.',
 	'health.storage_low': 'Wenig Speicherplatz verfügbar ({free_mb} MB frei).',
+	'battery.label': 'Akku {percent} %',
+	'battery.label_plugged': 'Akku {percent} %, am Netzteil',
+	'settings.battery': 'Akku',
+	'settings.battery_warning_sound': 'Warnton bei schwachem Akku',
+	'settings.battery_warning_desc': 'Warnton bei schwachem Akku (etwa 15 %), einmal pro Entladung.',
 	'health.audio_no_output': 'Kein Audio-Ausgang verfügbar.',
 
 	// Library (detail)

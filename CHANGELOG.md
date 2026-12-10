@@ -7,8 +7,13 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Akku-Betrieb mit PiSugar 3 (optional).** Steckt ein Akku-Board in der Box, wird es beim Start erkannt: Die App zeigt oben rechts den Ladestand und ein Blitz-Symbol am Netzteil. Unter Einstellungen lässt sich ein Warnton bei etwa 15 % einschalten (ab Werk aus, einmal pro Entladung). Bei etwa 5 % ohne Netzteil fährt die Box sauber herunter. Ohne Akku ändert sich nichts. Die Uhr des Akkus belegt die Adresse des Bewegungssensors; mit Akku muss der Sensor auf `0x69` gelegt werden (Hardware-Anleitung).
+
 ### Behoben
 
+- **Podcasts im fertigen Image.** Der Ordner über der Musik gehörte `root`, die Box konnte den Podcast-Ordner nicht anlegen und der Radio- und Podcast-Dienst startete nicht.
 - **Nach der Einrichtung nennt die Box dem Handy ihre Adresse.** Bisher musste das Handy die Box im Heimnetz suchen, was auf Android nicht funktionierte. Jetzt verbindet sich die Box mit dem Heim-WLAN, holt das Einrichtungs-WLAN noch einmal kurz zurück, nennt ihre Adresse und wechselt dann endgültig. Fragt kein Handy nach, schließt sie nach zwei Minuten von selbst ab. Die Seite leitet nicht mehr zu früh weiter, merkt sich bei einem neuen Versuch keine alte Adresse und nimmt die Adresse auch dann noch an, wenn das Handy spät zurückkommt. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
 
 ### Verbessert

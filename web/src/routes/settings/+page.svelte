@@ -4,9 +4,10 @@
 	import { onMount } from 'svelte';
 	import QRCode from 'qrcode';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
+	import BatteryIndicator from '$lib/components/BatteryIndicator.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { isBackendOffline, isGyroAvailable } from '$lib/stores/health.svelte';
+	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
 
 	let authStatus = $state<AuthStatus | null>(null);
@@ -33,6 +34,8 @@
 	let cardRemovePauses = $state(false);
 	let gyroEnabled = $state(true);
 	let gyroSensitivity = $state('normal');
+	let batteryWarningSound = $state(false);
+	const battery = $derived(getBattery());
 
 	// WiFi rescue (auto-fallback AP)
 	let wlanRescueEnabled = $state(true);
@@ -72,6 +75,7 @@
 			cardRemovePauses = (allConfig['card.remove_pauses'] as boolean) ?? false;
 			gyroEnabled = (allConfig['gyro.enabled'] as boolean) ?? true;
 			gyroSensitivity = (allConfig['gyro.sensitivity'] as string) ?? 'normal';
+			batteryWarningSound = (allConfig['battery.warning_sound'] as boolean) ?? false;
 			wlanRescueEnabled = (allConfig['wifi.auto_fallback_enabled'] as boolean) ?? true;
 			wlanRescueTimeoutSeconds = (allConfig['wifi.fallback_timeout_seconds'] as number) ?? 300;
 
@@ -451,6 +455,30 @@
 				{/if}
 			{/if}
 		</div>
+
+		<!-- Battery (parent+, only with a battery board) -->
+		{#if battery}
+			<div class="bg-surface-light rounded-xl p-4">
+				<div class="flex items-center justify-between mb-2">
+					<h2 class="text-sm font-semibold">{t('settings.battery')}</h2>
+					<span class="flex items-center gap-2 text-sm text-text-muted tabular-nums">
+						{battery.percent} %
+						<BatteryIndicator {...battery} />
+					</span>
+				</div>
+				<div class="flex items-center justify-between gap-3">
+					<p class="text-xs text-text-muted">{t('settings.battery_warning_desc')}</p>
+					<button
+						onclick={() => { batteryWarningSound = !batteryWarningSound; saveSetting('battery.warning_sound', batteryWarningSound); }}
+						aria-pressed={batteryWarningSound}
+						aria-label={t('settings.battery_warning_sound')}
+						class="px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors {batteryWarningSound ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
+					>
+						{batteryWarningSound ? t('settings.on') : t('settings.off')}
+					</button>
+				</div>
+			</div>
+		{/if}
 
 		<!-- WiFi rescue (parent+) — auto-fallback AP mode -->
 		<div class="bg-surface-light rounded-xl p-4">

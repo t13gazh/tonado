@@ -13,6 +13,7 @@ from fastapi.routing import APIRoute
 from core.dependencies import (
     get_auth_service,
     get_backup_service,
+    get_battery_service,
     get_button_service,
     get_card_service,
     get_config_service,
@@ -26,6 +27,7 @@ from core.dependencies import (
 )
 from core.services.auth_service import AuthService, AuthTier
 from core.services.backup_service import BackupService
+from core.services.battery_service import BatteryService
 from core.services.button_service import ButtonService
 from core.services.card_service import CardService
 from core.services.config_service import ConfigService
@@ -151,6 +153,7 @@ async def system_health(
     buttons: ButtonService = Depends(get_button_service),
     wifi: WifiService = Depends(get_wifi_service),
     auth: AuthService = Depends(get_auth_service),
+    battery: BatteryService = Depends(get_battery_service),
 ) -> dict:
     """Return health status of all hardware components for UI degraded-state banners."""
     health: dict = {}
@@ -193,6 +196,9 @@ async def system_health(
 
     # GPIO Buttons
     health["buttons"] = buttons.health()
+
+    # Battery board (optional)
+    health["battery"] = battery.health()
 
     # Storage
     try:

@@ -10,6 +10,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from core.hardware.battery import probe_pisugar
+from core.hardware.gyro import find_gyro_address
+
 logger = logging.getLogger(__name__)
 
 
@@ -44,6 +47,7 @@ class HardwareProfile:
     rfid_device: str = ""
     audio_outputs: list[AudioOutput] = field(default_factory=list)
     gyro_detected: bool = False
+    battery_detected: bool = False
     gpio_available: bool = False
     is_mock: bool = False
 
@@ -56,6 +60,7 @@ class HardwareProfile:
             },
             "audio": [asdict(a) for a in self.audio_outputs],
             "gyro_detected": self.gyro_detected,
+            "battery_detected": self.battery_detected,
             "gpio_available": self.gpio_available,
             "is_mock": self.is_mock,
         }
@@ -332,16 +337,9 @@ def is_gyro_present() -> bool:
 
     try:
         import smbus2
-        bus = smbus2.SMBus(1)
-        try:
-            who_am_i = bus.read_byte_data(0x68, 0x75)
-            bus.close()
-            # MPU6050 WHO_AM_I register should return 0x68
-            return who_am_i == 0x68
-        except OSError:
-            bus.close()
-            return False
-    except ImportError:
+        with smbus2.SMBus(1) as bus:
+            return find_gyro_address(bus) is not None
+    except (ImportError, OSError):
         return False
 
 
@@ -386,8 +384,8 @@ def get_occupied_gpios(profile: HardwareProfile) -> set[int]:
     if profile.rfid_reader == "rc522":
         occupied |= OCCUPIED_GPIOS["spi_rfid"]
 
-    # I2C (gyro, PN532)
-    if profile.gyro_detected or profile.rfid_reader == "pn532":
+    # I2C (gyro, battery board, PN532)
+    if profile.gyro_detected or profile.battery_detected or profile.rfid_reader == "pn532":
         occupied |= OCCUPIED_GPIOS["i2c"]
 
     return occupied
@@ -423,6 +421,7 @@ def detect_all(skip_rfid: bool = False) -> HardwareProfile:
     audio = detect_audio()
     gyro = is_gyro_present()
     gpio = detect_gpio()
+    battery = probe_pisugar() is not None
 
     profile = HardwareProfile(
         pi=pi,
@@ -430,6 +429,7 @@ def detect_all(skip_rfid: bool = False) -> HardwareProfile:
         rfid_device=rfid_device,
         audio_outputs=audio,
         gyro_detected=gyro,
+        battery_detected=battery,
         gpio_available=gpio,
     )
 

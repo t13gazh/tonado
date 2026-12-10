@@ -24,6 +24,7 @@ from core.services.card_service import CardService
 from core.services.connectivity_monitor import ConnectivityMonitor
 from core.services.config_service import ConfigService
 from core.services.event_bus import EventBus
+from core.services.battery_service import BatteryService
 from core.services.gyro_service import GyroService
 from core.services.hardware_detector import HardwareDetector
 from core.services.library_service import LibraryService
@@ -115,6 +116,7 @@ async def client(tmp_path: Path):
     app.state.wifi_service = wifi_svc
     app.state.hardware_detector = hw_detector
     app.state.gyro_service = gyro_svc
+    app.state.battery_service = BatteryService(config_svc, player=None, system=None, enabled=False)
     app.state.setup_wizard = setup_wizard
     app.state.captive_portal = captive_portal
     app.state.connectivity_monitor = connectivity_monitor

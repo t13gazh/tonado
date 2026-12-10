@@ -81,7 +81,7 @@
 			</div>
 
 			<!-- Gyro -->
-			<div class="flex items-center justify-between py-1.5 {sysInfo ? 'border-b border-surface-lighter' : ''}">
+			<div class="flex items-center justify-between py-1.5 {sysInfo || hardware.battery_detected ? 'border-b border-surface-lighter' : ''}">
 				<span class="text-sm text-text-muted">{t('setup.gyro_sensor')}</span>
 				<span class="text-sm">
 					{#if hardware.gyro_detected}
@@ -94,6 +94,17 @@
 					{/if}
 				</span>
 			</div>
+
+			<!-- Battery (optional part, only listed when present) -->
+			{#if hardware.battery_detected}
+				<div class="flex items-center justify-between py-1.5 {sysInfo ? 'border-b border-surface-lighter' : ''}">
+					<span class="text-sm text-text-muted">{t('settings.battery')}</span>
+					<span class="inline-flex items-center gap-1 text-sm text-text">
+						<Icon name="check" size={16} class="text-green-500" strokeWidth={2.5} />
+						{t('setup.detected')}
+					</span>
+				</div>
+			{/if}
 
 			<!-- Storage -->
 			{#if sysInfo}

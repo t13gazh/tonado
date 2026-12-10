@@ -101,6 +101,7 @@ export interface HardwareDetection {
 	};
 	audio: HardwareAudioOutput[];
 	gyro_detected: boolean;
+	battery_detected: boolean;
 	gpio_available: boolean;
 	is_mock: boolean;
 }
@@ -449,6 +450,7 @@ export interface SystemHealth {
 	buttons: ComponentHealth;
 	storage: ComponentHealth;
 	network: ComponentHealth;
+	battery: ComponentHealth & { percent?: number; plugged?: boolean };
 }
 
 export const systemApi = {

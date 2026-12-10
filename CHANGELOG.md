@@ -9,7 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
-- **Nach der Einrichtung findet das Handy die Box jetzt selbst.** Eine Sicherheitsregel des Webservers hat die Netzsuche blockiert, sie konnte nie etwas finden. Außerdem startet die Suche auch dann, wenn die Box beim WLAN-Wechsel nicht mehr antworten kann (der Normalfall auf Android), statt mit einer Fehlerseite abzubrechen. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
+- **Nach der Einrichtung nennt die Box dem Handy ihre Adresse.** Bisher musste das Handy die Box im Heimnetz suchen, was auf Android nicht funktionierte. Jetzt verbindet sich die Box mit dem Heim-WLAN, holt das Einrichtungs-WLAN noch einmal kurz zurück, nennt ihre Adresse und wechselt dann endgültig. Fragt kein Handy nach, schließt sie nach zwei Minuten von selbst ab. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
 
 ### Verbessert
 

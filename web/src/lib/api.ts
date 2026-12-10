@@ -611,7 +611,7 @@ export const setupApi = {
 			body: JSON.stringify({ ssid, password }),
 		}),
 	wifiSwitchResult: () =>
-		request<{ state: 'idle' | 'running' | 'ok' | 'failed'; error: string | null; ip: string | null }>(
+		request<{ state: 'idle' | 'running' | 'found' | 'ok' | 'failed'; error: string | null; ip: string | null }>(
 			'/setup/wifi/switch-result',
 			{ timeoutMs: 4_000 }
 		),

@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n';
-	import { scanForBox } from '$lib/utils/discover-box';
+	import { PROBE_PATH, probeImage } from '$lib/utils/discover-box';
 	import { setupApi, type HardwareDetection, type SystemInfoData, type WifiStatus } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -116,11 +116,14 @@
 	const hostnameUrl = $derived(`http://${hostnameFull}/`);
 
 	// IP comes either from the test result or from the pre-existing WiFi status.
-	const ipAddress = $derived(testedIp || wifiStatus?.ip_address || '');
+	// 192.168.4.1 is the box's own setup network, useless after the switch.
+	const ipAddress = $derived(
+		testedIp || (wifiStatus?.ip_address === '192.168.4.1' ? '' : wifiStatus?.ip_address ?? '')
+	);
 	const ipUrl = $derived(ipAddress ? `http://${ipAddress}/` : '');
 
-	// QR primary payload: mDNS URL (iOS native, Android 12+). IP is fallback text.
-	const qrValue = $derived(hostnameUrl);
+	// The IP works on every phone; the mDNS name does not resolve on many Androids.
+	const qrValue = $derived(ipUrl || hostnameUrl);
 
 	const wifiName = $derived(wifiSsid || wifiStatus?.ssid || '');
 
@@ -183,7 +186,8 @@
 	// Android cannot resolve tonado.local from a fetch, so on most phones this is the
 	// normal path: show the "reconnect your phone" screen (QR + address) soon after the
 	// switch instead of leaving a spinner running for minutes.
-	const SWITCH_TIMEOUT_MS = 45_000;
+	// Covers joining the home WiFi, coming back and the phone rejoining.
+	const SWITCH_TIMEOUT_MS = 150_000;
 	let switchTimer: ReturnType<typeof setTimeout> | null = null;
 
 	function stopSwitchPolling() {
@@ -202,7 +206,7 @@
 					status = 'failed';
 					return;
 				}
-				if (res.state === 'ok') {
+				if (res.state === 'found' || res.state === 'ok') {
 					if (res.ip) testedIp = res.ip;
 					status = 'switching';
 					startPolling();
@@ -235,41 +239,37 @@
 	let hardTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 	let redirecting = false;
 
-	// ─── Discovery: find the box by scanning the home network ──────────────
-	// Android browsers often cannot resolve tonado.local. The box learns its IP
-	// only after the switch, when this page can no longer ask it, so we look for
-	// it in the usual home-network ranges once the name lookup has had a chance.
-	const SCAN_DELAY_MS = 15_000;
-	const SCAN_PAUSE_MS = 10_000;
-	let scanAbort: AbortController | null = null;
-	let scanTimer: ReturnType<typeof setTimeout> | null = null;
-	let scanning = $state(false);
+	// ─── Waiting for the phone to join the home network ───────────────────
+	// The box told us its address. An image load reaches it without CORS and
+	// succeeds as soon as the phone is on the same network.
+	const REACH_INTERVAL_MS = 3_000;
+	let reachTimer: ReturnType<typeof setInterval> | null = null;
+
+	async function checkAddress() {
+		if (redirecting || !testedIp) return;
+		if (await probeImage(`http://${testedIp}${PROBE_PATH}`, 2_000)) {
+			await handleReached(`http://${testedIp}/api/health`);
+			return;
+		}
+		// Still on the setup network: the final switch may have failed.
+		try {
+			const res = await setupApi.wifiSwitchResult();
+			if (res.state === 'failed' && !redirecting) {
+				stopPolling();
+				testError = mapBackendError(res.error, wifiName) || t('setup.wifi_error');
+				status = 'failed';
+			}
+		} catch {
+			/* expected once the phone has left the setup network */
+		}
+	}
 
 	function startDiscovery() {
-		if (scanAbort) return;
-		const ctrl = new AbortController();
-		scanAbort = ctrl;
-		const run = async () => {
-			if (ctrl.signal.aborted || redirecting) return;
-			scanning = true;
-			const ip = await scanForBox({ signal: ctrl.signal });
-			scanning = false;
-			if (ctrl.signal.aborted || redirecting) return;
-			if (ip) {
-				testedIp = ip;
-				await handleReached(`http://${ip}/api/health`);
-				return;
-			}
-			scanTimer = setTimeout(run, SCAN_PAUSE_MS);
-		};
-		scanTimer = setTimeout(run, SCAN_DELAY_MS);
+		reachTimer ??= setInterval(checkAddress, REACH_INTERVAL_MS);
 	}
 
 	function stopDiscovery() {
-		scanAbort?.abort();
-		scanAbort = null;
-		if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
-		scanning = false;
+		if (reachTimer) { clearInterval(reachTimer); reachTimer = null; }
 	}
 
 	// Load the QR library while the setup network is still up: it is fetched
@@ -326,7 +326,9 @@
 	 * *opaque* success still counts — we don't need the body, only "reached".
 	 */
 	async function pollOnce() {
-		if (redirecting) return;
+		// With a known address checkAddress() does the work; tonado.local could
+		// otherwise answer while the phone is still on the setup network.
+		if (redirecting || testedIp) return;
 		const candidates: string[] = [];
 		if (hostnameUrl) candidates.push(`${hostnameUrl}api/health`);
 		if (ipUrl) candidates.push(`${ipUrl}api/health`);
@@ -637,6 +639,15 @@
 			<p class="text-sm text-text-muted max-w-xs">{t('setup.complete_switch_generic')}</p>
 		{/if}
 
+		{#if ipUrl}
+			<a
+				href={ipUrl}
+				class="w-full max-w-sm py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium min-h-11"
+			>
+				{t('setup.complete_open_box')}
+			</a>
+		{/if}
+
 		<!-- QR code (enlarged, higher error correction). -->
 		<div class="flex flex-col items-center gap-3">
 			<QRCode
@@ -677,7 +688,7 @@
 			<div class="flex flex-col items-center gap-2 text-xs text-text-muted max-w-xs">
 				<div class="flex items-center gap-2">
 					<Spinner size="sm" />
-					<span>{scanning ? t('setup.complete_scanning') : t('setup.complete_searching')}</span>
+					<span>{t('setup.complete_searching')}</span>
 				</div>
 				{#if progressHint}
 					<p class="text-xs text-text-muted italic">{progressHint}</p>

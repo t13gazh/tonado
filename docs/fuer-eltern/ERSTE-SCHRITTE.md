@@ -19,7 +19,7 @@ Die Box läuft und du bist mit dem WLAN **Tonado-Setup** verbunden? Dann bist du
 
 ### Was am Ende passiert
 
-Beim Weg mit Heim-WLAN schaltet die Box ihr Einrichtungs-WLAN ab und verbindet sich mit deinem Heim-WLAN. Das dauert rund eine halbe Minute, in der die Box im Funk nicht zu sehen ist — das ist normal. Verbinde danach dein Handy selbst wieder mit dem Heim-WLAN. Auf dem Bildschirm der Einrichtung steht dann ein **QR-Code** und die Adresse `tonado.local`: Scanne den Code mit der Kamera oder öffne die Adresse im Browser. Mach am besten ein Foto vom Bildschirm, bevor du das WLAN wechselst. `tonado.local` klappt nicht auf jedem Handy; dann hilft die Zahlen-Adresse, die ebenfalls auf dem Bildschirm steht.
+Beim Weg mit Heim-WLAN geht die Box kurz in dein Heim-WLAN, merkt sich ihre Adresse und holt dann **Tonado-Setup** noch einmal zurück, um sie dir zu nennen. Lass die Seite offen. Verbindet sich dein Handy nicht von selbst wieder mit **Tonado-Setup**, wähle es noch einmal aus. Sobald die Seite die Adresse zeigt, wechselt die Box endgültig in dein Heim-WLAN. Verbinde dann auch dein Handy damit: Die Seite öffnet die Box von selbst. Sonst tippst du auf **Box öffnen** oder scannst den QR-Code mit einem zweiten Gerät.
 
 ### Wenn die Einrichtung hakt
 

@@ -2041,11 +2041,21 @@ async def test_wifi_switch_success_finalizes_setup(client, tmp_path, monkeypatch
     app = c._transport.app
     monkeypatch.setattr(app.state.connectivity_monitor, "start", AsyncMock())
     wifi = app.state.wifi_service
+    monkeypatch.setattr(wifi, "ANNOUNCE_GRACE", 0)
 
     resp = await c.post(
         "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "password1"}
     )
     assert resp.status_code == 202
+
+    # The box comes back with the address first and finalizes only afterwards.
+    for _ in range(200):
+        if wifi.switch_result()["state"] == "found":
+            break
+        await asyncio.sleep(0.05)
+    assert not marker.exists()
+    found = (await c.get("/api/setup/wifi/switch-result")).json()
+    assert found["state"] == "found" and found["ip"]
     await _wait_switch_done(wifi)
 
     result = (await c.get("/api/setup/wifi/switch-result")).json()

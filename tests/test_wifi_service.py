@@ -743,3 +743,23 @@ async def test_nmcli_scan_keeps_colons_in_ssid() -> None:
     assert by_ssid["My:Net"].connected and by_ssid["My:Net"].security == "wpa2"
     assert by_ssid["plain"].security == "open"
     assert "--escape" in fake.call_args.args
+
+
+@pytest.mark.asyncio
+async def test_switch_finishes_when_no_phone_asks_for_the_address(tmp_path: Path) -> None:
+    from unittest.mock import AsyncMock
+
+    service = WifiService()
+    service._mock = True
+    service.ANNOUNCE_TIMEOUT = 0.01
+    probe = AsyncMock(return_value=(True, None, "192.168.1.5"))
+    service._stop_ap_and_probe = probe
+    on_success = AsyncMock()
+
+    service.start_switch("home", "password1", on_success)
+    await service._switch_task
+
+    assert probe.await_count == 2  # once to learn the address, once for good
+    on_success.assert_awaited_once()
+    assert service.switch_result() == {"state": "ok", "error": None, "ip": "192.168.1.5"}
+

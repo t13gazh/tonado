@@ -340,8 +340,11 @@ async def wifi_switch(
 async def wifi_switch_result(
     wifi: WifiService = Depends(get_wifi_service),
 ) -> dict:
-    """State of the home-WiFi switch: idle | running | ok | failed (+ error, ip)."""
-    return wifi.switch_result()
+    """State of the switch: idle | running | found | ok | failed (+ error, ip)."""
+    result = wifi.switch_result()
+    if result["state"] == "found":
+        wifi.mark_address_delivered()
+    return result
 
 
 @router.post("/cancel-probe")

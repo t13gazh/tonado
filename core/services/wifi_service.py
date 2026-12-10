@@ -144,6 +144,7 @@ class WifiService(BaseService):
         # box tries the home network, so the phone cannot receive the answer;
         # it polls switch_result() instead).
         self._switch_task: asyncio.Task | None = None
+        self._address_delivered = asyncio.Event()
         self._switch_state: dict = {"state": "idle", "error": None, "ip": None}
 
     async def start(self) -> None:
@@ -751,14 +752,22 @@ class WifiService(BaseService):
     # /run/tonado (root-owned). Survives a service restart, not a reboot (a
     # reboot without marker brings the setup AP back by itself).
     SWITCH_BUDGET = 90  # seconds for AP stop + probe
+    # How long the setup AP stays up so the phone can learn the box's address,
+    # and the pause after delivery so the answer still reaches it.
+    ANNOUNCE_TIMEOUT = 120
+    ANNOUNCE_GRACE = 3
     SWITCH_STATE_PATH = Path("/dev/shm/tonado-wifi-switch.json")
 
     def switch_result(self) -> dict:
-        """Current state of the home-WiFi switch: idle | running | ok | failed."""
+        """Current state of the home-WiFi switch: idle | running | found | ok | failed."""
         return dict(self._switch_state)
 
     def switch_in_flight(self) -> bool:
         return self._switch_task is not None and not self._switch_task.done()
+
+    def mark_address_delivered(self) -> None:
+        """The phone has read the home-network address; the box may move on."""
+        self._address_delivered.set()
 
     def probe_locked(self) -> bool:
         return self._probe_fail_count >= self.PROBE_FAIL_LOCKOUT
@@ -808,19 +817,46 @@ class WifiService(BaseService):
         result = await self.probe_home_wifi(ssid, password)
         return bool(result.get("ok")), result.get("error"), result.get("ip")
 
+    async def _probe_within_budget(
+        self, ssid: str, password: str
+    ) -> tuple[bool, str | None, str | None]:
+        # Overall budget (M-6): no single hung step may keep the parents
+        # without a setup network.
+        try:
+            async with asyncio.timeout(self.SWITCH_BUDGET):
+                return await self._stop_ap_and_probe(ssid, password)
+        except TimeoutError:
+            logger.error("Home WiFi switch exceeded %ss", self.SWITCH_BUDGET)
+            return False, "Die Verbindung hat zu lange gedauert.", None
+
+    async def _announce_address(self, ip: str) -> None:
+        """Go back to the setup AP and tell the phone the home-network address.
+
+        A phone cannot find the box on the home network by itself (Android does
+        not resolve tonado.local), and the address only exists after the box has
+        joined it. So: join, note the address, come back, report it.
+        """
+        await asyncio.shield(self._restore_setup_ap())
+        self._address_delivered.clear()
+        self._set_switch_state("found", ip=ip)
+        try:
+            async with asyncio.timeout(self.ANNOUNCE_TIMEOUT):
+                await self._address_delivered.wait()
+            await asyncio.sleep(self.ANNOUNCE_GRACE)
+        except TimeoutError:
+            logger.warning("No phone asked for the address, finishing setup anyway")
+        self._set_switch_state("running", ip=ip)
+
     async def _switch_to_home_wifi(self, ssid: str, password: str, on_success) -> None:
         ok = False
         error: str | None = None
         ip: str | None = None
         try:
-            try:
-                # Overall budget (M-6): no single hung step may keep the
-                # parents without a setup network. on_success stays outside it.
-                async with asyncio.timeout(self.SWITCH_BUDGET):
-                    ok, error, ip = await self._stop_ap_and_probe(ssid, password)
-            except TimeoutError:
-                logger.error("Home WiFi switch exceeded %ss", self.SWITCH_BUDGET)
-                ok, error = False, "Die Verbindung hat zu lange gedauert."
+            ok, error, ip = await self._probe_within_budget(ssid, password)
+            if ok and ip:
+                await self._announce_address(ip)
+                ok, error, final_ip = await self._probe_within_budget(ssid, password)
+                ip = final_ip or ip
             if ok:
                 if not self._mock:
                     # The probe profile is autoconnect=no; make it permanent so
@@ -892,7 +928,7 @@ class WifiService(BaseService):
             state = json.loads(self.SWITCH_STATE_PATH.read_text())
         except (OSError, ValueError):
             return
-        if not isinstance(state, dict) or state.get("state") != "running":
+        if not isinstance(state, dict) or state.get("state") not in ("running", "found"):
             return
         logger.warning("WiFi switch was interrupted — restoring the setup AP")
         await self._restore_setup_ap()

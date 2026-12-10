@@ -44,6 +44,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 - **Automatische Hardware-Erkennung** findet selbst, was angeschlossen ist — Figuren-Lesegerät, Audio-Ausgang, Bewegungssensor, physische Tasten.
 - **Physische Tasten** für Lautstärke / Play-Pause / Skip — einfach an die Box schrauben, Tonado lernt sie im Setup.
 - **Ein- und Ausschalter** (mit einem kleinen Zusatz-Modul, siehe Hardware-Anleitung): sauberes Hoch- und Herunterfahren per Taster, kein Stecker-Ziehen mehr.
+- **Akku** (ab der nächsten Version, mit dem Zusatz-Modul PiSugar 3): Die Box spielt ohne Kabel, die App zeigt den Ladestand, und bei leerem Akku fährt sie von selbst sauber herunter.
 - **Gute Klangqualität:** kleiner Verstärker-Aufsatz (Details in der Hardware-Anleitung), Lautsprecher direkt anschließbar.
 
 ### Updates und Sicherheit

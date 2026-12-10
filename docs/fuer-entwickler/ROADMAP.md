@@ -102,7 +102,7 @@
 
 ## Aktueller Stand (Dezember 2026)
 
-Letzter Tag: **`v0.4.1-beta`** (2026-06-11). Darauf liegt eine **ungetaggte Dezember-Welle** auf `main` — Lizenzwechsel auf GPL-3.0, zwei geschlossene Sicherheitslücken (Werksreset ohne Auth, umgehbare PIN-Sperre), die WLAN-/Setup-AP-Fixes und zwei Doku-Audits; nachzulesen im Abschnitt „Unreleased" des [CHANGELOG](../../CHANGELOG.md).
+Letzter Tag: **`v0.4.1-beta`** (2026-06-11). Darauf liegt eine **ungetaggte Dezember-Welle** auf `main` — Lizenzwechsel auf GPL-3.0, zwei geschlossene Sicherheitslücken (Werksreset ohne Auth, umgehbare PIN-Sperre), die WLAN-/Setup-AP-Fixes und zwei Doku-Audits; nachzulesen im Abschnitt „Unreleased" des [CHANGELOG](../../CHANGELOG.md). Dazu gehört der optionale Akku-Betrieb (PiSugar 3), am Pi 3B+ teilweise erprobt.
 
 Die Häkchen in den Meilensteinen 1 bis 1.6 beziehen sich darauf, dass die jeweilige Funktion **gebaut** ist, nicht darauf, dass alles daran erledigt wäre. Offen und im [Backlog](../../BACKLOG.md) geführt:
 

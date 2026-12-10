@@ -52,7 +52,13 @@ Im Alltag ja, mit ehrlichen Grenzen:
 
 Mit dem optionalen Ein-/Ausschalter (siehe Hardware-Anleitung) fährt die Box sauber herunter, wenn du den Knopf drückst. Ohne diesen Zusatz geht Stecker ziehen meistens gut: Deine Einstellungen und Figuren-Zuordnungen werden so gespeichert, dass ein plötzlicher Stromausfall sie nicht zerreißt. Eine Garantie ist das aber nicht — bei ganz unglücklichem Timing kann die Speicherkarte doch Schaden nehmen. Wir arbeiten noch an einem stärkeren Schutz dafür.
 
+Mit dem Akku-Zusatz (PiSugar 3, ab der nächsten Version) spielt die Box weiter, wenn du den Stecker ziehst, und fährt bei leerem Akku von selbst sauber herunter.
+
 Deshalb drei ruhige Empfehlungen: den Ein-/Ausschalter nachrüsten, wenn du magst; wenn du die Box bewusst ausschalten willst, sie vorher in den **Einstellungen** unter **System** mit **Pi ausschalten** herunterfahren; und ab und zu eine Sicherung deiner Einstellungen anlegen (siehe [Sicherung](BACKUP.md)).
+
+## Läuft die Box auch mit Akku?
+
+Ja, mit dem Zusatz-Modul PiSugar 3 (ab der nächsten Version). Die App zeigt den Ladestand oben rechts. Wie lange eine Ladung reicht, haben wir noch nicht gemessen. Details in der [Hardware-Anleitung](../fuer-bastler/hardware.md#akku-optional).
 
 ## Was, wenn ich eine Figur verliere?
 

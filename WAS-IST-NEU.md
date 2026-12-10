@@ -22,6 +22,12 @@ Hat deine Box ohne Experten-PIN in einem WLAN gehängt, behandle dieses Passwort
 
 Nach diesem Update gilt: Solange die Einrichtung läuft, bleibt der Weg zum Zurücksetzen als Rettungsanker offen. Ist die Einrichtung abgeschlossen, braucht er eine PIN.
 
+### Akku, wenn du magst
+
+- Mit dem Akku-Board PiSugar 3 läuft die Box auch ohne Kabel. Die App zeigt oben rechts den Ladestand.
+- Ist der Akku fast leer, fährt die Box von selbst sauber herunter. Einen Warnton davor kannst du in den Einstellungen einschalten.
+- Die Taste am Akku schaltet ein. Zwei Sekunden halten schaltet aus.
+
 ### Was du sonst merkst
 
 - Die Box kommt nach einem Update nicht mehr in eine Startschleife, wenn zwei deiner Playlisten sich nur in Groß- und Kleinschreibung unterscheiden (etwa „Mix" und „mix"). Beide bleiben erhalten.

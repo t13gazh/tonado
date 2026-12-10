@@ -66,6 +66,7 @@ Die App läuft im Browser auf deinem Smartphone, Tablet oder Laptop — kein App
 | **Optional:** Gyro-Sensor | MPU6050 — für Gesten-Steuerung | 3 € |
 | **Optional:** Tasten | Arcade Buttons o.ä. — für Lautstärke, Skip | 5 € |
 | **Optional:** Ein/Aus-Taster | OnOff SHIM — sauberes Hoch-/Herunterfahren | 8 € |
+| **Optional:** Akku | PiSugar 3 — Betrieb ohne Kabel, ersetzt den Ein/Aus-Taster | variabel |
 | **Optional:** Gehäuse | 3D-Druck, Holzbox, Brotdose, ... | variabel |
 
 **Gesamtkosten: ca. 70–100 €** — eigene Musik, kein Abo, keine laufenden Kosten.

@@ -54,7 +54,7 @@ Tonado folgt einer **Service-Architektur**: Unabhängige Python-Services kommuni
 
 ## Services im Überblick (Stand: Arbeitsstand `e6b4710`, nach v0.4.1-beta)
 
-Tonado hat aktuell 23 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
+Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
 
 | Service | Datei | LOC | Zweck |
 |---------|-------|-----|-------|
@@ -67,6 +67,7 @@ Tonado hat aktuell 23 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `websocket_hub` | `core/services/websocket_hub.py` | ~165 | WebSocket-Fanout für Echtzeit-Events (State, Karten, Gesten) |
 | `playback_dispatcher` | `core/playback_dispatcher.py` | ~185 | Mappt Karten/Gesten/Buttons auf konkrete Player-Aktionen |
 | `auth_service` | `core/services/auth_service.py` | ~195 | PIN-Hash, JWT-Tokens, Tier-Auth, Setup-Seal |
+| `battery_service` | `core/services/battery_service.py` | ~265 | PiSugar 3: Ladestand, Warnton, Herunterfahren bei leerem Akku, Ein/Aus-Taste (nur mit Akku-Board) |
 | `button_service` | `core/services/button_service.py` | ~200 | GPIO-Button-Scanning (Setup) + Runtime-Listener |
 | `backup_service` | `core/services/backup_service.py` | ~245 | Export/Import von Config, Karten, Radio-Sendern und Podcast-Feeds als JSON (Playlisten sind nicht enthalten) |
 | `captive_portal` | `core/services/captive_portal.py` | ~250 | hostapd/dnsmasq-Orchestrierung für AP-Setup-Modus + Auto-Fallback (Owner-Flag: setup/auto/manual/offline) |

@@ -131,7 +131,7 @@ Vielseitiger Reader mit I2C-Anschluss. Kann auch NFC-Tags lesen.
 | GND | Pin 6 | GND | Masse |
 | VCC | Pin 1 | 3.3V | Strom |
 
-> **Hinweis:** Am PN532-Board den DIP-Switch auf I2C stellen (nicht SPI oder UART). I2C-Adresse ist typischerweise `0x24`, Prüfung mit `i2cdetect -y 1`.
+> **Hinweis:** Am PN532-Board den DIP-Switch auf I2C stellen (nicht SPI oder UART). I2C-Adresse ist typischerweise `0x24`, Prüfung mit `/usr/sbin/i2cdetect -y 1`.
 
 **Voraussetzung:** I2C muss aktiviert sein. Das Install-Script macht das automatisch.
 
@@ -375,7 +375,8 @@ mpc play
 ### Gyro reagiert nicht
 
 ```bash
-# I2C-Geräte scannen
-i2cdetect -y 1
+# I2C-Geräte scannen. Voller Pfad, damit es auch per
+# "ssh pi@box '...'" klappt: /usr/sbin liegt dort nicht im Suchpfad.
+/usr/sbin/i2cdetect -y 1
 # MPU6050 sollte auf Adresse 0x68 erscheinen (mit Akku-Board: 0x69; 0x68 ist dann die Uhr des Akkus)
 ```

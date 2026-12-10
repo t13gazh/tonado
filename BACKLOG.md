@@ -17,6 +17,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 **Funktionen**
 
 - [ ] Sprachaufnahme direkt in der App (Figur auflegen → aufnehmen)
+- [ ] Akku-Betrieb (PiSugar 3 Plus), nach den Gerätetests: Ladestand und Netzteil-Symbol in der App (nur wenn ein Akku erkannt wird), optionaler Warnton bei etwa 15 % (Standard aus, einmal pro Entladung; Ton während laufender Musik noch zu prüfen), sauberes Herunterfahren bei etwa 5 %. Vorab: Uhr des Akkus und Gyro-Sensor teilen sich die Adresse 0x68, Gyro auf 0x69 umstellbar machen
 - [ ] Offline-Schalter in der App
 - [ ] WLAN in den Einstellungen wechseln
 - [ ] Dateien von der Box herunterladen

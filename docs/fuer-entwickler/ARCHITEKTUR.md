@@ -52,7 +52,7 @@ Tonado folgt einer **Service-Architektur**: Unabhängige Python-Services kommuni
                   :6600  SPI   Pins  Bus    WAL
 ```
 
-## Services im Überblick (Stand: Arbeitsstand `cf6d84b`, nach v0.4.1-beta)
+## Services im Überblick (Stand: Arbeitsstand `c15887d`, nach v0.4.1-beta)
 
 Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
 
@@ -69,7 +69,7 @@ Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `button_service` | `core/services/button_service.py` | ~200 | GPIO-Button-Scanning (Setup) + Runtime-Listener |
 | `auth_service` | `core/services/auth_service.py` | ~225 | PIN-Hash, JWT-Tokens, Tier-Auth, Setup-Seal |
 | `captive_portal` | `core/services/captive_portal.py` | ~250 | hostapd/dnsmasq-Orchestrierung für AP-Setup-Modus + Auto-Fallback (Owner-Flag: setup/auto/manual/offline) |
-| `battery_service` | `core/services/battery_service.py` | ~265 | PiSugar 3: Ladestand, Warnton, Herunterfahren bei leerem Akku, Ein/Aus-Taste (nur mit Akku-Board) |
+| `battery_service` | `core/services/battery_service.py` | ~255 | PiSugar 3: Ladestand, Warnton, Herunterfahren bei leerem Akku, Ein/Aus-Taste (nur mit Akku-Board) |
 | `playlist_service` | `core/services/playlist_service.py` | ~270 | User-Playlists quer über Library/Streams/Podcasts |
 | `card_service` | `core/services/card_service.py` | ~280 | RFID-Scan-Loop, Mapping, 2s-Cooldown, Resume-Position |
 | `setup_wizard` | `core/services/setup_wizard.py` | ~365 | First-Boot-State-Machine, Hardware-Fingerprint |
@@ -80,10 +80,10 @@ Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `gyro_service` | `core/services/gyro_service.py` | ~410 | MPU6050-Polling, Gesture-Dispatch, Kalibrierung |
 | `connectivity_monitor` | `core/services/connectivity_monitor.py` | ~415 | WLAN-Watchdog, triggert Captive Portal bei anhaltendem WLAN-Ausfall (Auto-Fallback AP) |
 | `player_service` | `core/services/player_service.py` | ~515 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
-| `system_service` | `core/services/system_service.py` | ~605 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
+| `system_service` | `core/services/system_service.py` | ~620 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
 | `wifi_service` | `core/services/wifi_service.py` | ~1195 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
 
-Tests: 572 gesammelt, davon 571 grün und 1 übersprungen (gemessen am Arbeitsstand `cf6d84b` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
+Tests: 588 gesammelt, davon 587 grün und 1 übersprungen (gemessen am Arbeitsstand `c15887d` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
 
 ## Services im Detail
 

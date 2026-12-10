@@ -85,6 +85,9 @@ usermod -aG pi mpd || true
 
 # --- Runtime directories ---
 install -d -o pi -g pi -m 755 /opt/tonado/config
+# The parent too: created implicitly it stays root-owned, and the service
+# cannot create its podcast folder next to media/.
+install -d -o pi -g pi -m 755 /home/pi/tonado
 install -d -o pi -g pi -m 755 /home/pi/tonado/media
 install -d -o pi -g pi -m 755 /home/pi/tonado/media/.playlists
 

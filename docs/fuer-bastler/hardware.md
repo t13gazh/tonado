@@ -307,11 +307,33 @@ Pin 19 (MOSI)   ← RC522 MOSI
 Pin 20 (GND)    ← RC522 GND
 Pin 21 (MISO)   ← RC522 MISO
 Pin 22 (GPIO25) ← RC522 RST (dauerhaft high, s. unten)
+Pin 16 (GPIO23) ← Status-LED (+), über Vorwiderstand; GND an einen freien GND-Pin
 Pin 23 (SCLK)   ← RC522 SCK
 Pin 24 (CE0)    ← RC522 SDA
-
-HifiBerry MiniAmp belegt zusätzlich: GPIO 18, 19, 21 (I2S), 16 (Mute), 26 (Shutdown)
 ```
+
+> **Pin ist nicht GPIO.** Oben stehen die **physischen** Pin-Nummern (1 bis 40, so wie du
+> steckst). Unten stehen **GPIO**-Nummern (die Nummern des Chips). Beide Zählungen gehen
+> durcheinander, wenn man sie verwechselt: physischer Pin 19 ist GPIO 10, GPIO 19 ist
+> physischer Pin 35.
+
+### Belegte GPIOs
+
+Diese GPIOs sind durch Hardware belegt und stehen nicht für Tasten zur Verfügung. Tonado
+rechnet damit selbst — der Einrichtungs-Assistent zeigt beim Einlernen nur freie Pins an.
+Quelle und einzige Pflegestelle ist `OCCUPIED_GPIOS` in `core/hardware/detect.py`:
+
+| Komponente | GPIO |
+|---|---|
+| HifiBerry MiniAmp (I2S, Mute, Abschaltung) | 16, 18, 19, 20, 21, 26 |
+| RC522 über SPI | 7, 8, 9, 10, 11, 24, 25 |
+| I2C (Gyro, PN532, Akku-Board) | 2, 3 |
+| OnOff SHIM | 4, 17 |
+| Serielle Konsole | 14, 15 |
+| HAT-EEPROM | 0, 1 |
+| Status-LED | 23 |
+
+Für Tasten bleiben damit 5, 6, 12, 13, 22, 27 — abzüglich dessen, was bei dir verbaut ist.
 
 > **GPIO 25 (RC522 RST):** Das Install-Script setzt den Pin in der `config.txt` mit `gpio=25=op,dh` dauerhaft auf high, damit der RC522 nicht im Reset bleibt. Tonado steuert den Pin zur Laufzeit nicht an, der Treiber setzt den Chip per Soft-Reset über SPI zurück (`core/hardware/rfid.py`). Der MiniAmp nutzt GPIO 25 nicht ([HifiBerry: GPIO-Belegung](https://www.hifiberry.com/docs/hardware/gpio-usage-of-hifiberry-boards/)).
 

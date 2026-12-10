@@ -362,6 +362,106 @@ def check_frontend_config_keys() -> list[str]:
     return problems
 
 
+HARDWARE_DOC = Path("docs/fuer-bastler/hardware.md")
+
+
+# Which row of the table in hardware.md carries which group of
+# OCCUPIED_GPIOS. A group the code adds without a row is a finding, so this
+# mapping has to be extended along with the code.
+GPIO_GROUP_ROWS = {
+    "hifiberry_i2s": "HifiBerry MiniAmp",
+    "spi_rfid": "RC522",
+    "i2c": "I2C",
+    "onoff_shim": "OnOff SHIM",
+    "uart": "Serielle Konsole",
+    "eeprom": "HAT-EEPROM",
+    "status_led": "Status-LED",
+}
+
+
+def _gpio_sets() -> tuple[dict[str, set[int]], set[int]]:
+    """Read OCCUPIED_GPIOS and ALL_USER_GPIOS out of the detection module.
+
+    Parsed rather than imported: this tool stays on the standard library, and
+    importing core pulls in the whole application.
+    """
+    tree = ast.parse(_read("core/hardware/detect.py"))
+    found: dict[str, object] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id in {
+                "OCCUPIED_GPIOS",
+                "ALL_USER_GPIOS",
+            }:
+                if node.value is not None:
+                    found[target.id] = ast.literal_eval(node.value)
+    return (
+        {k: set(v) for k, v in found.get("OCCUPIED_GPIOS", {}).items()},
+        set(found.get("ALL_USER_GPIOS", set())),
+    )
+
+
+def check_documented_gpios() -> list[str]:
+    """The builder's pin table must match the GPIOs the code reserves.
+
+    A wrong number here costs a builder real hardware. The status LED was
+    added to the code, the image and the installer, and the complete overview
+    in this document never heard of it; GPIO 20 was reserved for the amplifier
+    and documented nowhere.
+    """
+    groups, all_user = _gpio_sets()
+    if not groups or not all_user:
+        return ["core/hardware/detect.py: could not read the GPIO sets — have they moved?"]
+
+    text = _read(HARDWARE_DOC)
+    heading = "### Belegte GPIOs"
+    if heading not in text:
+        return [f"{HARDWARE_DOC}: section '{heading}' is missing"]
+    section = text.split(heading, 1)[1].split("\n## ", 1)[0]
+
+    problems = []
+    # Row by row, not "the number appears somewhere in the section": with the
+    # reserved and the free pins both listed, every plausible number is on the
+    # page, and a loose search would pass whatever the code said.
+    for group, pins in sorted(groups.items()):
+        label = GPIO_GROUP_ROWS.get(group)
+        if label is None:
+            problems.append(
+                f"core/hardware/detect.py reserves GPIOs under '{group}', which has no row in "
+                f"{HARDWARE_DOC} — add one and name it in GPIO_GROUP_ROWS"
+            )
+            continue
+        row = next((ln for ln in section.splitlines() if label in ln), None)
+        if row is None:
+            problems.append(f"{HARDWARE_DOC}: no row for '{label}' under '{heading}'")
+            continue
+        listed = {int(n) for n in re.findall(r"\b(\d{1,2})\b", row.split("|")[-2])}
+        if listed != pins:
+            problems.append(
+                f"{HARDWARE_DOC}: the '{label}' row lists GPIO {sorted(listed)}, the code "
+                f"reserves {sorted(pins)}"
+            )
+
+    occupied = set().union(*groups.values())
+    expected_free = sorted(all_user - occupied)
+    free_line = next(
+        (line for line in section.splitlines() if "Für Tasten bleiben" in line), ""
+    )
+    if not free_line:
+        problems.append(f"{HARDWARE_DOC}: the line naming the free GPIOs is missing")
+    else:
+        listed = [int(n) for n in re.findall(r"\b(\d{1,2})\b", free_line)]
+        if listed != expected_free:
+            problems.append(
+                f"{HARDWARE_DOC}: says GPIO {listed} are free for buttons, the code leaves "
+                f"{expected_free}"
+            )
+    return problems
+
+
 CHECKS = (
     check_every_service_has_a_row,
     check_service_count_sentence,
@@ -371,6 +471,7 @@ CHECKS = (
     check_internal_links,
     check_i18n,
     check_frontend_config_keys,
+    check_documented_gpios,
 )
 
 

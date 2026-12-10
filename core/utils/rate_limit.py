@@ -34,9 +34,11 @@ _UPLOAD_PREFIX = "/api/library/upload"
 
 # Expensive endpoints get their own tiny buckets so a single IP can't
 # starve the box with PBKDF2 logins (~100k iterations) or large
-# restore-payload parses (up to 10 MB JSON). The existing per-account
-# login lockout catches wrong PINs; this limit also catches right-PIN
-# hammering that would still burn CPU on a low-end Pi.
+# restore-payload parses (up to 10 MB JSON). The login lockout in
+# core.routers.auth catches wrong PINs -- per client IP, 5 failures, 60 s,
+# in memory, so it is gone after a restart and shared by every device behind
+# one NAT. This limit also catches right-PIN hammering that would still burn
+# CPU on a low-end Pi.
 _LOGIN_PATH = "/api/auth/login"
 _RESTORE_PATH = "/api/system/restore"
 

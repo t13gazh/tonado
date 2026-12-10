@@ -8,6 +8,7 @@ import pytest
 
 from core.hardware.battery import BatteryReading
 from core.hardware.gyro import find_gyro_address
+from core.services import system_service
 from core.services.battery_service import (
     SHUTDOWN_READINGS,
     BatteryService,
@@ -29,6 +30,9 @@ def make_service(sound: bool = True) -> BatteryService:
     service = BatteryService(
         config, player, system,
         reader=lambda: None, probe=lambda: None, before_shutdown=AsyncMock(),
+        button=lambda: False,
+        take_button=MagicMock(return_value=True),
+        power_off=MagicMock(return_value=True),
     )
     service._present = True
     service._play_tone = AsyncMock(return_value=True)
@@ -151,3 +155,57 @@ class FakeBus:
 )
 def test_find_gyro_address(registers, expected):
     assert find_gyro_address(FakeBus(registers)) == expected
+
+
+@pytest.mark.asyncio
+async def test_holding_the_button_shuts_down_once():
+    service = make_service()
+    for now, pressed in ((0, False), (1, True), (2.9, True)):
+        await service.update_button(pressed, now)
+    service._system.shutdown.assert_not_awaited()
+    await service.update_button(True, 3.0)
+    await service.update_button(True, 9.0)
+    service._system.shutdown.assert_awaited_once()
+    service._before_shutdown.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_button_held_from_switching_on_is_ignored():
+    service = make_service()
+    for now in (0, 3, 6):
+        await service.update_button(True, now)
+    service._system.shutdown.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_start_takes_over_the_button_and_stop_returns_it():
+    service = make_service()
+    service._probe = lambda: reading(80)
+    await service.start()
+    assert service._system.before_poweroff == service.arm_power_off
+    await service.stop()
+    assert [c.args for c in service._take_button.call_args_list] == [(True,), (False,)]
+
+
+@pytest.mark.asyncio
+async def test_failed_takeover_hands_the_button_back():
+    service = make_service()
+    service._probe = lambda: reading(80)
+    service._take_button.return_value = False
+    await service.start()
+    assert service._button_task is None
+    assert [c.args for c in service._take_button.call_args_list] == [(True,), (False,)]
+    await service.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("rc", "armed"), [(0, 1), (1, 0)])
+async def test_power_cut_only_when_shutdown_is_permitted(monkeypatch, rc, armed):
+    monkeypatch.setattr(system_service, "async_run", AsyncMock(return_value=(rc, "", "")))
+    system = system_service.SystemService()
+    system._is_pi = True
+    system._fire_and_forget = MagicMock()
+    system.before_poweroff = AsyncMock()
+    await system.shutdown()
+    assert system.before_poweroff.await_count == armed
+    system._fire_and_forget.assert_called_once()

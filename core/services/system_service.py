@@ -8,6 +8,7 @@ import asyncio
 import logging
 import platform
 import shutil
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -74,6 +75,8 @@ class SystemService(BaseService):
         # Serialises update/check against update/apply so `git fetch` and
         # `git pull` don't stomp on each other when two admins click at once.
         self._update_lock = asyncio.Lock()
+        # Set by the battery service: its board has to switch itself off.
+        self.before_poweroff: Callable[[], Awaitable[None]] | None = None
 
     async def get_info(self) -> SystemInfo:
         """Gather system information."""
@@ -123,9 +126,18 @@ class SystemService(BaseService):
         """Shutdown the system (fire-and-forget so HTTP response is sent first)."""
         if self._is_pi:
             logger.info("System shutdown initiated...")
+            # The board cuts the power on a timer: only arm it if we may halt.
+            if self.before_poweroff and await self._may_shut_down():
+                await self.before_poweroff()
             self._fire_and_forget("sudo", "shutdown", "-h", "now")
         else:
             logger.info("Shutdown requested (no-op on non-Pi)")
+
+    async def _may_shut_down(self) -> bool:
+        rc, _, stderr = await async_run(["sudo", "-n", "-l", "shutdown", "-h", "now"])
+        if rc != 0:
+            logger.error("Shutdown is not permitted: %s", stderr.strip())
+        return rc == 0
 
     async def reboot(self) -> None:
         """Reboot the system (fire-and-forget so HTTP response is sent first)."""

@@ -17,7 +17,8 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 **Funktionen**
 
 - [ ] Sprachaufnahme direkt in der App (Figur auflegen → aufnehmen)
-- [ ] Akku-Betrieb (PiSugar 3): gebaut, am Gerät noch offen: Warnton hörbar (neben Musik läuft er am Klinkenausgang fehlerfrei durch, HifiBerry ungeprüft), Herunterfahren bei leerem Akku, Akku-Board nach dem Herunterfahren abschalten (liefert sonst weiter Strom)
+- [ ] Akku-Betrieb (PiSugar 3): gebaut, am Gerät noch offen: Warnton hörbar (neben Musik läuft er am Klinkenausgang fehlerfrei durch, HifiBerry ungeprüft), Herunterfahren bei leerem Akku. Ausschalten per Taste samt Abschalten des Boards und Einschalten per Druck am Gerät belegt (2026-12-10)
+- [ ] Abschalten nach Leerlauf wirkt nicht: `timer_service.py` meldet nur `idle_shutdown`, niemand reagiert darauf, die Box fährt nie herunter
 - [ ] Offline-Schalter in der App
 - [ ] WLAN in den Einstellungen wechseln
 - [ ] Dateien von der Box herunterladen

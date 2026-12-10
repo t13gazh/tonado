@@ -1,4 +1,4 @@
-"""Battery monitoring: charge level, low-battery tone, safe shutdown.
+"""Battery monitoring: charge level, low-battery tone, power button, safe shutdown.
 
 Only active when a battery board is detected at startup.
 """
@@ -13,7 +13,14 @@ import wave
 from collections import deque
 from collections.abc import Awaitable, Callable
 
-from core.hardware.battery import BatteryReading, probe_pisugar, read_pisugar
+from core.hardware.battery import (
+    BatteryReading,
+    cut_power_after,
+    probe_pisugar,
+    read_button,
+    read_pisugar,
+    take_over_button,
+)
 from core.services.base import BaseService
 from core.services.config_service import ConfigService
 from core.services.player_service import PlayerService
@@ -30,6 +37,10 @@ SHUTDOWN_PERCENT = 5
 SHUTDOWN_VOLTAGE_MV = 3500
 SHUTDOWN_READINGS = 6  # consecutive polls, about one minute
 MAX_READ_FAILURES = 3
+BUTTON_POLL_SECONDS = 0.2
+BUTTON_HOLD_SECONDS = 2.0
+# Time for the Pi to halt before the board cuts the power.
+POWER_OFF_DELAY_SECONDS = 45
 
 
 def warning_tone(volume: int) -> bytes:
@@ -69,6 +80,9 @@ class BatteryService(BaseService):
         enabled: bool = True,
         probe: Callable[[], BatteryReading | None] = probe_pisugar,
         before_shutdown: Callable[[], Awaitable[None]] | None = None,
+        button: Callable[[], bool | None] = read_button,
+        take_button: Callable[[bool], bool] = take_over_button,
+        power_off: Callable[[int], bool] = cut_power_after,
     ) -> None:
         super().__init__()
         self._config = config
@@ -78,6 +92,13 @@ class BatteryService(BaseService):
         self._enabled = enabled
         self._probe = probe
         self._before_shutdown = before_shutdown
+        self._button = button
+        self._take_button = take_button
+        self._power_off = power_off
+        # A button still held from switching on must not switch off again.
+        self._button_armed = False
+        self._pressed_since: float | None = None
+        self._button_task: asyncio.Task | None = None
         self._tone_error_logged = False
         self._present = False
         self._reading: BatteryReading | None = None
@@ -97,16 +118,48 @@ class BatteryService(BaseService):
         self._present = True
         await self.update(reading)
         self._task = asyncio.create_task(self._poll_loop())
+        self._system.before_poweroff = self.arm_power_off
+        if await asyncio.to_thread(self._take_button, True):
+            self._button_task = asyncio.create_task(self._button_loop())
+        else:
+            # Half taken over would mean a button that does nothing at all.
+            await asyncio.to_thread(self._take_button, False)
         logger.info("Battery detected: %d %%", reading.percent)
 
     async def stop(self) -> None:
-        if self._task:
-            self._task.cancel()
-            try:
-                await self._task
-            except asyncio.CancelledError:
-                pass
-            self._task = None
+        for task in (self._task, self._button_task):
+            if task:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+        self._task = None
+        if self._button_task:
+            self._button_task = None
+            # Without us the board's own hard switch-off has to work again.
+            await asyncio.to_thread(self._take_button, False)
+
+    async def arm_power_off(self) -> None:
+        """Called right before the system halts, whatever triggered it."""
+        if not await asyncio.to_thread(self._power_off, POWER_OFF_DELAY_SECONDS):
+            logger.error("Battery board stays on after shutdown")
+
+    async def update_button(self, pressed: bool | None, now: float) -> None:
+        """Process one button sample; holding it shuts the box down."""
+        if not pressed:
+            self._pressed_since = None
+            if pressed is False:
+                self._button_armed = True
+            return
+        if not self._button_armed:
+            return
+        if self._pressed_since is None:
+            self._pressed_since = now
+        elif now - self._pressed_since >= BUTTON_HOLD_SECONDS:
+            self._button_armed = False
+            logger.info("Power button held, shutting down")
+            await self._shut_down()
 
     def health(self) -> dict:
         if not self._present:
@@ -146,7 +199,8 @@ class BatteryService(BaseService):
             if self._low_readings >= SHUTDOWN_READINGS:
                 # Counting restarts, so a failed shutdown is tried again.
                 self._low_readings = 0
-                await self._shut_down(percent)
+                logger.warning("Battery empty (%d %%), shutting down", percent)
+                await self._shut_down()
                 return
         else:
             self._low_readings = 0
@@ -158,8 +212,7 @@ class BatteryService(BaseService):
                 # device only delays the tone.
                 self._warned = await self._play_tone()
 
-    async def _shut_down(self, percent: int) -> None:
-        logger.warning("Battery empty (%d %%), shutting down", percent)
+    async def _shut_down(self) -> None:
         if self._before_shutdown:
             try:
                 await self._before_shutdown()
@@ -203,3 +256,12 @@ class BatteryService(BaseService):
                 await self.update(await asyncio.to_thread(self._reader))
             except Exception:
                 logger.exception("Battery poll failed")
+
+    async def _button_loop(self) -> None:
+        while True:
+            await asyncio.sleep(BUTTON_POLL_SECONDS)
+            try:
+                pressed = await asyncio.to_thread(self._button)
+                await self.update_button(pressed, asyncio.get_running_loop().time())
+            except Exception:
+                logger.exception("Button poll failed")

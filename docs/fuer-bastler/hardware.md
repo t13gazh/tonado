@@ -48,7 +48,7 @@ Der HifiBerry MiniAmp ist ein kleiner Verstärker, der direkt auf die GPIO-Leist
 
 **Kompatible Lautsprecher:** Jeder kleine Lautsprecher mit 4–8 Ohm und 3–5 Watt. Gibt es ab 3 € bei den üblichen Shops.
 
-> **Hinweis:** Der HifiBerry MiniAmp belegt für die I2S-Audiodaten GPIO 18, 19 und 21; GPIO 25 wird als Amp-Enable verwendet — das funktioniert auch zusammen mit dem RC522 RFID-Reader (getestet).
+> **Hinweis:** Der HifiBerry MiniAmp belegt für die I2S-Audiodaten GPIO 18, 19 und 21, außerdem GPIO 16 (Stummschaltung) und GPIO 26 (Verstärker abschalten). Er funktioniert zusammen mit dem RC522 RFID-Reader (getestet).
 
 ### Option 2: 3.5mm Klinkenausgang
 
@@ -296,14 +296,14 @@ Pin 17 (3.3V)   ← RC522 3.3V
 Pin 19 (MOSI)   ← RC522 MOSI
 Pin 20 (GND)    ← RC522 GND
 Pin 21 (MISO)   ← RC522 MISO
-Pin 22 (GPIO25) ← RC522 RST (+ HifiBerry Amp-Enable, Doppelnutzung OK — s. unten)
+Pin 22 (GPIO25) ← RC522 RST (dauerhaft high, s. unten)
 Pin 23 (SCLK)   ← RC522 SCK
 Pin 24 (CE0)    ← RC522 SDA
 
-HifiBerry MiniAmp belegt zusätzlich: GPIO 18, 19, 21 (I2S)
+HifiBerry MiniAmp belegt zusätzlich: GPIO 18, 19, 21 (I2S), 16 (Mute), 26 (Shutdown)
 ```
 
-> **Doppelnutzung GPIO 25 (RC522 RST + HifiBerry Amp-Enable):** Der HifiBerry MiniAmp nutzt GPIO 25 nur als statisches „Amp einschalten"-Signal (high = Verstärker an). Das ist deshalb unkritisch, weil Tonado den Reset-Pin des RC522 **überhaupt nicht ansteuert**: der Treiber setzt den Chip per Soft-Reset über SPI zurück (`CommandReg` = `0x0F`, `core/hardware/rfid.py`), GPIO 25 wird vom Tonado-Code nie angefasst — es gibt im RFID-Treiber keine GPIO-Bibliothek. Die Leitung bleibt also dauerhaft auf dem Pegel, den der Verstärker braucht. Die Kombination ist auf Pi 3B+ verifiziert.
+> **GPIO 25 (RC522 RST):** Das Install-Script setzt den Pin in der `config.txt` mit `gpio=25=op,dh` dauerhaft auf high, damit der RC522 nicht im Reset bleibt. Tonado steuert den Pin zur Laufzeit nicht an, der Treiber setzt den Chip per Soft-Reset über SPI zurück (`core/hardware/rfid.py`). Der MiniAmp nutzt GPIO 25 nicht ([HifiBerry: GPIO-Belegung](https://www.hifiberry.com/docs/hardware/gpio-usage-of-hifiberry-boards/)).
 
 ## Troubleshooting
 

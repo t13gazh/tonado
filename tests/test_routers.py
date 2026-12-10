@@ -2056,6 +2056,8 @@ async def test_wifi_switch_success_finalizes_setup(client, tmp_path, monkeypatch
     assert not marker.exists()
     found = (await c.get("/api/setup/wifi/switch-result")).json()
     assert found["state"] == "found" and found["ip"]
+    assert not wifi._address_delivered.is_set()  # reading alone is no delivery
+    await c.get("/api/setup/wifi/switch-result?ack=true")
     await _wait_switch_done(wifi)
 
     result = (await c.get("/api/setup/wifi/switch-result")).json()

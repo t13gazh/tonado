@@ -157,6 +157,7 @@
 
 	async function runWifiTest() {
 		testError = '';
+		testedIp = '';
 		status = 'testing';
 
 		const ssid = wifiSsid || wifiStatus?.ssid || '';
@@ -201,6 +202,8 @@
 			if (status !== 'testing' || redirecting) return;
 			try {
 				const res = await setupApi.wifiSwitchResult();
+				// Tell the box the address arrived, so it can move on.
+				if (res.state === 'found') await setupApi.wifiSwitchResult(true);
 				if (res.state === 'failed') {
 					testError = mapBackendError(res.error, ssid) || t('setup.wifi_error');
 					status = 'failed';
@@ -213,12 +216,10 @@
 					return;
 				}
 			} catch {
-				/* setup network is gone — keep trying, the box may be on the home WiFi */
-				await pollOnce();
-				if (redirecting) return;
+				/* setup network is gone — it comes back with the box's address */
 			}
 			if (Date.now() - startedAt > SWITCH_TIMEOUT_MS) {
-				// No answer over this connection: keep looking, the scan finds the box.
+				// Phone not back yet: show the instructions and keep asking.
 				status = 'switching';
 				startPolling();
 				return;
@@ -246,14 +247,16 @@
 	let reachTimer: ReturnType<typeof setInterval> | null = null;
 
 	async function checkAddress() {
-		if (redirecting || !testedIp) return;
-		if (await probeImage(`http://${testedIp}${PROBE_PATH}`, 2_000)) {
+		if (redirecting) return;
+		if (testedIp && (await probeImage(`http://${testedIp}${PROBE_PATH}`, 2_000))) {
 			await handleReached(`http://${testedIp}/api/health`);
 			return;
 		}
-		// Still on the setup network: the final switch may have failed.
+		// On the setup network: pick up a late address or a failed final switch.
 		try {
 			const res = await setupApi.wifiSwitchResult();
+			if (res.ip) testedIp = res.ip;
+			if (res.state === 'found') await setupApi.wifiSwitchResult(true);
 			if (res.state === 'failed' && !redirecting) {
 				stopPolling();
 				testError = mapBackendError(res.error, wifiName) || t('setup.wifi_error');

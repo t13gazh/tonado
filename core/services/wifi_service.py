@@ -853,6 +853,8 @@ class WifiService(BaseService):
         ip: str | None = None
         try:
             ok, error, ip = await self._probe_within_budget(ssid, password)
+            if ok and not ip:
+                logger.warning("No address after joining, cannot tell the phone")
             if ok and ip:
                 await self._announce_address(ip)
                 ok, error, final_ip = await self._probe_within_budget(ssid, password)

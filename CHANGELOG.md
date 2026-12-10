@@ -9,7 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
-- **Nach der Einrichtung nennt die Box dem Handy ihre Adresse.** Bisher musste das Handy die Box im Heimnetz suchen, was auf Android nicht funktionierte. Jetzt verbindet sich die Box mit dem Heim-WLAN, holt das Einrichtungs-WLAN noch einmal kurz zurück, nennt ihre Adresse und wechselt dann endgültig. Fragt kein Handy nach, schließt sie nach zwei Minuten von selbst ab. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
+- **Nach der Einrichtung nennt die Box dem Handy ihre Adresse.** Bisher musste das Handy die Box im Heimnetz suchen, was auf Android nicht funktionierte. Jetzt verbindet sich die Box mit dem Heim-WLAN, holt das Einrichtungs-WLAN noch einmal kurz zurück, nennt ihre Adresse und wechselt dann endgültig. Fragt kein Handy nach, schließt sie nach zwei Minuten von selbst ab. Die Seite leitet nicht mehr zu früh weiter, merkt sich bei einem neuen Versuch keine alte Adresse und nimmt die Adresse auch dann noch an, wenn das Handy spät zurückkommt. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
 
 ### Verbessert
 

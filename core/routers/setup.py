@@ -338,11 +338,12 @@ async def wifi_switch(
 
 @router.get("/wifi/switch-result")
 async def wifi_switch_result(
+    ack: bool = False,
     wifi: WifiService = Depends(get_wifi_service),
 ) -> dict:
     """State of the switch: idle | running | found | ok | failed (+ error, ip)."""
     result = wifi.switch_result()
-    if result["state"] == "found":
+    if ack and result["state"] == "found":
         wifi.mark_address_delivered()
     return result
 

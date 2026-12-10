@@ -181,7 +181,7 @@ export default {
 	'setup.complete_ready_title': "Done! Your box is called {name}.",
 	'setup.complete_switch_instruction': 'Now connect your phone to {wifi_name}. This page will reload automatically.',
 	'setup.complete_switch_generic': 'Now connect your phone to your home WiFi. This page will reload automatically.',
-	'setup.complete_open_box': 'Open the box',
+	'setup.complete_open_box': 'Open the box (join your WiFi first)',
 	'setup.complete_qr_hint': "The QR code is for a second device: scan it with that camera and the box opens. On this phone just wait, the page then opens the box itself.",
 	'setup.complete_router_hint': "Box not opening? Your router's device list (for example the Fritz!Box) shows it as \"tonado\" with its address.",
 	'setup.complete_qr_label': 'Find the box',

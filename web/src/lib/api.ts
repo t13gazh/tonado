@@ -610,9 +610,9 @@ export const setupApi = {
 			method: 'POST',
 			body: JSON.stringify({ ssid, password }),
 		}),
-	wifiSwitchResult: () =>
+	wifiSwitchResult: (ack = false) =>
 		request<{ state: 'idle' | 'running' | 'found' | 'ok' | 'failed'; error: string | null; ip: string | null }>(
-			'/setup/wifi/switch-result',
+			`/setup/wifi/switch-result${ack ? '?ack=true' : ''}`,
 			{ timeoutMs: 4_000 }
 		),
 };

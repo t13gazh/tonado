@@ -180,7 +180,7 @@ export default {
 	'setup.complete_ready_title': 'Fertig! Deine Box heißt {name}.',
 	'setup.complete_switch_instruction': 'Verbinde dein Handy jetzt mit {wifi_name}. Die Seite lädt gleich automatisch neu.',
 	'setup.complete_switch_generic': 'Verbinde dein Handy jetzt mit deinem Heim-WLAN. Die Seite lädt gleich automatisch neu.',
-	'setup.complete_open_box': 'Box öffnen',
+	'setup.complete_open_box': 'Box öffnen (erst im Heim-WLAN)',
 	'setup.complete_qr_hint': 'Der QR-Code ist für ein zweites Gerät: Mit dessen Kamera scannen, dann öffnet sich die Box. Auf diesem Handy wartest du einfach, die Seite öffnet die Box dann selbst.',
 	'setup.complete_router_hint': 'Öffnet sich die Box nicht? In der Geräteliste deines Routers (zum Beispiel der Fritz!Box) steht sie als „tonado“, dort siehst du ihre Adresse.',
 	'setup.complete_qr_label': 'Box finden',

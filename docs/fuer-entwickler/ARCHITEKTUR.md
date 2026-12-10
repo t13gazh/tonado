@@ -52,7 +52,7 @@ Tonado folgt einer **Service-Architektur**: Unabhängige Python-Services kommuni
                   :6600  SPI   Pins  Bus    WAL
 ```
 
-## Services im Überblick (Stand: Arbeitsstand `c15887d`, nach v0.4.1-beta)
+## Services im Überblick (Stand: Arbeitsstand `086cb7b`, nach v0.4.1-beta)
 
 Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
 
@@ -73,7 +73,7 @@ Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `playlist_service` | `core/services/playlist_service.py` | ~270 | User-Playlists quer über Library/Streams/Podcasts |
 | `card_service` | `core/services/card_service.py` | ~280 | RFID-Scan-Loop, Mapping, 2s-Cooldown, Resume-Position |
 | `setup_wizard` | `core/services/setup_wizard.py` | ~365 | First-Boot-State-Machine, Hardware-Fingerprint |
-| `backup_service` | `core/services/backup_service.py` | ~375 | Export/Import von Config, Karten, Radio-Sendern, Podcast-Feeds und Playlisten als JSON (Details: [Backup-Format](../fuer-bastler/backup-details.md)) |
+| `backup_service` | `core/services/backup_service.py` | ~385 | Export/Import von Config, Karten, Radio-Sendern, Podcast-Feeds und Playlisten als JSON (Details: [Backup-Format](../fuer-bastler/backup-details.md)) |
 | `library_service` | `core/services/library_service.py` | ~385 | Media-Ordner verwalten, Upload-Pfade, Cover-Art, Dauer |
 | `stream_service` | `core/services/stream_service.py` | ~390 | Radio + Podcasts (RSS), httpx-basiert mit SSRF-Schutz |
 | `timer_service` | `core/services/timer_service.py` | ~390 | Sleep-Timer, Volume-Enforcement, Idle-Loop, Resume-Save |
@@ -83,7 +83,7 @@ Tonado hat aktuell 24 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `system_service` | `core/services/system_service.py` | ~620 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
 | `wifi_service` | `core/services/wifi_service.py` | ~1195 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
 
-Tests: 588 gesammelt, davon 587 grün und 1 übersprungen (gemessen am Arbeitsstand `c15887d` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
+Tests: 600 gesammelt, davon 599 grün und 1 übersprungen (gemessen am Arbeitsstand `086cb7b` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
 
 ## Services im Detail
 

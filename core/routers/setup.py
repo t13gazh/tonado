@@ -17,6 +17,7 @@ from core.dependencies import (
     get_wifi_service,
     require_tier,
 )
+from core.services import address_announcer
 from core.services.auth_service import AuthService, AuthTier
 from core.services.config_service import ConfigService
 from core.services.system_service import SystemService
@@ -307,8 +308,9 @@ async def wifi_switch(
     """Switch the box from the setup AP to the home WiFi (single radio).
 
     All checks run BEFORE the AP is touched. The switch itself runs in the
-    background: once the AP is down the phone cannot receive an answer, so it
-    polls GET /wifi/switch-result instead. On failure the setup AP comes back.
+    background: once the AP is down the phone cannot receive an answer, so the
+    box speaks its new address. On failure the setup AP comes back and the
+    phone can read why from GET /wifi/switch-result.
     """
     _require_setup_incomplete(wizard)
     if WifiService.SETUP_COMPLETE_MARKER.exists():
@@ -328,24 +330,28 @@ async def wifi_switch(
     if wifi.switch_in_flight():
         raise HTTPException(409, "Die Verbindung wird gerade hergestellt.")
 
-    async def on_success() -> None:
+    async def on_success(ip: str | None) -> None:
         await config.set("wifi.ssid", req.ssid)
+        # A pending audio reboot ends this process: speak after the next boot.
+        reboot_pending = bool(await config.get("audio.reboot_pending"))
+        if reboot_pending:
+            await config.set("setup.announce_pending", True)
         await _finalize_online(wifi, wizard, monitor, config, system)
+        if ip and not reboot_pending:
+            await address_announcer.announce_address(ip)
 
-    wifi.start_switch(req.ssid, req.password, on_success)
+    wifi.start_switch(
+        req.ssid, req.password, on_success, address_announcer.announce_failure
+    )
     return {"status": "started"}
 
 
 @router.get("/wifi/switch-result")
 async def wifi_switch_result(
-    ack: bool = False,
     wifi: WifiService = Depends(get_wifi_service),
 ) -> dict:
-    """State of the switch: idle | running | found | ok | failed (+ error, ip)."""
-    result = wifi.switch_result()
-    if ack and result["state"] == "found":
-        wifi.mark_address_delivered()
-    return result
+    """State of the switch: idle | running | ok | failed (+ error, ip)."""
+    return wifi.switch_result()
 
 
 @router.post("/cancel-probe")

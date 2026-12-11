@@ -24,6 +24,7 @@ from core.hardware.gpio_buttons import (
     MockGpioButtonScanner,
 )
 from core.routers import auth, buttons, cards, config, library, player, playlists, setup, streams, system
+from core.services import address_announcer
 from core.services.button_service import ButtonService
 from core.services.auth_service import AuthService
 from core.services.backup_service import BackupService
@@ -299,6 +300,22 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     }
 
 
+async def announce_pending_address(
+    config: ConfigService, wifi: WifiService
+) -> None:
+    """Speak the address after the audio reboot that ended the setup."""
+    if not await config.get("setup.announce_pending"):
+        return
+    await config.set("setup.announce_pending", False)
+    for _ in range(30):
+        ip = (await wifi.status()).ip_address
+        if ip and ip != "192.168.4.1":
+            await address_announcer.announce_address(ip)
+            return
+        await asyncio.sleep(2)
+    logger.warning("No address after the reboot, nothing to announce")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Start and stop all services with the FastAPI app lifecycle."""
@@ -315,8 +332,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     for key, value in services.items():
         setattr(app.state, key, value)
 
+    announcement = asyncio.create_task(
+        announce_pending_address(services["config_service"], services["wifi_service"])
+    )
     logger.info("Tonado ready — listening on %s:%d", settings.host, settings.port)
     yield
+    announcement.cancel()
 
     # Shutdown — stop all services in reverse startup order
     logger.info("Shutting down Tonado...")

@@ -15,12 +15,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
-- **Die Einrichtung sagt deutlich, dass das Handy zurück zu „Tonado-Setup“ muss.** Manche Android-Handys verbinden sich nicht von selbst wieder, und der Hinweis stand versteckt in einem langen Absatz. Beim Warten ist das jetzt die einzige Aufgabe auf dem Bildschirm, und die Box wartet 5 statt 2 Minuten auf das Handy.
 - **„Automatisch ausschalten" schaltet die Box jetzt wirklich aus.** Die Einstellung gab es seit Langem, gewirkt hat sie nie: Die Box merkte, dass sie lange nichts zu tun hatte, sagte es aber nur sich selbst und lief weiter. Wer sie gesetzt hatte, musste trotzdem den Stecker ziehen.
 - **Jedes Ausschalten merkt sich die Stelle in der Geschichte.** Bisher tat das nur das Abschalten bei leerem Akku. Über „Pi ausschalten" in der App ging die Hörposition verloren, und beim automatischen Ausschalten wäre es genauso gewesen.
 - **Die Sicherungsdatei bleibt auch künftig frei von Geheimnissen.** Sie enthielt schon vorher keine PINs und keine WLAN-Passwörter. Der Filter dahinter hatte aber keinen einzigen Test und kannte nur die heute verwendeten Schreibweisen — kämen später Einstellungen mit anderem Namen dazu, wäre die Zusage still gebrochen. Für dich ändert sich nichts.
 - **Podcasts im fertigen Image.** Der Ordner über der Musik gehörte `root`, die Box konnte den Podcast-Ordner nicht anlegen und der Radio- und Podcast-Dienst startete nicht.
-- **Nach der Einrichtung nennt die Box dem Handy ihre Adresse.** Bisher musste das Handy die Box im Heimnetz suchen, was auf Android nicht funktionierte. Jetzt verbindet sich die Box mit dem Heim-WLAN, holt das Einrichtungs-WLAN noch einmal kurz zurück, nennt ihre Adresse und wechselt dann endgültig. Fragt kein Handy nach, schließt sie nach zwei Minuten von selbst ab. Die Seite leitet nicht mehr zu früh weiter, merkt sich bei einem neuen Versuch keine alte Adresse und nimmt die Adresse auch dann noch an, wenn das Handy spät zurückkommt. Beim QR-Code steht jetzt immer der Hinweis, dass er für ein zweites Gerät ist. Am Gerät noch nicht bestätigt.
+- **Nach der Einrichtung liest die Box ihre Adresse laut vor.** Bisher musste das Handy die Box im Heimnetz suchen oder sich noch einmal mit dem Einrichtungs-WLAN verbinden; beides klappte auf Android nicht. Jetzt wechselt die Box endgültig ins Heim-WLAN und sagt die Adresse viermal an, Ziffer für Ziffer. Klappt der Wechsel nicht, sagt sie auch das, und das Einrichtungs-WLAN ist wieder da. Die Stimme ist vorab aufgenommen (Piper, Datensatz „Thorsten“, CC0), die Box braucht dafür kein Internet. Am Gerät noch nicht bestätigt.
 
 ### Verbessert
 

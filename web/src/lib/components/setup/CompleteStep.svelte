@@ -1,23 +1,18 @@
 <script lang="ts" module>
 	/**
 	 * Exported so the parent wizard can branch on CompleteStep's internal state.
-	 * `intro`    → informed-consent screen, waits for primary button click
-	 * `testing`  → the box is switching to the home WiFi (polling the result)
-	 * `failed`   → test failed, user may retry or go back to WiFi step
-	 * `switching`→ WiFi OK, waiting for the phone to reach the box on the new net
-	 * `timeout`  → 5 min of polling without the phone finding the box
-	 * `done`     → box was reached (before the auto-redirect fires)
+	 * `intro`     → tells the parent to get pen and paper, waits for the button
+	 * `switching` → the box moves to the home WiFi and speaks its address
+	 * `failed`    → the switch failed, user may retry or go back to WiFi step
 	 */
-	export type CompleteStepStatus = 'intro' | 'testing' | 'failed' | 'switching' | 'timeout' | 'done';
+	export type CompleteStepStatus = 'intro' | 'switching' | 'failed';
 </script>
 
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n';
-	import { PROBE_PATH, probeImage } from '$lib/utils/discover-box';
 	import { setupApi, type HardwareDetection, type SystemInfoData, type WifiStatus } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 	import QRCode from '$lib/components/setup/QRCode.svelte';
 
@@ -61,23 +56,16 @@
 	}: Props = $props();
 
 	// ─── State machine ─────────────────────────────────────────────────────
-	// Intro is the default: the user must click "Jetzt einrichten" before we
-	// start the WiFi test. This prevents the "auto-nav + spinner" surprise.
+	// Intro is the default: the parent must be ready to listen before the box
+	// leaves its network.
 	let status = $state<CompleteStepStatus>('intro');
 	let testError = $state<string>('');
-	let testedIp = $state<string>('');
-
-	/** Progress-message bucket while polling: 0=<30s, 30=30–60s, 60=60–90s, 90=>=90s. */
-	let progressStage = $state<0 | 30 | 60 | 90>(0);
+	let starting = $state(false);
 
 	/** iOS detection for the Safari/mDNS hint. One-shot on first paint. */
 	const isIos = typeof navigator !== 'undefined'
 		&& /iPad|iPhone|iPod/.test(navigator.userAgent)
 		&& !(window as { MSStream?: unknown }).MSStream;
-
-	/** Shown briefly before `window.location.href` fires so the user sees a
-	 *  success blip instead of a hard redirect. */
-	let showSuccessToast = $state(false);
 
 	// ─── Offline finish ────────────────────────────────────────────────────
 	// Offline mode is a terminal screen: no test, no polling, no QR-rejoin. The
@@ -115,10 +103,10 @@
 	const hostnameFull = $derived(`${hostnameBase}.local`);
 	const hostnameUrl = $derived(`http://${hostnameFull}/`);
 
-	// IP comes either from the test result or from the pre-existing WiFi status.
-	// 192.168.4.1 is the box's own setup network, useless after the switch.
+	// Only known when the box was already on the home WiFi. 192.168.4.1 is its
+	// own setup network, useless after the switch.
 	const ipAddress = $derived(
-		testedIp || (wifiStatus?.ip_address === '192.168.4.1' ? '' : wifiStatus?.ip_address ?? '')
+		wifiStatus?.ip_address === '192.168.4.1' ? '' : wifiStatus?.ip_address ?? ''
 	);
 	const ipUrl = $derived(ipAddress ? `http://${ipAddress}/` : '');
 
@@ -150,129 +138,55 @@
 		return raw;
 	}
 
-	// ─── Intro → testing (informed-consent flow) ──────────────────────────
-	async function startTest() {
-		await runWifiTest();
+	// ─── Switch to the home WiFi ──────────────────────────────────────────
+	// There is no way back for the answer: the box drops its own network and
+	// speaks its address. Only a failed switch brings "Tonado-Setup" back, so
+	// we keep asking for that one case.
+	const WATCH_INTERVAL_MS = 3_000;
+	let watchTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function stopWatching() {
+		if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
 	}
 
-	async function runWifiTest() {
-		testError = '';
-		testedIp = '';
-		status = 'testing';
-
-		const ssid = wifiSsid || wifiStatus?.ssid || '';
-		if (!ssid) {
-			// No credentials at all → skip to switching; the box may already be
-			// on the home WiFi.
-			status = 'switching';
-			startPolling();
-			return;
-		}
-
-		try {
-			// Returns at once (202). From here on the box drops its own network,
-			// so the answer cannot come back on this connection: we poll for it.
-			await setupApi.wifiSwitch(ssid, wifiPassword);
-		} catch (e) {
-			testError = e instanceof Error ? e.message : t('setup.wifi_error');
-			status = 'failed';
-			return;
-		}
-		pollSwitchResult(ssid);
-	}
-
-	// While the setup network is down every request fails; the phone either
-	// rejoins "Tonado-Setup" (switch failed → result says why) or lands on the
-	// home WiFi (switch worked → the box is reachable via tonado.local / IP).
-	// Android cannot resolve tonado.local from a fetch, so on most phones this is the
-	// normal path: show the "reconnect your phone" screen (QR + address) soon after the
-	// switch instead of leaving a spinner running for minutes.
-	// Outlasts the box: switching (90 s) plus waiting for the phone (300 s).
-	const SWITCH_TIMEOUT_MS = 400_000;
-	let switchTimer: ReturnType<typeof setTimeout> | null = null;
-
-	function stopSwitchPolling() {
-		if (switchTimer) { clearTimeout(switchTimer); switchTimer = null; }
-	}
-
-	function pollSwitchResult(ssid: string) {
-		const startedAt = Date.now();
+	function watchForFailure(ssid: string) {
 		const tick = async () => {
-			switchTimer = null;
-			if (status !== 'testing' || redirecting) return;
 			try {
 				const res = await setupApi.wifiSwitchResult();
-				// Tell the box the address arrived, so it can move on.
-				if (res.state === 'found') await setupApi.wifiSwitchResult(true);
 				if (res.state === 'failed') {
 					testError = mapBackendError(res.error, ssid) || t('setup.wifi_error');
 					status = 'failed';
 					return;
 				}
-				if (res.state === 'found' || res.state === 'ok') {
-					if (res.ip) testedIp = res.ip;
-					status = 'switching';
-					startPolling();
-					return;
-				}
+				if (res.state === 'ok') return;
 			} catch {
-				/* setup network is gone — it comes back with the box's address */
+				/* expected: the setup network is gone */
 			}
-			if (Date.now() - startedAt > SWITCH_TIMEOUT_MS) {
-				// Phone not back yet: show the instructions and keep asking.
-				status = 'switching';
-				startPolling();
-				return;
-			}
-			switchTimer = setTimeout(tick, POLL_INTERVAL_MS);
+			watchTimer = setTimeout(tick, WATCH_INTERVAL_MS);
 		};
-		switchTimer = setTimeout(tick, POLL_INTERVAL_MS);
+		watchTimer = setTimeout(tick, WATCH_INTERVAL_MS);
 	}
 
-	// ─── Polling: wait for the box on the new network ──────────────────────
-	const POLL_INTERVAL_MS = 2_000;
-	const PROGRESS_30_MS = 30_000;
-	const PROGRESS_60_MS = 60_000;
-	const PROGRESS_90_MS = 90_000;
-	const POLL_TIMEOUT_MS = 300_000; // 5 min — hard stop
-	let pollTimer: ReturnType<typeof setInterval> | null = null;
-	let progressTimers: ReturnType<typeof setTimeout>[] = [];
-	let hardTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
-	let redirecting = false;
+	async function startSwitch() {
+		if (starting) return;
+		starting = true;
+		testError = '';
+		stopWatching();
 
-	// ─── Waiting for the phone to join the home network ───────────────────
-	// The box told us its address. An image load reaches it without CORS and
-	// succeeds as soon as the phone is on the same network.
-	const REACH_INTERVAL_MS = 3_000;
-	let reachTimer: ReturnType<typeof setInterval> | null = null;
-
-	async function checkAddress() {
-		if (redirecting) return;
-		if (testedIp && (await probeImage(`http://${testedIp}${PROBE_PATH}`, 2_000))) {
-			await handleReached(`http://${testedIp}/api/health`);
-			return;
-		}
-		// On the setup network: pick up a late address or a failed final switch.
+		const ssid = wifiSsid || wifiStatus?.ssid || '';
 		try {
-			const res = await setupApi.wifiSwitchResult();
-			if (res.ip) testedIp = res.ip;
-			if (res.state === 'found') await setupApi.wifiSwitchResult(true);
-			if (res.state === 'failed' && !redirecting) {
-				stopPolling();
-				testError = mapBackendError(res.error, wifiName) || t('setup.wifi_error');
-				status = 'failed';
+			// No credentials → the box is already on the home WiFi.
+			if (ssid) {
+				await setupApi.wifiSwitch(ssid, wifiPassword);
+				watchForFailure(ssid);
 			}
-		} catch {
-			/* expected once the phone has left the setup network */
+			status = 'switching';
+		} catch (e) {
+			testError = e instanceof Error ? e.message : t('setup.wifi_error');
+			status = 'failed';
+		} finally {
+			starting = false;
 		}
-	}
-
-	function startDiscovery() {
-		reachTimer ??= setInterval(checkAddress, REACH_INTERVAL_MS);
-	}
-
-	function stopDiscovery() {
-		if (reachTimer) { clearInterval(reachTimer); reachTimer = null; }
 	}
 
 	// Load the QR library while the setup network is still up: it is fetched
@@ -280,128 +194,11 @@
 	// finish, which left a blank white square on the final screen.
 	onMount(() => { void import('qrcode'); });
 
-	function startPolling() {
-		if (pollTimer) return;
-		progressStage = 0;
-		startDiscovery();
-		// Staggered progress hints.
-		progressTimers = [
-			setTimeout(() => { progressStage = 30; }, PROGRESS_30_MS),
-			setTimeout(() => { progressStage = 60; }, PROGRESS_60_MS),
-			setTimeout(() => { progressStage = 90; }, PROGRESS_90_MS),
-		];
-		// Hard stop after POLL_TIMEOUT_MS → timeout state (QR-first fallback UI).
-		hardTimeoutTimer = setTimeout(() => {
-			if (status === 'switching') {
-				stopPolling();
-				status = 'timeout';
-			}
-		}, POLL_TIMEOUT_MS);
-
-		pollTimer = setInterval(pollOnce, POLL_INTERVAL_MS);
-		// Fire first poll immediately so the happy path is instantaneous on
-		// same-network testing (dev).
-		void pollOnce();
-	}
-
-	function stopPolling() {
-		stopDiscovery();
-		if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-		progressTimers.forEach((tm) => clearTimeout(tm));
-		progressTimers = [];
-		if (hardTimeoutTimer) { clearTimeout(hardTimeoutTimer); hardTimeoutTimer = null; }
-	}
-
-	function retryPolling() {
-		// Reset state and poll again. User-initiated from timeout screen.
-		status = 'switching';
-		startPolling();
-	}
-
-	/**
-	 * Probe both addresses in parallel with short per-request timeouts.
-	 * First successful response wins; we then ask the box to finalise setup
-	 * and redirect the browser to the canonical hostname URL.
-	 *
-	 * NB: Cross-origin fetches to `http://tonado.local/api/health` will be
-	 * blocked by the browser when the page itself is served from a different
-	 * origin (e.g. captive portal IP). We use `mode: 'no-cors'` so an
-	 * *opaque* success still counts — we don't need the body, only "reached".
-	 */
-	async function pollOnce() {
-		// With a known address checkAddress() does the work; tonado.local could
-		// otherwise answer while the phone is still on the setup network.
-		if (redirecting || testedIp) return;
-		const candidates: string[] = [];
-		if (hostnameUrl) candidates.push(`${hostnameUrl}api/health`);
-		if (ipUrl) candidates.push(`${ipUrl}api/health`);
-		if (candidates.length === 0) return;
-
-		const attempts = candidates.map((url) => probe(url).then((ok) => (ok ? url : null)));
-		const reached = (await Promise.all(attempts)).find((u) => u);
-		if (reached) {
-			await handleReached(reached);
-		}
-	}
-
-	async function probe(url: string): Promise<boolean> {
-		try {
-			const ctrl = new AbortController();
-			const to = setTimeout(() => ctrl.abort(), 1_500);
-			const res = await fetch(url, {
-				method: 'GET',
-				mode: 'no-cors',
-				cache: 'no-store',
-				signal: ctrl.signal,
-			});
-			clearTimeout(to);
-			// `no-cors` → opaque response, `res.ok` is false but `res.type === 'opaque'`
-			// counts as "reachable". Same-origin responses come back with `ok=true`.
-			return res.ok || res.type === 'opaque';
-		} catch {
-			return false;
-		}
-	}
-
-	async function handleReached(reachedBaseHealthUrl: string) {
-		if (redirecting) return;
-		redirecting = true;
-		stopPolling();
-		status = 'done';
-
-		// Determine base (strip /api/health).
-		const base = reachedBaseHealthUrl.replace(/api\/health$/, '');
-
-		// Small success toast before the hard redirect. 1.5s is enough to register
-		// but short enough not to drag. A screen-reader-friendly role="status" is
-		// attached to the toast in the template.
-		showSuccessToast = true;
-
-		// Prefer the mDNS URL for the final redirect so the user lands on a
-		// stable, shareable address (the DHCP IP may change).
-		const target = hostnameUrl && reachedBaseHealthUrl.includes(hostnameBase) ? hostnameUrl : base;
-
-		setTimeout(() => {
-			window.location.href = target;
-		}, 1_500);
-	}
-
 	// Cleanup on unmount.
-	$effect(() => {
-		return () => { stopPolling(); stopSwitchPolling(); };
-	});
+	$effect(() => stopWatching);
 
 	// Combine an external error from the page with our internal testError.
 	const displayError = $derived(testError || error);
-
-	// Derived UI helpers
-	const progressHint = $derived.by(() => {
-		if (status !== 'switching') return '';
-		if (progressStage === 30) return t('setup.complete_progress_30');
-		if (progressStage === 60) return t('setup.complete_progress_60');
-		if (progressStage === 90) return t('setup.complete_progress_90', { ssid: wifiName || '' });
-		return '';
-	});
 </script>
 
 <!-- Polite live region for state transitions — screen readers will read the
@@ -497,19 +294,12 @@
 		</div>
 		<button
 			type="button"
-			onclick={startTest}
+			onclick={startSwitch}
+			disabled={starting}
 			class="w-full max-w-xs py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium transition-colors min-h-11 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
 		>
 			{t('setup.complete_intro_start')}
 		</button>
-
-	{:else if status === 'testing'}
-		<!-- State 1: testing WiFi credentials -->
-		<div class="w-20 h-20 rounded-full bg-primary/15 flex items-center justify-center">
-			<Spinner size="lg" />
-		</div>
-		<h2 class="text-xl font-bold text-text">{t('setup.complete_testing')}</h2>
-		<p class="text-base text-text max-w-xs">{t('setup.complete_testing_hint')}</p>
 
 	{:else if status === 'failed'}
 		<!-- State 2: test failed — retry or back to WiFi step -->
@@ -527,7 +317,8 @@
 		<div class="w-full max-w-xs flex flex-col gap-2">
 			<button
 				type="button"
-				onclick={runWifiTest}
+				onclick={startSwitch}
+				disabled={starting}
 				class="w-full py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium transition-colors min-h-11 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
 			>
 				{t('setup.complete_retry')}
@@ -543,171 +334,63 @@
 			{/if}
 		</div>
 
-	{:else if status === 'timeout'}
-		<!-- State 4: polling exhausted — QR-first fallback. -->
-		<div class="w-16 h-16 rounded-full bg-amber-500/15 flex items-center justify-center">
-			<Icon name="alert-triangle" size={32} class="text-amber-400" strokeWidth={2} />
+	{:else}
+		<!-- The box has left this network: nothing here can update any more. -->
+		<div class="w-16 h-16 rounded-full bg-primary/15 flex items-center justify-center">
+			<Icon name="speaker" size={32} class="text-primary" strokeWidth={2} />
 		</div>
 		<div>
-			<h2 class="text-xl font-bold text-text mb-2">{t('setup.complete_timeout_title')}</h2>
-			<p class="text-sm text-text-muted max-w-xs mx-auto">{t('setup.complete_timeout_body')}</p>
+			<h2 class="text-2xl font-bold text-text mb-2">{t('setup.complete_listen_title')}</h2>
+			<p class="text-base text-text max-w-xs mx-auto">{t('setup.complete_listen_body')}</p>
 		</div>
 
-		<!-- Prominent QR — the recovery path. -->
-		<QRCode
-			value={qrValue}
-			size={220}
-			level="Q"
-			ariaLabel={t('setup.complete_qr_label')}
-			fallbackLabel={hostnameFull}
-		/>
-		<div class="text-xs text-text-muted">
-			<span>{t('setup.complete_address')}:</span>
-			<span class="text-primary font-medium">{hostnameFull}</span>
-		</div>
-		<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_qr_hint')}</p>
-		<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_router_hint')}</p>
-
-		<div class="w-full max-w-xs flex flex-col gap-2">
-			<button
-				type="button"
-				onclick={retryPolling}
-				class="w-full py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium transition-colors min-h-11 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-			>
-				{t('setup.complete_timeout_retry')}
-			</button>
-			{#if onBackToWifi}
-				<button
-					type="button"
-					onclick={onBackToWifi}
-					class="w-full py-3 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors min-h-11 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-				>
-					{t('setup.complete_back_to_wifi')}
-				</button>
-			{/if}
-		</div>
-
-	{:else}
-		<!-- State 3 + 5: switching / done — ready screen with big box name. -->
-		<div class="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center">
-			<Icon name="check" size={32} class="text-green-500" strokeWidth={2.5} />
-		</div>
-
-		<!-- Emotional headline: "Fertig!" big, box name even bigger & accent-coloured. -->
-		<div class="flex flex-col items-center gap-1">
-			<h2 class="text-2xl font-bold text-text">{t('setup.complete_done_heading')}</h2>
-			<p class="text-sm text-text-muted">{t('setup.complete_box_name_label')}</p>
-			<p class="text-3xl font-extrabold text-primary tracking-tight">{hostnameBase}</p>
-		</div>
-
-		<!-- .local explainer — demystifies the address for non-technical parents. -->
-		<p class="text-xs text-text-muted max-w-sm">
-			{t('setup.complete_local_explainer', { hostname: hostnameBase })}
-		</p>
-
-		<!-- Numbered WLAN-switch instructions. -->
-		{#if wifiName}
-			<ol class="w-full max-w-sm bg-surface-light rounded-xl p-4 text-left space-y-2 text-sm text-text">
+		<ol class="w-full max-w-sm bg-surface-light rounded-xl p-4 text-left space-y-2 text-sm text-text">
+			{#each [
+				t('setup.complete_listen_step1'),
+				wifiName ? t('setup.complete_listen_step2', { ssid: wifiName }) : t('setup.complete_listen_step2_generic'),
+				t('setup.complete_listen_step3')
+			] as step, i}
 				<li class="flex gap-3">
-					<span class="shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary font-semibold text-xs flex items-center justify-center">1</span>
-					<span>{t('setup.complete_switch_step1')}</span>
+					<span class="shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary font-semibold text-xs flex items-center justify-center">{i + 1}</span>
+					<span>{step}</span>
 				</li>
-				<li class="flex gap-3">
-					<span class="shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary font-semibold text-xs flex items-center justify-center">2</span>
-					<span>{t('setup.complete_switch_step2', { ssid: wifiName })}</span>
-				</li>
-				<li class="flex gap-3">
-					<span class="shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary font-semibold text-xs flex items-center justify-center">3</span>
-					<span>{t('setup.complete_switch_step3')}</span>
-				</li>
-			</ol>
+			{/each}
+		</ol>
 
-			<!-- iOS-only deep link to the WiFi settings. It was rendered on every
-				 phone before: on Android the scheme is unknown, so tapping it did
-				 nothing at all — a dead button at the one moment the parent needs
-				 to get somewhere. Only offer it where it works. -->
-			{#if isIos}
-				<a
-					href="App-prefs:root=WIFI"
-					class="inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors min-h-11"
-				>
-					<Icon name="wifi" size={16} />
-					{t('setup.complete_wifi_settings_button')}
-				</a>
-			{/if}
-		{:else}
-			<p class="text-sm text-text-muted max-w-xs">{t('setup.complete_switch_generic')}</p>
-		{/if}
+		<p class="text-sm text-text max-w-sm">{t('setup.complete_listen_failed')}</p>
 
-		{#if ipUrl}
+		{#if isIos}
 			<a
-				href={ipUrl}
-				class="w-full max-w-sm py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium min-h-11"
+				href="App-prefs:root=WIFI"
+				class="inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors min-h-11"
 			>
-				{t('setup.complete_open_box')}
+				<Icon name="wifi" size={16} />
+				{t('setup.complete_wifi_settings_button')}
 			</a>
 		{/if}
 
-		<!-- QR code (enlarged, higher error correction). -->
-		<div class="flex flex-col items-center gap-3">
+		<div class="flex flex-col items-center gap-3 w-full">
+			<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_listen_fallback')}</p>
+			<a
+				href={qrValue}
+				class="w-full max-w-sm py-3 bg-surface-light hover:bg-surface-lighter text-text rounded-lg text-sm font-medium min-h-11"
+			>
+				{t('setup.complete_open_box')}
+			</a>
 			<QRCode
 				value={qrValue}
-				size={200}
+				size={180}
 				level="Q"
 				ariaLabel={t('setup.complete_qr_label')}
 				fallbackLabel={hostnameFull}
 			/>
-			<div class="text-xs text-text-muted space-y-0.5">
-				<div>
-					<span class="text-text-muted">{t('setup.complete_address')}:</span>
-					<span class="text-primary font-medium">{hostnameFull}</span>
-				</div>
-				{#if ipAddress}
-					<div>
-						<span class="text-text-muted">{t('setup.complete_ip_fallback')}:</span>
-						<span class="text-text">{ipAddress}</span>
-					</div>
-				{/if}
+			<div class="text-xs text-text-muted">
+				<span>{t('setup.complete_address')}:</span>
+				<span class="text-primary font-medium">{ipAddress || hostnameFull}</span>
 			</div>
 			<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_qr_hint')}</p>
 			<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_router_hint')}</p>
 		</div>
-
-		<!-- iOS-specific Safari hint — shown early, not only after 2 min. -->
-		{#if isIos}
-			<div class="w-full max-w-sm bg-surface-light rounded-xl p-3 text-left">
-				<div class="flex items-start gap-2">
-					<Icon name="help-circle" size={16} class="text-primary mt-0.5 shrink-0" strokeWidth={2} />
-					<p class="text-xs text-text-muted">{t('setup.complete_ios_safari_hint')}</p>
-				</div>
-			</div>
-		{/if}
-
-		<!-- Live polling indicator with staged progress hints. -->
-		{#if status === 'switching'}
-			<div class="flex flex-col items-center gap-2 text-xs text-text-muted max-w-xs">
-				<div class="flex items-center gap-2">
-					<Spinner size="sm" />
-					<span>{t('setup.complete_searching')}</span>
-				</div>
-				{#if progressHint}
-					<p class="text-xs text-text-muted italic">{progressHint}</p>
-				{/if}
-			</div>
-		{/if}
-
-		<!-- Success toast before redirect — pure aesthetic polish. -->
-		{#if showSuccessToast}
-			<div
-				class="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-none"
-				aria-live="polite"
-			>
-				<div class="flex items-center gap-2 bg-green-500 text-white px-4 py-2.5 rounded-full shadow-lg pointer-events-auto">
-					<Icon name="check" size={18} strokeWidth={3} />
-					<span class="text-sm font-medium">{t('setup.complete_success_toast')}</span>
-				</div>
-			</div>
-		{/if}
 
 		<!-- Hardware summary — collapsed by default to keep the finale emotional. -->
 		<details class="w-full max-w-sm bg-surface-light rounded-xl">
@@ -758,7 +441,7 @@
 		</details>
 	{/if}
 
-	{#if !isOffline && displayError && status !== 'failed' && status !== 'timeout'}
+	{#if !isOffline && displayError && status !== 'failed'}
 		<InlineError message={displayError} />
 	{/if}
 </div>

@@ -2043,27 +2043,19 @@ async def test_wifi_switch_success_finalizes_setup(client, tmp_path, monkeypatch
     app = c._transport.app
     monkeypatch.setattr(app.state.connectivity_monitor, "start", AsyncMock())
     wifi = app.state.wifi_service
-    monkeypatch.setattr(wifi, "ANNOUNCE_GRACE", 0)
+    speak = AsyncMock()
+    monkeypatch.setattr("core.services.address_announcer.announce_address", speak)
 
     resp = await c.post(
         "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "password1"}
     )
     assert resp.status_code == 202
-
-    # The box comes back with the address first and finalizes only afterwards.
-    for _ in range(200):
-        if wifi.switch_result()["state"] == "found":
-            break
-        await asyncio.sleep(0.05)
-    assert not marker.exists()
-    found = (await c.get("/api/setup/wifi/switch-result")).json()
-    assert found["state"] == "found" and found["ip"]
-    assert not wifi._address_delivered.is_set()  # reading alone is no delivery
-    await c.get("/api/setup/wifi/switch-result?ack=true")
     await _wait_switch_done(wifi)
 
+    # No way back to the setup network: the box finalizes and speaks its address.
     result = (await c.get("/api/setup/wifi/switch-result")).json()
-    assert result["state"] == "ok"
+    assert result["state"] == "ok" and result["ip"]
+    speak.assert_awaited_once_with(result["ip"])
     assert marker.exists()
     assert app.state.setup_wizard.is_complete is True
 
@@ -2087,6 +2079,8 @@ async def test_wifi_switch_failure_restores_ap_and_reports_error(
     )
     restore = AsyncMock()
     monkeypatch.setattr(wifi, "_restore_setup_ap", restore)
+    speak = AsyncMock()
+    monkeypatch.setattr("core.services.address_announcer.announce_failure", speak)
 
     resp = await c.post(
         "/api/setup/wifi/switch", json={"ssid": "HomeWiFi", "password": "password1"}
@@ -2098,6 +2092,7 @@ async def test_wifi_switch_failure_restores_ap_and_reports_error(
     assert result["state"] == "failed"
     assert result["error"] == "Das WLAN-Passwort ist falsch."
     restore.assert_awaited_once()
+    speak.assert_awaited_once()
     assert not marker.exists()
 
 

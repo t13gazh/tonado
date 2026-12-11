@@ -1,0 +1,90 @@
+"""Speak the box's address after the setup has moved it to the home WiFi.
+
+The phone that ran the setup was connected to the box's own network, which is
+gone by then. The speaker is the one channel that still reaches the parent.
+The voice clips in assets/voice/ are pre-recorded, see the README there.
+"""
+
+import asyncio
+import io
+import logging
+import wave
+from array import array
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+VOICE_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "voice"
+# Time for the parent to pick up a pen and to hear it more than once.
+REPEATS = 4
+PAUSE_SECONDS = 10.0
+# aplay has no volume control, so the level is applied to the samples.
+LOUDNESS = 0.7
+PLAY_TIMEOUT = 60
+
+
+def address_clips(ip: str) -> list[str]:
+    """Clip names for an IPv4 address, digit by digit: easier to type."""
+    clips = ["intro"]
+    for index, part in enumerate(ip.split(".")):
+        if index:
+            clips.append("dot")
+        clips.extend(part)
+    clips.append("outro")
+    return clips
+
+
+def build_wav(clips: list[str]) -> bytes:
+    """Join the clips into one WAV, with a short gap between them."""
+    frames = array("h")
+    rate = 0
+    for name in clips:
+        with wave.open(str(VOICE_DIR / f"{name}.wav"), "rb") as clip:
+            rate = clip.getframerate()
+            frames.extend(array("h", clip.readframes(clip.getnframes())))
+        frames.extend(array("h", bytes(int(rate * 0.15) * 2)))
+    scaled = array("h", (int(sample * LOUDNESS) for sample in frames))
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(scaled.tobytes())
+    return buffer.getvalue()
+
+
+async def _play(data: bytes) -> bool:
+    proc = None
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "aplay", "-q", "-",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr = await asyncio.wait_for(proc.communicate(data), PLAY_TIMEOUT)
+    except (OSError, TimeoutError) as e:
+        if proc is not None and proc.returncode is None:
+            proc.kill()
+            await proc.wait()
+        logger.warning("Announcement failed: %s", e)
+        return False
+    if proc.returncode != 0:
+        logger.warning("Announcement failed: %s", stderr.decode(errors="replace").strip())
+        return False
+    return True
+
+
+async def announce_address(ip: str) -> None:
+    """Read the address aloud several times."""
+    data = await asyncio.to_thread(build_wav, address_clips(ip))
+    logger.info("Announcing the address %s", ip)
+    for attempt in range(REPEATS):
+        if attempt:
+            await asyncio.sleep(PAUSE_SECONDS)
+        await _play(data)
+
+
+async def announce_failure() -> None:
+    """Tell the parent that the switch failed and the setup network is back."""
+    await _play(await asyncio.to_thread(build_wav, ["failed"]))

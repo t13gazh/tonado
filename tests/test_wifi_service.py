@@ -679,7 +679,7 @@ async def test_second_switch_is_refused_while_one_runs() -> None:
         await gate.wait()
         return {"ok": True, "error": None, "ip": "1.2.3.4"}
 
-    async def on_success() -> None:
+    async def on_success(ip: str | None) -> None:
         return None
 
     with patch.object(service, "probe_home_wifi", new=slow_probe):
@@ -710,7 +710,7 @@ async def test_switch_budget_restores_the_ap(tmp_path: Path) -> None:
         await asyncio.sleep(60)
         return {"ok": True}
 
-    async def on_success() -> None:
+    async def on_success(ip: str | None) -> None:
         raise AssertionError("must not finalize after a timeout")
 
     with (
@@ -746,20 +746,32 @@ async def test_nmcli_scan_keeps_colons_in_ssid() -> None:
 
 
 @pytest.mark.asyncio
-async def test_switch_finishes_when_no_phone_asks_for_the_address(tmp_path: Path) -> None:
-    from unittest.mock import AsyncMock
-
+async def test_switch_stays_on_the_home_wifi_and_reports_the_address() -> None:
     service = WifiService()
     service._mock = True
-    service.ANNOUNCE_TIMEOUT = 0.01
     probe = AsyncMock(return_value=(True, None, "192.168.1.5"))
     service._stop_ap_and_probe = probe
     on_success = AsyncMock()
+    on_failure = AsyncMock()
 
-    service.start_switch("home", "password1", on_success)
+    service.start_switch("home", "password1", on_success, on_failure)
     await service._switch_task
 
-    assert probe.await_count == 2  # once to learn the address, once for good
-    on_success.assert_awaited_once()
+    probe.assert_awaited_once()
+    on_success.assert_awaited_once_with("192.168.1.5")
+    on_failure.assert_not_awaited()
     assert service.switch_result() == {"state": "ok", "error": None, "ip": "192.168.1.5"}
 
+
+@pytest.mark.asyncio
+async def test_failed_switch_restores_the_ap_before_telling_the_parent() -> None:
+    service = WifiService()
+    order: list[str] = []
+    service._stop_ap_and_probe = AsyncMock(return_value=(False, "nein", None))
+    service._restore_setup_ap = AsyncMock(side_effect=lambda: order.append("ap"))
+    on_failure = AsyncMock(side_effect=lambda: order.append("speak"))
+
+    service.start_switch("home", "password1", AsyncMock(), on_failure)
+    await service._switch_task
+
+    assert order == ["ap", "speak"]

@@ -155,6 +155,7 @@ export default {
 	'setup.audio_select': 'Audio-Ausgang auswählen',
 	'setup.audio_desc': 'Wähle den Lautsprecher-Ausgang für die Musikbox.',
 	'setup.audio_recommended': 'Empfohlen',
+	'setup.audio_i2s_manual': 'Verstärker zum Aufstecken (z. B. HifiBerry)',
 	'setup.audio_no_outputs': 'Keine Audio-Ausgänge gefunden',
 	'setup.audio_reboot_hint': 'Hörst du keinen Ton? Wenn deine Box eine Sound-Karte zum ersten Mal nutzt oder du die Hardware gewechselt hast, startet die Box am Ende einmal neu — danach klingt alles.',
 	'setup.audio_reboot_pending': 'Die Box startet am Ende einmal neu, damit der neue Lautsprecher klingt.',

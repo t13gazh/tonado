@@ -37,6 +37,15 @@
 		}
 	}
 
+	// An I2S DAC has no way to announce itself: its sound card only exists once
+	// the overlay is live. Offer it by hand until a live I2S card shows up, so a
+	// fresh image can ever switch it on (the backend maps "i2s" to the overlay).
+	const outputs = $derived<HardwareAudioOutput[]>(
+		hardwareAudio.some((o) => o.type === 'i2s')
+			? hardwareAudio
+			: [...hardwareAudio, { name: t('setup.audio_i2s_manual'), type: 'i2s', device: 'i2s', recommended: false }],
+	);
+
 	const TYPE_LABELS: Record<string, string> = {
 		i2s: 'I2S DAC',
 		hdmi: 'HDMI',
@@ -75,11 +84,11 @@
 	<h2 class="text-lg font-semibold text-text text-center">{t('setup.audio_select')}</h2>
 	<p class="text-sm text-text-muted text-center">{t('setup.audio_desc')}</p>
 
-	{#if hardwareAudio.length === 0}
+	{#if outputs.length === 0}
 		<p class="text-sm text-text-muted py-4 text-center">{t('setup.audio_no_outputs')}</p>
 	{:else}
 		<div class="space-y-2">
-			{#each hardwareAudio as output}
+			{#each outputs as output}
 				{@const isSelected = selectedDevice === output.device}
 				<button onclick={() => selectAudio(output)}
 					class="w-full bg-surface-light rounded-xl p-4 flex items-center gap-3 text-left transition-colors {isSelected ? 'ring-2 ring-primary' : 'hover:bg-surface-lighter'}">

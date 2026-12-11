@@ -156,6 +156,7 @@ export default {
 	'setup.audio_select': 'Select audio output',
 	'setup.audio_desc': 'Choose the speaker output for the music box.',
 	'setup.audio_recommended': 'Recommended',
+	'setup.audio_i2s_manual': 'Plug-on amplifier board (e.g. HifiBerry)',
 	'setup.audio_no_outputs': 'No audio outputs found',
 	'setup.audio_reboot_hint': 'No sound yet? If your box is using a sound card for the first time or you changed the hardware, the box restarts once at the end — after that everything plays.',
 	'setup.audio_reboot_pending': 'The box will restart once at the end so the new speaker works.',

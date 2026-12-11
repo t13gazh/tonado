@@ -40,7 +40,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Englisch und weitere Sprachen
 - [ ] Gesten frei belegbar, Klopfen als Alternative zum Kippen
 - [ ] Kindersicherung für die physischen Tasten, Lautstärke-Schritte einstellbar
-- [ ] Startup-Sound, Status-LED, Ein/Aus-Taster mit Haltezeit
+- [ ] Startup-Sound (Status-LED und Ein/Aus-Taster mit Haltezeit sind gebaut)
 - [ ] Eltern-Dashboard (was wurde wie lange gehört)
 - [ ] Migration von Phoniebox
 

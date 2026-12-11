@@ -54,13 +54,14 @@ Tonado folgt einer **Service-Architektur**: Unabhängige Python-Services kommuni
 
 ## Services im Überblick (Stand: Arbeitsstand `efe24ee`, nach v0.4.1-beta)
 
-Tonado hat aktuell 25 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
+Tonado hat aktuell 26 Python-Services/Layer. Die wichtigsten acht sind unten detailliert, die komplette Liste steht in der Tabelle. LOC-Spalte = `wc -l` der jeweiligen Datei, auf 5 gerundet.
 
 | Service | Datei | LOC | Zweck |
 |---------|-------|-----|-------|
 | `base` | `core/services/base.py` | ~25 | Start/Stop-Lifecycle-Mixin für die Services dieser Tabelle |
 | `event_bus` | `core/services/event_bus.py` | ~55 | In-process Publish/Subscribe für asynchrone Service-Kommunikation |
 | `hardware_detector` | `core/services/hardware_detector.py` | ~95 | Kombiniert RFID/Audio/Gyro/Pi-Detection in `HardwareProfile` |
+| `status_led_service` | `core/services/status_led_service.py` | ~100 | Status-LED an GPIO 23: leuchtet dauerhaft, blinkt langsam bei schwachem Akku, schnell beim Herunterfahren |
 | `address_announcer` | `core/services/address_announcer.py` | ~110 | Liest nach der Einrichtung die Adresse der Box vor (vorab aufgenommene Schnipsel) |
 | `dependencies` | `core/dependencies.py` | ~135 | DI-Schicht: FastAPI-Dependencies, die Router an Service-Instanzen binden |
 | `config_service` | `core/services/config_service.py` | ~140 | SQLite-basierte Key-Value-Konfiguration mit Type-Inference |
@@ -70,7 +71,7 @@ Tonado hat aktuell 25 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `button_service` | `core/services/button_service.py` | ~200 | GPIO-Button-Scanning (Setup) + Runtime-Listener |
 | `auth_service` | `core/services/auth_service.py` | ~225 | PIN-Hash, JWT-Tokens, Tier-Auth, Setup-Seal |
 | `captive_portal` | `core/services/captive_portal.py` | ~250 | hostapd/dnsmasq-Orchestrierung für AP-Setup-Modus + Auto-Fallback (Owner-Flag: setup/auto/manual/offline) |
-| `battery_service` | `core/services/battery_service.py` | ~255 | PiSugar 3: Ladestand, Warnton, Herunterfahren bei leerem Akku, Ein/Aus-Taste (nur mit Akku-Board) |
+| `battery_service` | `core/services/battery_service.py` | ~270 | PiSugar 3: Ladestand, Warnton, Herunterfahren bei leerem Akku, Ein/Aus-Taste (nur mit Akku-Board) |
 | `playlist_service` | `core/services/playlist_service.py` | ~270 | User-Playlists quer über Library/Streams/Podcasts |
 | `card_service` | `core/services/card_service.py` | ~280 | RFID-Scan-Loop, Mapping, 2s-Cooldown, Resume-Position |
 | `setup_wizard` | `core/services/setup_wizard.py` | ~365 | First-Boot-State-Machine, Hardware-Fingerprint |
@@ -81,7 +82,7 @@ Tonado hat aktuell 25 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `gyro_service` | `core/services/gyro_service.py` | ~410 | MPU6050-Polling, Gesture-Dispatch, Kalibrierung |
 | `connectivity_monitor` | `core/services/connectivity_monitor.py` | ~415 | WLAN-Watchdog, triggert Captive Portal bei anhaltendem WLAN-Ausfall (Auto-Fallback AP) |
 | `player_service` | `core/services/player_service.py` | ~515 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
-| `system_service` | `core/services/system_service.py` | ~620 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
+| `system_service` | `core/services/system_service.py` | ~625 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
 | `wifi_service` | `core/services/wifi_service.py` | ~1170 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
 
 Tests: 601 gesammelt, davon 600 grün und 1 übersprungen (gemessen am Arbeitsstand `efe24ee` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.

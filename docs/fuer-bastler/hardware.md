@@ -225,6 +225,15 @@ Auf dem 3 Plus sind die beiden Lötflächen neben den Tasten mit **PWR** und **B
 
 **LED im Taster:** Sie braucht eigene Anschlüsse, getrennt von den Tasterkontakten. Sie kommt an den Pi und leuchtet, solange die Box Strom hat.
 
+| Die LED … | bedeutet |
+|---|---|
+| leuchtet dauerhaft | Die Box läuft |
+| blinkt langsam (eine Sekunde an, eine Sekunde aus) | Der Akku ist schwach (unter etwa 15 %, ohne Netzteil). Es hört auf, sobald das Netzteil steckt oder der Akku wieder über etwa 25 % hat |
+| blinkt schnell | Die Box fährt herunter oder startet neu, zum Beispiel nach zwei Sekunden Halten der Taste |
+| ist aus | Die Box ist heruntergefahren |
+
+Beim Start leuchtet sie schon, bevor die Box bereit ist.
+
 | LED | Anschluss |
 |---|---|
 | Plus (Anode) | Pin 16 (GPIO 23), über einen Vorwiderstand von 330 Ω bis 1 kΩ |

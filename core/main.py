@@ -17,6 +17,7 @@ from core.database import DatabaseManager
 from core.hardware.gyro import detect_gyro
 from core.hardware.rfid import detect_reader
 from core.playback_dispatcher import PlaybackDispatcher
+from core.hardware.status_led import GpiodStatusLed, MockStatusLed
 from core.hardware.gpio_buttons import (
     GpiodButtonListener,
     GpiodButtonScanner,
@@ -37,6 +38,7 @@ from core.services.event_bus import EventBus
 from core.services.gyro_service import GyroService
 from core.services.hardware_detector import HardwareDetector
 from core.services.player_service import PlayerService
+from core.services.status_led_service import StatusLedService
 from core.services.library_service import LibraryService
 from core.services.playlist_service import PlaylistService
 from core.services.setup_wizard import SetupWizard
@@ -156,9 +158,12 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     if hw_profile.is_mock or not hw_profile.gpio_available:
         button_scanner = MockGpioButtonScanner()
         button_listener = MockGpioButtonListener()
+        status_led = MockStatusLed()
     else:
         button_scanner = GpiodButtonScanner()
         button_listener = GpiodButtonListener()
+        status_led = GpiodStatusLed()
+    status_led_service = StatusLedService(status_led)
 
     button_service = ButtonService(
         scanner=button_scanner,
@@ -191,11 +196,12 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         wifi_service.start(),
         ws_hub.start(),
         button_service.start(),
+        status_led_service.start(),
         return_exceptions=True,
     )
     _service_names = [
         "card", "gyro", "library", "stream", "playlist",
-        "auth", "wifi", "websocket_hub", "button",
+        "auth", "wifi", "websocket_hub", "button", "status_led",
     ]
     for name, result in zip(_service_names, results):
         if isinstance(result, Exception):
@@ -214,6 +220,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     system_service = SystemService()
     # Every halt saves the resume position, no matter what triggered it.
     system_service.before_shutdown = dispatcher.save_current_resume
+    system_service.on_halting = status_led_service.halting
     backup_service = BackupService(db, config_service)
     captive_portal = CaptivePortalService(config_service=config_service)
     battery_service = BatteryService(
@@ -221,6 +228,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         player_service,
         system_service,
         enabled=settings.hardware_mode != "mock",
+        on_low=status_led_service.set_low_battery,
     )
 
     # Before timer_service.start(), so the idle loop cannot fire into an empty
@@ -294,6 +302,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         "connectivity_monitor": connectivity_monitor,
         "gyro_service": gyro_service,
         "button_service": button_service,
+        "status_led_service": status_led_service,
         "ws_hub": ws_hub,
         "settings": settings,
         "playback_dispatcher": dispatcher,  # also prevents GC; exposed for routers
@@ -351,6 +360,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "stream_service",
         "library_service",
         "button_service",
+        "status_led_service",
         "gyro_service",
         "card_service",
         "player_service",

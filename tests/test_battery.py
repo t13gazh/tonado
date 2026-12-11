@@ -68,6 +68,38 @@ async def test_tone_once_per_discharge():
 
 
 @pytest.mark.asyncio
+async def test_low_charge_is_reported_once_and_cleared_on_charging():
+    service = make_service()
+    service._on_low = MagicMock()
+    for _ in range(3):
+        await service.update(reading(12))
+    service._on_low.assert_called_once_with(True)
+    await service.update(reading(12, plugged=True))
+    service._on_low.assert_called_with(False)
+    assert service._on_low.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_charge_between_warning_and_rearm_keeps_low_state():
+    service = make_service()
+    service._on_low = MagicMock()
+    await service.update(reading(12))
+    # Median of 12, 20 is 16: above the warning level, below the re-arm level.
+    await service.update(reading(20))
+    service._on_low.assert_called_once_with(True)
+
+
+@pytest.mark.asyncio
+async def test_unreadable_battery_ends_the_low_state():
+    service = make_service()
+    service._on_low = MagicMock()
+    await service.update(reading(12))
+    for _ in range(3):
+        await service.update(None)
+    service._on_low.assert_called_with(False)
+
+
+@pytest.mark.asyncio
 async def test_tone_disabled_by_default():
     service = make_service(sound=None)
     await service.update(reading(10))

@@ -82,8 +82,12 @@ class BatteryService(BaseService):
         button: Callable[[], bool | None] = read_button,
         take_button: Callable[[bool], bool] = take_over_button,
         power_off: Callable[[int], bool] = cut_power_after,
+        on_low: Callable[[bool], None] | None = None,
     ) -> None:
         super().__init__()
+        # Told when the charge drops to the warning level and when it recovers.
+        self._on_low = on_low
+        self._low = False
         self._config = config
         self._player = player
         self._system = system
@@ -180,6 +184,7 @@ class BatteryService(BaseService):
             if self._failures >= MAX_READ_FAILURES:
                 self._reading = None
                 self._percents.clear()
+                self._set_low(False)  # state unknown: do not keep blinking
             return
         self._failures = 0
         self._reading = reading
@@ -188,6 +193,9 @@ class BatteryService(BaseService):
 
         if reading.plugged or percent >= REARM_PERCENT:
             self._warned = False
+            self._set_low(False)
+        elif percent <= WARN_PERCENT:
+            self._set_low(True)
         if reading.plugged:
             self._low_readings = 0
             return
@@ -209,6 +217,12 @@ class BatteryService(BaseService):
                 # Stays unarmed until a playback succeeds, so a busy audio
                 # device only delays the tone.
                 self._warned = await self._play_tone()
+
+    def _set_low(self, low: bool) -> None:
+        if low != self._low:
+            self._low = low
+            if self._on_low:
+                self._on_low(low)
 
     async def _play_tone(self) -> bool:
         proc = None

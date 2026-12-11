@@ -83,6 +83,9 @@ class SystemService(BaseService):
         # save -- the empty battery, the button on the board, the idle timeout
         # and the button in the app. The app's own button used to skip it.
         self.before_shutdown: Callable[[], Awaitable[None]] | None = None
+        # Set in main: the status LED starts blinking the moment a halt or
+        # reboot is requested, before saving, so a button press is answered at once.
+        self.on_halting: Callable[[bool], None] | None = None
 
     async def get_info(self) -> SystemInfo:
         """Gather system information."""
@@ -130,12 +133,18 @@ class SystemService(BaseService):
 
     async def shutdown(self) -> None:
         """Shutdown the system (fire-and-forget so HTTP response is sent first)."""
+        if self.on_halting:
+            self.on_halting(True)
         await self._save_before_halt()
         if self._is_pi:
             logger.info("System shutdown initiated...")
             # The board cuts the power on a timer: only arm it if we may halt.
-            if self.before_poweroff and await self._may_shut_down():
-                await self.before_poweroff()
+            if self.before_poweroff:
+                if await self._may_shut_down():
+                    await self.before_poweroff()
+                elif self.on_halting:
+                    # Not permitted: the box keeps running, so must the LED.
+                    self.on_halting(False)
             self._fire_and_forget("sudo", "shutdown", "-h", "now")
         else:
             logger.info("Shutdown requested (no-op on non-Pi)")
@@ -158,6 +167,8 @@ class SystemService(BaseService):
 
     async def reboot(self) -> None:
         """Reboot the system (fire-and-forget so HTTP response is sent first)."""
+        if self.on_halting:
+            self.on_halting(True)
         if self._is_pi:
             logger.info("System reboot initiated...")
             self._fire_and_forget("sudo", "reboot")

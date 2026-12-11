@@ -187,8 +187,8 @@
 	// Android cannot resolve tonado.local from a fetch, so on most phones this is the
 	// normal path: show the "reconnect your phone" screen (QR + address) soon after the
 	// switch instead of leaving a spinner running for minutes.
-	// Covers joining the home WiFi, coming back and the phone rejoining.
-	const SWITCH_TIMEOUT_MS = 150_000;
+	// Outlasts the box: switching (90 s) plus waiting for the phone (300 s).
+	const SWITCH_TIMEOUT_MS = 400_000;
 	let switchTimer: ReturnType<typeof setTimeout> | null = null;
 
 	function stopSwitchPolling() {
@@ -509,10 +509,7 @@
 			<Spinner size="lg" />
 		</div>
 		<h2 class="text-xl font-bold text-text">{t('setup.complete_testing')}</h2>
-		{#if wifiName}
-			<p class="text-sm text-text-muted">&bdquo;{wifiName}&ldquo;</p>
-		{/if}
-		<p class="text-xs text-text-muted max-w-xs">{t('setup.complete_testing_hint')}</p>
+		<p class="text-base text-text max-w-xs">{t('setup.complete_testing_hint')}</p>
 
 	{:else if status === 'failed'}
 		<!-- State 2: test failed — retry or back to WiFi step -->

@@ -754,7 +754,7 @@ class WifiService(BaseService):
     SWITCH_BUDGET = 90  # seconds for AP stop + probe
     # How long the setup AP stays up so the phone can learn the box's address,
     # and the pause after delivery so the answer still reaches it.
-    ANNOUNCE_TIMEOUT = 120
+    ANNOUNCE_TIMEOUT = 300
     ANNOUNCE_GRACE = 3
     SWITCH_STATE_PATH = Path("/dev/shm/tonado-wifi-switch.json")
 

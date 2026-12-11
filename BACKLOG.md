@@ -54,6 +54,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 ## Technische Schulden
 
+- [ ] Testton im Audio-Schritt über MPD statt über `aplay` abspielen. Heute greift `POST /api/setup/test-audio` direkt auf die Karte zu und scheitert mit „Device or resource busy", solange MPD sie hält (am Pi 3B+ gesehen, 2026-12-11). Der zweite Versuch klappt, weil MPD inzwischen pausiert hat — für Eltern sieht das nach einem defekten Ausgang aus.
 - [ ] Hardware-Watchdog mit systemd-Anbindung
 - [ ] Eigene Eingabe-Schicht für Gesten, Tasten und Karten
 - [ ] Ein zentrales Verzeichnis aller Konfigurationsschlüssel

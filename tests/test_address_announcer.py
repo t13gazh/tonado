@@ -1,5 +1,9 @@
 import io
 import wave
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
 
 from core.services import address_announcer as announcer
 
@@ -16,3 +20,29 @@ def test_every_clip_exists_and_joins_into_one_wav() -> None:
         assert wav.getnchannels() == 1
         assert wav.getsampwidth() == 2
         assert wav.getnframes() > wav.getframerate() * 5
+
+
+@pytest.mark.asyncio
+async def test_waits_for_an_address_before_speaking(monkeypatch) -> None:
+    speak = AsyncMock()
+    monkeypatch.setattr(announcer, "announce_address", speak)
+    monkeypatch.setattr(announcer, "ADDRESS_WAIT_SECONDS", 0)
+    addresses = ["", "192.168.4.1", "10.0.0.7"]
+    wifi = SimpleNamespace(
+        status=AsyncMock(side_effect=[SimpleNamespace(ip_address=a) for a in addresses])
+    )
+
+    assert await announcer.announce_when_connected(wifi) is True
+    speak.assert_awaited_once_with("10.0.0.7")
+
+
+@pytest.mark.asyncio
+async def test_reports_when_no_address_ever_comes(monkeypatch) -> None:
+    speak = AsyncMock()
+    monkeypatch.setattr(announcer, "announce_address", speak)
+    monkeypatch.setattr(announcer, "ADDRESS_WAIT_SECONDS", 0)
+    monkeypatch.setattr(announcer, "ADDRESS_TRIES", 3)
+    wifi = SimpleNamespace(status=AsyncMock(return_value=SimpleNamespace(ip_address="")))
+
+    assert await announcer.announce_when_connected(wifi) is False
+    speak.assert_not_awaited()

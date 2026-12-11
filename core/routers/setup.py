@@ -336,9 +336,13 @@ async def wifi_switch(
         reboot_pending = bool(await config.get("audio.reboot_pending"))
         if reboot_pending:
             await config.set("setup.announce_pending", True)
-        await _finalize_online(wifi, wizard, monitor, config, system)
-        if ip and not reboot_pending:
-            await address_announcer.announce_address(ip)
+        try:
+            await _finalize_online(wifi, wizard, monitor, config, system)
+        finally:
+            # Past the marker there is no setup network to return to, so the
+            # address is spoken even if a later step failed.
+            if not reboot_pending and wifi.SETUP_COMPLETE_MARKER.exists():
+                await address_announcer.announce_when_connected(wifi, ip)
 
     wifi.start_switch(
         req.ssid, req.password, on_success, address_announcer.announce_failure

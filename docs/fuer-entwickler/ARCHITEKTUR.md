@@ -60,8 +60,8 @@ Tonado hat aktuell 25 Python-Services/Layer. Die wichtigsten acht sind unten det
 |---------|-------|-----|-------|
 | `base` | `core/services/base.py` | ~25 | Start/Stop-Lifecycle-Mixin für die Services dieser Tabelle |
 | `event_bus` | `core/services/event_bus.py` | ~55 | In-process Publish/Subscribe für asynchrone Service-Kommunikation |
-| `address_announcer` | `core/services/address_announcer.py` | ~90 | Liest nach der Einrichtung die Adresse der Box vor (vorab aufgenommene Schnipsel) |
 | `hardware_detector` | `core/services/hardware_detector.py` | ~95 | Kombiniert RFID/Audio/Gyro/Pi-Detection in `HardwareProfile` |
+| `address_announcer` | `core/services/address_announcer.py` | ~110 | Liest nach der Einrichtung die Adresse der Box vor (vorab aufgenommene Schnipsel) |
 | `dependencies` | `core/dependencies.py` | ~135 | DI-Schicht: FastAPI-Dependencies, die Router an Service-Instanzen binden |
 | `config_service` | `core/services/config_service.py` | ~140 | SQLite-basierte Key-Value-Konfiguration mit Type-Inference |
 | `websocket_hub` | `core/services/websocket_hub.py` | ~165 | WebSocket-Fanout für Echtzeit-Events (State, Karten, Gesten) |
@@ -82,7 +82,7 @@ Tonado hat aktuell 25 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `connectivity_monitor` | `core/services/connectivity_monitor.py` | ~415 | WLAN-Watchdog, triggert Captive Portal bei anhaltendem WLAN-Ausfall (Auto-Fallback AP) |
 | `player_service` | `core/services/player_service.py` | ~515 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
 | `system_service` | `core/services/system_service.py` | ~620 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
-| `wifi_service` | `core/services/wifi_service.py` | ~1165 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
+| `wifi_service` | `core/services/wifi_service.py` | ~1170 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
 
 Tests: 601 gesammelt, davon 600 grün und 1 übersprungen (gemessen am Arbeitsstand `efe24ee` mit `pytest -q`). Diese Zahl steht nur hier — andere Dokumente verweisen hierauf, statt sie zu wiederholen. Hardware-Services laufen auf Windows/Mac im Mock-Modus, damit die Suite auch ohne Pi grün bleibt.
 

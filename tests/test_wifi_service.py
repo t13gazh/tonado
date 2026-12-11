@@ -764,7 +764,10 @@ async def test_switch_stays_on_the_home_wifi_and_reports_the_address() -> None:
 
 
 @pytest.mark.asyncio
-async def test_failed_switch_restores_the_ap_before_telling_the_parent() -> None:
+async def test_failed_switch_restores_the_ap_before_telling_the_parent(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(WifiService, "SETUP_COMPLETE_MARKER", tmp_path / ".done")
     service = WifiService()
     order: list[str] = []
     service._stop_ap_and_probe = AsyncMock(return_value=(False, "nein", None))
@@ -775,3 +778,24 @@ async def test_failed_switch_restores_the_ap_before_telling_the_parent() -> None
     await service._switch_task
 
     assert order == ["ap", "speak"]
+
+
+@pytest.mark.asyncio
+async def test_no_failure_notice_once_the_setup_is_marked_complete(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Past the marker there is no setup network the parent could rejoin."""
+    marker = tmp_path / ".done"
+    marker.write_text("x")
+    monkeypatch.setattr(WifiService, "SETUP_COMPLETE_MARKER", marker)
+    service = WifiService()
+    service._mock = True
+    service._stop_ap_and_probe = AsyncMock(return_value=(True, None, "192.168.1.5"))
+    on_failure = AsyncMock()
+
+    service.start_switch(
+        "home", "password1", AsyncMock(side_effect=RuntimeError("teardown")), on_failure
+    )
+    await service._switch_task
+
+    on_failure.assert_not_awaited()

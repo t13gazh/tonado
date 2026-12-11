@@ -11,6 +11,10 @@ import logging
 import wave
 from array import array
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from core.services.wifi_service import WifiService
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +25,9 @@ PAUSE_SECONDS = 10.0
 # aplay has no volume control, so the level is applied to the samples.
 LOUDNESS = 0.7
 PLAY_TIMEOUT = 60
+# Some routers take a while to hand out an address after a reboot.
+ADDRESS_TRIES = 90
+ADDRESS_WAIT_SECONDS = 2.0
 
 
 def address_clips(ip: str) -> list[str]:
@@ -79,10 +86,25 @@ async def announce_address(ip: str) -> None:
     """Read the address aloud several times."""
     data = await asyncio.to_thread(build_wav, address_clips(ip))
     logger.info("Announcing the address %s", ip)
+    played = 0
     for attempt in range(REPEATS):
         if attempt:
             await asyncio.sleep(PAUSE_SECONDS)
-        await _play(data)
+        played += await _play(data)
+    if not played:
+        logger.error("The address could not be played at all")
+
+
+async def announce_when_connected(wifi: "WifiService", ip: str | None = None) -> bool:
+    """Announce the address, waiting for one first if none is known yet."""
+    for _ in range(ADDRESS_TRIES):
+        if ip and ip != "192.168.4.1":
+            await announce_address(ip)
+            return True
+        await asyncio.sleep(ADDRESS_WAIT_SECONDS)
+        ip = (await wifi.status()).ip_address
+    logger.warning("No home network address, nothing to announce")
+    return False
 
 
 async def announce_failure() -> None:

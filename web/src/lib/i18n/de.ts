@@ -175,7 +175,8 @@ export default {
 	'setup.complete_qr_label': 'Box finden',
 	// Wizard-Abschluss-Keys (Intro, Fortschritt, Timeout, Retry)
 	'setup.complete_listen_title': 'Hör auf deine Box',
-	'setup.complete_listen_body': 'In etwa einer halben Minute liest sie ihre Adresse vor, viermal hintereinander.',
+	'setup.complete_listen_body': 'Gleich liest sie ihre Adresse vor, viermal hintereinander. Das kann bis zu zwei Minuten dauern, lass die Box an.',
+	'setup.complete_no_wifi': 'Es fehlt noch dein WLAN. Geh zurück und wähle es aus.',
 	'setup.complete_listen_step1': 'Schreib die Zahlen auf.',
 	'setup.complete_listen_step2': 'Verbinde dein Handy mit deinem WLAN „{ssid}“.',
 	'setup.complete_listen_step2_generic': 'Verbinde dein Handy mit deinem Heim-WLAN.',

@@ -174,12 +174,16 @@
 		stopWatching();
 
 		const ssid = wifiSsid || wifiStatus?.ssid || '';
+		if (!ssid) {
+			// Nothing to switch to, so nothing would be spoken either.
+			testError = t('setup.complete_no_wifi');
+			status = 'failed';
+			starting = false;
+			return;
+		}
 		try {
-			// No credentials → the box is already on the home WiFi.
-			if (ssid) {
-				await setupApi.wifiSwitch(ssid, wifiPassword);
-				watchForFailure(ssid);
-			}
+			await setupApi.wifiSwitch(ssid, wifiPassword);
+			watchForFailure(ssid);
 			status = 'switching';
 		} catch (e) {
 			testError = e instanceof Error ? e.message : t('setup.wifi_error');

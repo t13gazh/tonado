@@ -176,7 +176,8 @@ export default {
 	'setup.complete_qr_label': 'Find the box',
 	// Wizard completion keys (intro, progress, timeout, retry)
 	'setup.complete_listen_title': 'Listen to your box',
-	'setup.complete_listen_body': 'In about half a minute it reads its address aloud, four times in a row.',
+	'setup.complete_listen_body': 'It will read its address aloud, four times in a row. This can take up to two minutes, leave the box on.',
+	'setup.complete_no_wifi': 'Your WiFi is still missing. Go back and select it.',
 	'setup.complete_listen_step1': 'Write the numbers down.',
 	'setup.complete_listen_step2': 'Connect your phone to your WiFi "{ssid}".',
 	'setup.complete_listen_step2_generic': 'Connect your phone to your home WiFi.',

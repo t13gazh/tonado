@@ -306,14 +306,9 @@ async def announce_pending_address(
     """Speak the address after the audio reboot that ended the setup."""
     if not await config.get("setup.announce_pending"):
         return
-    await config.set("setup.announce_pending", False)
-    for _ in range(30):
-        ip = (await wifi.status()).ip_address
-        if ip and ip != "192.168.4.1":
-            await address_announcer.announce_address(ip)
-            return
-        await asyncio.sleep(2)
-    logger.warning("No address after the reboot, nothing to announce")
+    # Cleared only afterwards: a power cut while waiting must not lose it.
+    if await address_announcer.announce_when_connected(wifi):
+        await config.set("setup.announce_pending", False)
 
 
 @asynccontextmanager

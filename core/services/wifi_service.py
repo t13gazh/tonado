@@ -852,7 +852,8 @@ class WifiService(BaseService):
             # Shielded: the parents are locked out until the AP is back.
             await asyncio.shield(self._restore_setup_ap())
         self._set_switch_state("ok" if ok else "failed", error, ip)
-        if not ok and on_failure:
+        # With the marker written the setup AP stays down: nothing to rejoin.
+        if not ok and on_failure and not self.SETUP_COMPLETE_MARKER.exists():
             await on_failure()
 
     async def _restore_setup_ap(self) -> None:

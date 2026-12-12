@@ -314,3 +314,40 @@ async def test_stop_during_calibration_cancels_watchdog(
     assert svc._cal_watchdog is None
     assert watchdog.cancelled() or watchdog.done()
     assert svc._poll_task is not None and svc._poll_task.done()
+
+
+# --- Settings must apply without a restart ---
+
+@pytest.mark.asyncio
+async def test_enabling_at_runtime_starts_polling(
+    sensor: ScriptedSensor, event_bus: EventBus, wired_config: ConfigService
+) -> None:
+    """A service that booted disabled must start once the toggle is flipped."""
+    svc = GyroService(sensor, event_bus, config=wired_config, enabled=False)
+    await svc.start()
+    try:
+        await wired_config.set("gyro.enabled", True)
+        assert svc.enabled is True
+        assert svc._poll_task is not None and not svc._poll_task.done()
+
+        # Toggling again must not spawn a second poll loop.
+        first = svc._poll_task
+        await wired_config.set("gyro.enabled", False)
+        assert svc.enabled is False
+        await wired_config.set("gyro.enabled", True)
+        assert svc._poll_task is first
+    finally:
+        await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_sensitivity_change_applies_at_runtime(
+    sensor: ScriptedSensor, event_bus: EventBus, wired_config: ConfigService
+) -> None:
+    svc = GyroService(sensor, event_bus, config=wired_config, enabled=True)
+    await svc.start()
+    try:
+        await wired_config.set("gyro.sensitivity", "wild")
+        assert svc._detector._roll_trig == 10.0
+    finally:
+        await svc.stop()

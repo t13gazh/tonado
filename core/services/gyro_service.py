@@ -69,6 +69,7 @@ class GyroService(BaseService):
         self._enabled = enabled
         self._hw_failed = False
         self._poll_task: asyncio.Task | None = None
+        self._activate_lock = asyncio.Lock()
 
         # Keep-playing mode (card.remove_pauses=False) repurposes tilt-
         # front/back as volume control. See K8 product decision.
@@ -120,21 +121,7 @@ class GyroService(BaseService):
         return self._axis_map
 
     async def start(self) -> None:
-        """Initialize sensor and start gesture detection loop."""
-        if not self._enabled:
-            logger.info("Gyro service disabled")
-            return
-        try:
-            await self._sensor.start()
-        except Exception as e:
-            logger.warning("Gyro sensor init failed, gyro service disabled: %s", e)
-            self._enabled = False
-            self._hw_failed = True
-            return
-
-        # Load calibration from config
-        await self._load_calibration()
-
+        """Follow config changes and, if enabled, start gesture detection."""
         # Hydrate keep-playing mode from config and follow live changes
         if self._config is not None:
             stored = await self._config.get("card.remove_pauses")
@@ -143,15 +130,44 @@ class GyroService(BaseService):
             self._event_bus.subscribe("config_changed", self._on_config_changed)
             self._config_subscribed = True
 
-        self._poll_task = asyncio.create_task(self._poll_loop())
-        logger.info(
-            "Gyro service started (calibrated=%s, keep_playing=%s)",
-            self._calibrated, self._keep_playing_mode,
-        )
+        if not self._enabled:
+            logger.info("Gyro service disabled")
+            return
+        await self._activate()
+
+    async def _activate(self) -> None:
+        """Initialize sensor and start the poll loop, once."""
+        async with self._activate_lock:
+            if self._poll_task is not None:
+                return
+            try:
+                await self._sensor.start()
+            except Exception as e:
+                logger.warning("Gyro sensor init failed, gyro service disabled: %s", e)
+                self._enabled = False
+                self._hw_failed = True
+                return
+
+            # Load calibration from config
+            await self._load_calibration()
+
+            self._poll_task = asyncio.create_task(self._poll_loop())
+            logger.info(
+                "Gyro service started (calibrated=%s, keep_playing=%s)",
+                self._calibrated, self._keep_playing_mode,
+            )
 
     async def _on_config_changed(self, key: str = "", value=None, **_) -> None:
-        """Pick up card.remove_pauses changes so the gesture map stays in sync."""
-        if key == "card.remove_pauses":
+        """Apply gyro settings and the card mode without a restart."""
+        if key == "gyro.enabled":
+            # The poll loop idles while disabled, so switching off needs no teardown.
+            self._enabled = bool(value)
+            if self._enabled:
+                self._hw_failed = False
+                await self._activate()
+        elif key == "gyro.sensitivity":
+            self._detector = GestureDetector(sensitivity=value)
+        elif key == "card.remove_pauses":
             self._keep_playing_mode = value is False
             logger.info(
                 "Gyro gesture mode updated: %s",

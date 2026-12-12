@@ -16,6 +16,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Der Bewegungssensor lässt sich jetzt ohne Neustart einschalten.** War er beim Start der Box aus, blieb er auch nach dem Einschalten in den Einstellungen stumm. Auch eine geänderte Empfindlichkeit gilt jetzt sofort.
 - **Ein aufgesteckter Verstärker (HifiBerry) lässt sich jetzt einschalten.** Solche Platinen melden sich nicht von selbst, und das Image bringt ihre Einstellung nicht mit. Der Audio-Schritt zeigte deshalb nur den Klinkenausgang und HDMI, und niemand kam je zum HifiBerry. Jetzt steht dort zusätzlich „Verstärker zum Aufstecken (z. B. HifiBerry)". Nach dem Auswählen startet die Box am Ende der Einrichtung einmal neu. Am Gerät bis zum Kartenerscheinen belegt, hörbar noch nicht bestätigt.
 - **„Automatisch ausschalten" schaltet die Box jetzt wirklich aus.** Die Einstellung gab es seit Langem, gewirkt hat sie nie: Die Box merkte, dass sie lange nichts zu tun hatte, sagte es aber nur sich selbst und lief weiter. Wer sie gesetzt hatte, musste trotzdem den Stecker ziehen.
 - **Jedes Ausschalten merkt sich die Stelle in der Geschichte.** Bisher tat das nur das Abschalten bei leerem Akku. Über „Pi ausschalten" in der App ging die Hörposition verloren, und beim automatischen Ausschalten wäre es genauso gewesen.

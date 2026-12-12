@@ -310,13 +310,13 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
 
 
 async def announce_pending_address(
-    config: ConfigService, wifi: WifiService
+    config: ConfigService, wifi: WifiService, player: PlayerService
 ) -> None:
     """Speak the address after the audio reboot that ended the setup."""
     if not await config.get("setup.announce_pending"):
         return
     # Cleared only afterwards: a power cut while waiting must not lose it.
-    if await address_announcer.announce_when_connected(wifi):
+    if await address_announcer.announce_when_connected(wifi, pause=player.pause):
         await config.set("setup.announce_pending", False)
 
 
@@ -337,7 +337,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         setattr(app.state, key, value)
 
     announcement = asyncio.create_task(
-        announce_pending_address(services["config_service"], services["wifi_service"])
+        announce_pending_address(
+            services["config_service"], services["wifi_service"], services["player_service"]
+        )
     )
     logger.info("Tonado ready — listening on %s:%d", settings.host, settings.port)
     yield

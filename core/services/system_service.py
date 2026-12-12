@@ -139,12 +139,10 @@ class SystemService(BaseService):
         if self._is_pi:
             logger.info("System shutdown initiated...")
             # The board cuts the power on a timer: only arm it if we may halt.
-            if self.before_poweroff:
-                if await self._may_shut_down():
-                    await self.before_poweroff()
-                elif self.on_halting:
-                    # Not permitted: the box keeps running, so must the LED.
-                    self.on_halting(False)
+            if not await self._may_run("shutdown", "-h", "now"):
+                self._stop_blinking()
+            elif self.before_poweroff:
+                await self.before_poweroff()
             self._fire_and_forget("sudo", "shutdown", "-h", "now")
         else:
             logger.info("Shutdown requested (no-op on non-Pi)")
@@ -159,11 +157,16 @@ class SystemService(BaseService):
             # battery that would mean running on until the cell is flat.
             logger.exception("Saving state before shutdown failed")
 
-    async def _may_shut_down(self) -> bool:
-        rc, _, stderr = await async_run(["sudo", "-n", "-l", "shutdown", "-h", "now"])
+    async def _may_run(self, *command: str) -> bool:
+        rc, _, stderr = await async_run(["sudo", "-n", "-l", *command])
         if rc != 0:
-            logger.error("Shutdown is not permitted: %s", stderr.strip())
+            logger.error("%s is not permitted: %s", command[0], stderr.strip())
         return rc == 0
+
+    def _stop_blinking(self) -> None:
+        """The box keeps running after all, so must the steady LED."""
+        if self.on_halting:
+            self.on_halting(False)
 
     async def reboot(self) -> None:
         """Reboot the system (fire-and-forget so HTTP response is sent first)."""
@@ -171,6 +174,8 @@ class SystemService(BaseService):
             self.on_halting(True)
         if self._is_pi:
             logger.info("System reboot initiated...")
+            if not await self._may_run("reboot"):
+                self._stop_blinking()
             self._fire_and_forget("sudo", "reboot")
         else:
             logger.info("Reboot requested (no-op on non-Pi)")

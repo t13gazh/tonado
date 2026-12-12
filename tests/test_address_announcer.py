@@ -24,7 +24,7 @@ def test_every_clip_exists_and_joins_into_one_wav() -> None:
 
 @pytest.mark.asyncio
 async def test_waits_for_an_address_before_speaking(monkeypatch) -> None:
-    speak = AsyncMock()
+    speak = AsyncMock(return_value=True)
     monkeypatch.setattr(announcer, "announce_address", speak)
     monkeypatch.setattr(announcer, "ADDRESS_WAIT_SECONDS", 0)
     addresses = ["", "192.168.4.1", "10.0.0.7"]
@@ -33,7 +33,7 @@ async def test_waits_for_an_address_before_speaking(monkeypatch) -> None:
     )
 
     assert await announcer.announce_when_connected(wifi) is True
-    speak.assert_awaited_once_with("10.0.0.7")
+    speak.assert_awaited_once_with("10.0.0.7", None)
 
 
 @pytest.mark.asyncio
@@ -46,3 +46,22 @@ async def test_reports_when_no_address_ever_comes(monkeypatch) -> None:
 
     assert await announcer.announce_when_connected(wifi) is False
     speak.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_music_is_paused_before_every_attempt(monkeypatch) -> None:
+    order: list[str] = []
+
+    async def pause() -> None:
+        order.append("pause")
+
+    async def spawn(*args, **kwargs):
+        order.append("play")
+        raise OSError("Device or resource busy")
+
+    monkeypatch.setattr(announcer.asyncio, "create_subprocess_exec", spawn)
+    monkeypatch.setattr(announcer, "PAUSE_SECONDS", 0)
+
+    # Nothing was heard, so the caller must not consider the address announced.
+    assert await announcer.announce_address("10.0.0.7", pause) is False
+    assert order == ["pause", "play"] * announcer.REPEATS

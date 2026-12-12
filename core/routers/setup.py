@@ -2,12 +2,14 @@
 
 import logging
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
 from core.dependencies import (
+    get_player,
     get_auth_service,
     get_captive_portal,
     get_config_service,
@@ -20,6 +22,7 @@ from core.dependencies import (
 from core.services import address_announcer
 from core.services.auth_service import AuthService, AuthTier
 from core.services.config_service import ConfigService
+from core.services.player_service import PlayerService
 from core.services.system_service import SystemService
 from core.services.captive_portal import (
     CONFIG_KEY_PASSWORD,
@@ -304,6 +307,7 @@ async def wifi_switch(
     monitor: ConnectivityMonitor = Depends(get_connectivity_monitor),
     config: ConfigService = Depends(get_config_service),
     system: SystemService = Depends(get_system_service),
+    player: PlayerService = Depends(get_player),
 ) -> dict:
     """Switch the box from the setup AP to the home WiFi (single radio).
 
@@ -342,10 +346,12 @@ async def wifi_switch(
             # Past the marker there is no setup network to return to, so the
             # address is spoken even if a later step failed.
             if not reboot_pending and wifi.SETUP_COMPLETE_MARKER.exists():
-                await address_announcer.announce_when_connected(wifi, ip)
+                if not await address_announcer.announce_when_connected(wifi, ip, player.pause):
+                    await config.set("setup.announce_pending", True)  # retry after next boot
 
     wifi.start_switch(
-        req.ssid, req.password, on_success, address_announcer.announce_failure
+        req.ssid, req.password, on_success,
+        partial(address_announcer.announce_failure, player.pause),
     )
     return {"status": "started"}
 

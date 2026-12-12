@@ -437,9 +437,9 @@ async def test_rollback_git_reset_failure_is_logged(
 async def test_shutdown_saves_state_first(svc: SystemService) -> None:
     order: list[str] = []
     svc._is_pi = True
+    svc._may_run = AsyncMock(return_value=True)
     svc.before_shutdown = AsyncMock(side_effect=lambda: order.append("save"))
     svc.before_poweroff = AsyncMock(side_effect=lambda: order.append("arm"))
-    svc._may_shut_down = AsyncMock(return_value=True)
     svc._fire_and_forget = lambda *cmd: order.append("halt")
 
     await svc.shutdown()
@@ -450,6 +450,7 @@ async def test_shutdown_saves_state_first(svc: SystemService) -> None:
 @pytest.mark.asyncio
 async def test_shutdown_saves_even_without_a_board(svc: SystemService) -> None:
     svc._is_pi = True
+    svc._may_run = AsyncMock(return_value=True)
     svc.before_shutdown = AsyncMock()
     svc._fire_and_forget = lambda *cmd: None
 
@@ -465,6 +466,7 @@ async def test_failed_save_does_not_block_the_halt(
     """On battery, a refused halt would mean running until the cell is flat."""
     halted: list[str] = []
     svc._is_pi = True
+    svc._may_run = AsyncMock(return_value=True)
     svc.before_shutdown = AsyncMock(side_effect=RuntimeError("database locked"))
     svc._fire_and_forget = lambda *cmd: halted.append(" ".join(cmd))
 

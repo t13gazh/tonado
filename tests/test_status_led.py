@@ -113,10 +113,11 @@ async def test_halt_that_is_not_permitted_stops_the_blinking() -> None:
     calls: list[bool] = []
     system.on_halting = calls.append
     system.before_poweroff = lambda: asyncio.sleep(0)
-    system._may_shut_down = lambda: asyncio.sleep(0, result=False)
+    system._may_run = lambda *cmd: asyncio.sleep(0, result=False)
     system._fire_and_forget = lambda *a, **k: None  # never halt the test machine
     await system.shutdown()
-    assert calls == [True, False]
+    await system.reboot()
+    assert calls == [True, False, True, False]
 
 
 @pytest.mark.asyncio

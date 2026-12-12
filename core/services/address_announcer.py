@@ -10,6 +10,7 @@ import io
 import logging
 import wave
 from array import array
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -28,6 +29,9 @@ PLAY_TIMEOUT = 60
 # Some routers take a while to hand out an address after a reboot.
 ADDRESS_TRIES = 90
 ADDRESS_WAIT_SECONDS = 2.0
+
+# Stops the music: it holds the sound card and aplay would fail.
+Pause = Callable[[], Awaitable[None]] | None
 
 
 def address_clips(ip: str) -> list[str]:
@@ -60,7 +64,12 @@ def build_wav(clips: list[str]) -> bytes:
     return buffer.getvalue()
 
 
-async def _play(data: bytes) -> bool:
+async def _play(data: bytes, pause: Pause = None) -> bool:
+    if pause is not None:
+        try:
+            await pause()
+        except Exception as e:  # speaking matters more than a clean pause
+            logger.warning("Could not pause the music: %s", e)
     proc = None
     try:
         proc = await asyncio.create_subprocess_exec(
@@ -82,31 +91,33 @@ async def _play(data: bytes) -> bool:
     return True
 
 
-async def announce_address(ip: str) -> None:
-    """Read the address aloud several times."""
+async def announce_address(ip: str, pause: Pause = None) -> bool:
+    """Read the address aloud several times. False if none of them played."""
     data = await asyncio.to_thread(build_wav, address_clips(ip))
     logger.info("Announcing the address %s", ip)
     played = 0
     for attempt in range(REPEATS):
         if attempt:
             await asyncio.sleep(PAUSE_SECONDS)
-        played += await _play(data)
+        played += await _play(data, pause)
     if not played:
         logger.error("The address could not be played at all")
+    return played > 0
 
 
-async def announce_when_connected(wifi: "WifiService", ip: str | None = None) -> bool:
+async def announce_when_connected(
+    wifi: "WifiService", ip: str | None = None, pause: Pause = None
+) -> bool:
     """Announce the address, waiting for one first if none is known yet."""
     for _ in range(ADDRESS_TRIES):
         if ip and ip != "192.168.4.1":
-            await announce_address(ip)
-            return True
+            return await announce_address(ip, pause)
         await asyncio.sleep(ADDRESS_WAIT_SECONDS)
         ip = (await wifi.status()).ip_address
     logger.warning("No home network address, nothing to announce")
     return False
 
 
-async def announce_failure() -> None:
+async def announce_failure(pause: Pause = None) -> None:
     """Tell the parent that the switch failed and the setup network is back."""
-    await _play(await asyncio.to_thread(build_wav, ["failed"]))
+    await _play(await asyncio.to_thread(build_wav, ["failed"]), pause)

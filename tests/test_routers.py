@@ -2055,7 +2055,7 @@ async def test_wifi_switch_success_finalizes_setup(client, tmp_path, monkeypatch
     # No way back to the setup network: the box finalizes and speaks its address.
     result = (await c.get("/api/setup/wifi/switch-result")).json()
     assert result["state"] == "ok" and result["ip"]
-    speak.assert_awaited_once_with(result["ip"])
+    speak.assert_awaited_once_with(result["ip"], app.state.player_service.pause)
     assert marker.exists()
     assert app.state.setup_wizard.is_complete is True
 

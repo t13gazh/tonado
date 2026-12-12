@@ -300,7 +300,7 @@ SERVICE
 # a root shell — one appended line would do. /usr/local/lib/tonado is
 # root-owned; update-system.sh refreshes it after an app update.
 install -d -o root -g root -m 755 /usr/local/lib/tonado
-for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh; do
+for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh; do
     if [ ! -f "$TONADO_DIR/system/$helper" ]; then
         echo "FEHLER: $TONADO_DIR/system/$helper fehlt, Installation abgebrochen." >&2
         exit 1
@@ -343,6 +343,12 @@ fi
 
 systemctl daemon-reload
 systemctl enable tonado.service
+install -o root -g root -m 644 "$TONADO_DIR/system/tonado-audio.service" /etc/systemd/system/tonado-audio.service
+systemctl daemon-reload
+systemctl enable tonado-audio.service
+# MPD was restarted above, before the mixer existed: once more after it.
+systemctl restart tonado-audio.service || true
+systemctl restart mpd || true
 # restart, not start: when the script runs against an already-installed
 # box (upgrade path), `start` is a no-op and the old Python process
 # keeps running with the stale code and stale systemd-unit options.

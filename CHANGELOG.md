@@ -16,6 +16,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Verstärker zum Aufstecken knacken nicht mehr bei jedem Ton.** Sie knackten laut, sobald die Box anfing, etwas abzuspielen. Die Box hält den Tonausgang jetzt offen; dafür ist ein leises Rauschen auch in Pausen zu hören. Ansagen und Warnton klappen damit auch während Musik läuft. Bereits eingerichtete Boxen bekommen das mit dem nächsten Update, das Systemdateien mitbringt. Am Gerät noch nicht geprüft.
 - **Der Bewegungssensor lässt sich jetzt ohne Neustart einschalten.** War er beim Start der Box aus, blieb er auch nach dem Einschalten in den Einstellungen stumm. Auch eine geänderte Empfindlichkeit gilt jetzt sofort.
 - **Ein aufgesteckter Verstärker (HifiBerry) lässt sich jetzt einschalten.** Solche Platinen melden sich nicht von selbst, und das Image bringt ihre Einstellung nicht mit. Der Audio-Schritt zeigte deshalb nur den Klinkenausgang und HDMI, und niemand kam je zum HifiBerry. Jetzt steht dort zusätzlich „Verstärker zum Aufstecken (z. B. HifiBerry)". Nach dem Auswählen startet die Box am Ende der Einrichtung einmal neu. Am Gerät bis zum Kartenerscheinen belegt, hörbar noch nicht bestätigt.
 - **„Automatisch ausschalten" schaltet die Box jetzt wirklich aus.** Die Einstellung gab es seit Langem, gewirkt hat sie nie: Die Box merkte, dass sie lange nichts zu tun hatte, sagte es aber nur sich selbst und lief weiter. Wer sie gesetzt hatte, musste trotzdem den Stecker ziehen.

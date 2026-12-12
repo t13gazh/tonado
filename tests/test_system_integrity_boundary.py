@@ -23,12 +23,14 @@ ROOT_HELPERS = [
     "firstrun.sh",
     "imager-wifi-probe.sh",
     "update-system.sh",
+    "audio-keepalive.sh",
 ]
 UNITS = [
     "tonado.service",
     "tonado-ap.service",
     "firstrun.service",
     "imager-wifi-probe.service",
+    "tonado-audio.service",
 ]
 
 

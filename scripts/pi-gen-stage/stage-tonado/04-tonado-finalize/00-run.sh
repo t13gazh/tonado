@@ -38,7 +38,7 @@ chmod -R a+rX /opt/tonado/web/build
 # made the sudoers hardening ineffective. update-system.sh refreshes these
 # copies after an app update from its own clone of the remote.
 install -d -o root -g root -m 755 /usr/local/lib/tonado
-for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh; do
+for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh; do
     if [ ! -f "/opt/tonado/system/\${helper}" ]; then
         echo "ERROR: Expected helper /opt/tonado/system/\${helper} missing from repo." >&2
         exit 1
@@ -52,7 +52,7 @@ done
 # the copies in sync.
 # Order matters: firstrun runs first, imager-wifi-probe decides AP vs. STA,
 # tonado-ap + tonado are the primary services.
-for unit in firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service; do
+for unit in firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service tonado-audio.service; do
     if [ ! -f "/opt/tonado/system/\${unit}" ]; then
         echo "ERROR: Expected unit /opt/tonado/system/\${unit} missing from repo." >&2
         exit 1
@@ -67,6 +67,7 @@ systemctl enable firstrun.service
 systemctl enable imager-wifi-probe.service
 systemctl enable tonado.service
 systemctl enable tonado-ap.service
+systemctl enable tonado-audio.service
 
 # --- Hardware group membership for the pi user ---
 # The spi/gpio/i2c groups are normally created by raspberrypi-sys-mods udev

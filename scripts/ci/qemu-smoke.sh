@@ -85,7 +85,7 @@ done
 # the whole checkout could be swapped out from under those paths.
 check "/opt owned by root" \
   "[ \"\$(stat -c '%u:%g' '$R/opt' 2>/dev/null)\" = '0:0' ]"
-for s in setup-ap apply-audio-overlay firstrun imager-wifi-probe update-system; do
+for s in setup-ap apply-audio-overlay firstrun imager-wifi-probe update-system audio-keepalive; do
   check "system helper installed root-owned: $s.sh" \
     "[ -x '$R/usr/local/lib/tonado/$s.sh' ] && [ \"\$(stat -c '%u:%g' '$R/usr/local/lib/tonado/$s.sh' 2>/dev/null)\" = '0:0' ]"
 done
@@ -93,7 +93,7 @@ check "sudoers grants point outside the checkout" \
   "! grep -q '/opt/tonado/system/' '$R/etc/sudoers.d/tonado' 2>/dev/null"
 check "units exec outside the checkout" \
   "! grep -hq 'ExecStart=/opt/tonado/system/' $R/etc/systemd/system/tonado*.service $R/etc/systemd/system/firstrun.service $R/etc/systemd/system/imager-wifi-probe.service 2>/dev/null"
-for unit in mpd nginx avahi-daemon; do
+for unit in mpd nginx avahi-daemon tonado-audio; do
   check "distro unit enabled: $unit" \
     "ls $R/etc/systemd/system/multi-user.target.wants/$unit.service >/dev/null 2>&1"
 done

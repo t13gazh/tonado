@@ -29,8 +29,8 @@ REF="main"
 
 LIB_DIR="/usr/local/lib/tonado"
 UNIT_DIR="/etc/systemd/system"
-HELPERS=(setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh)
-UNITS=(firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service)
+HELPERS=(setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh)
+UNITS=(firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service tonado-audio.service)
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "ERROR: update-system.sh must run as root." >&2
@@ -91,4 +91,6 @@ install -o root -g root -m 0644 "$SRC/polkit.d/40-tonado-networkmanager.rules" \
     /etc/polkit-1/rules.d/40-tonado-networkmanager.rules
 
 systemctl daemon-reload
+# A unit that is new with this update is not enabled yet. Active after reboot.
+systemctl enable tonado-audio.service
 echo "OK: root-owned files refreshed from ${REF}."

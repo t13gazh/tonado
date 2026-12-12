@@ -1,0 +1,19 @@
+[Unit]
+Description=Tonado audio keep-alive (stops the amplifier popping)
+After=sound.target
+Before=mpd.service tonado.service
+# The card may show up late; never give up for good.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=+/usr/local/lib/tonado/audio-keepalive.sh configure
+ExecStart=/usr/local/lib/tonado/audio-keepalive.sh play
+# A system user: logind would delete a login user's shared memory (dmix).
+User=mpd
+Group=audio
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

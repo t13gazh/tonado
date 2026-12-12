@@ -38,7 +38,7 @@ echo "[1/6] Tonado-Services stoppen..."
 # All four units, not just tonado.service — image-installed boxes carry the
 # AP, firstrun and WLAN-probe units too, and leaving them behind left dead
 # entries in /etc/systemd/system.
-for unit in tonado.service tonado-ap.service firstrun.service imager-wifi-probe.service; do
+for unit in tonado.service tonado-ap.service firstrun.service imager-wifi-probe.service tonado-audio.service; do
     systemctl stop "$unit" 2>/dev/null || true
     systemctl disable "$unit" 2>/dev/null || true
     rm -f "/etc/systemd/system/$unit"
@@ -85,6 +85,7 @@ echo "[6/6] Tonado-Config entfernen..."
 rm -rf "$MEDIA_DIR/config"
 rm -f /etc/systemd/journald.conf.d/tonado.conf 2>/dev/null || true
 rm -f /etc/sudoers.d/tonado
+if grep -qF "# Managed by Tonado" /etc/asound.conf 2>/dev/null; then rm -f /etc/asound.conf; fi
 rm -f /etc/polkit-1/rules.d/40-tonado-networkmanager.rules
 systemctl restart systemd-journald 2>/dev/null || true
 

@@ -54,6 +54,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 ## Technische Schulden
 
+- [ ] Vor dem nächsten Release: `update-system.sh` soll sich nach dem Aktualisieren einmal selbst neu starten (mit Schleifenschutz). Sonst kommen neue Dienste wie `tonado-audio` erst beim übernächsten Update an; für diesen Wechsel hilft nur ein zweiter Lauf oder ein Hinweis in den Release-Notizen (Review 2026-12-12).
 - [ ] Testton im Audio-Schritt über MPD statt über `aplay` abspielen. Heute greift `POST /api/setup/test-audio` direkt auf die Karte zu und scheitert mit „Device or resource busy", solange MPD sie hält (am Pi 3B+ gesehen, 2026-12-11). Der zweite Versuch klappt, weil MPD inzwischen pausiert hat — für Eltern sieht das nach einem defekten Ausgang aus.
 - [ ] Hardware-Watchdog mit systemd-Anbindung
 - [ ] Eigene Eingabe-Schicht für Gesten, Tasten und Karten

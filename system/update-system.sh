@@ -100,6 +100,14 @@ install -o root -g root -m 0440 "$SUDOERS_TMP" /etc/sudoers.d/tonado
 install -o root -g root -m 0644 "$SRC/polkit.d/40-tonado-networkmanager.rules" \
     /etc/polkit-1/rules.d/40-tonado-networkmanager.rules
 
+# MPD resumes its saved state at boot, with the saved volume, seconds before
+# Tonado applies the startup volume. restore_paused keeps the box silent until
+# someone starts something. Takes effect at the next MPD start; no restart here,
+# that would cut running music.
+if [ -f /etc/mpd.conf ] && ! grep -q '^restore_paused' /etc/mpd.conf; then
+    sed -i '/^state_file/a restore_paused      "yes"' /etc/mpd.conf
+fi
+
 systemctl daemon-reload
 # A unit that is new with this update is not enabled yet. Active after reboot.
 systemctl enable tonado-audio.service

@@ -166,6 +166,7 @@ db_file             "/var/lib/mpd/database"
 log_file            "syslog"
 pid_file            "/run/mpd/pid"
 state_file          "/var/lib/mpd/state"
+restore_paused      "yes"
 sticker_file        "/var/lib/mpd/sticker.sql"
 
 bind_to_address     "localhost"

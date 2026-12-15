@@ -247,3 +247,43 @@ def test_probe_json_escapes_control_chars(tmp_path: Path) -> None:
     # Round-trips through strict JSON with the control chars preserved.
     assert "Wi\x07Fi\x1fX" in nets, list(nets)
     assert nets["Wi\x07Fi\x1fX"]["security"] == "wpa2"
+
+
+# --- MPD starts paused (silent boot) -----------------------------------------
+
+UPDATE_SYSTEM_SH = Path(__file__).resolve().parent.parent / "system" / "update-system.sh"
+IMAGE_MPD_SH = (
+    Path(__file__).resolve().parent.parent
+    / "scripts" / "pi-gen-stage" / "stage-tonado" / "03-tonado-config" / "00-run.sh"
+)
+
+
+@pytest.mark.parametrize("path", [INSTALL_SH, IMAGE_MPD_SH], ids=["install", "image"])
+def test_mpd_conf_restores_paused(path: Path) -> None:
+    # Without it MPD resumes its saved state at boot, at the saved volume,
+    # seconds before Tonado applies the startup volume.
+    assert 'restore_paused      "yes"' in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(BASH is None, reason="bash not available")
+def test_update_system_adds_restore_paused_once(tmp_path: Path) -> None:
+    src = UPDATE_SYSTEM_SH.read_text(encoding="utf-8")
+    start = src.index("if [ -f /etc/mpd.conf ]")
+    block = src[start : src.index("\nfi\n", start) + 4]
+    conf = tmp_path / "mpd.conf"
+    conf.write_text(
+        'port "6600"\nstate_file          "/var/lib/mpd/state"\nauto_update "yes"\n',
+        encoding="utf-8", newline="\n",
+    )
+    script = tmp_path / "block.sh"
+    script.write_text(
+        block.replace("/etc/mpd.conf", str(conf).replace("\\", "/")),
+        encoding="utf-8", newline="\n",
+    )
+    for _ in range(2):  # the second run must change nothing
+        subprocess.run([BASH, str(script)], check=True)
+    lines = conf.read_text(encoding="utf-8").splitlines()
+    assert lines.count('restore_paused      "yes"') == 1
+    assert lines.index('restore_paused      "yes"') == lines.index(
+        'state_file          "/var/lib/mpd/state"'
+    ) + 1

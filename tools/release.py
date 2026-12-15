@@ -75,6 +75,25 @@ def bump_pyproject(text: str, new: str) -> str:
     return re.sub(r'^(version\s*=\s*)"[^"]+"', rf'\1"{new}"', text, count=1, flags=re.M)
 
 
+def bump_package_json(text: str, old: str, new: str) -> str:
+    return re.sub(rf'"version":\s*"{re.escape(old)}"', f'"version": "{new}"', text, count=1)
+
+
+def bump_package_lock(text: str, old: str, new: str) -> str:
+    """The lockfile names the project twice (top level and the root package)."""
+    return re.sub(rf'"version":\s*"{re.escape(old)}"', f'"version": "{new}"', text, count=2)
+
+
+def bump_readme(text: str, old: str, new: str) -> str:
+    """Badge (`version-0.4.1--beta-blue`) and the version in the Status section."""
+    text = text.replace(
+        f"version-{old.replace('-', '--')}-blue", f"version-{new.replace('-', '--')}-blue"
+    )
+    head, sep, status = text.partition("## Status")
+    old_base, new_base = old.split("-", 1)[0], new.split("-", 1)[0]
+    return head + sep + status.replace(f"(v{old_base})", f"(v{new_base})", 1)
+
+
 def promote_unreleased(text: str, version: str, today: str, *, what: str) -> str:
     """Turn `## [Unreleased]` into `## [version] — date` and open a new, empty one.
 
@@ -180,34 +199,56 @@ def release(
     tag = f"v{version}" if tag_it else None
     today = today or date.today().isoformat()
 
-    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
-    check_version_bumped(read_project_version(pyproject), version)
+    current = read_project_version((root / "pyproject.toml").read_text(encoding="utf-8"))
+    check_version_bumped(current, version)
     check_repo_state(run, tag=tag)
     check_frontend_fresh(run)
-    changelog = promote_unreleased(
-        (root / "CHANGELOG.md").read_text(encoding="utf-8"), version, today, what="CHANGELOG.md"
-    )
-    notes = promote_unreleased(
-        (root / "WAS-IST-NEU.md").read_text(encoding="utf-8"), version, today, what="WAS-IST-NEU.md"
-    )
-    run_gates(run)
-    log.append("Alle Prüfungen bestanden.")
-    if dry_run:
-        log.append("Probelauf: nichts verändert, nichts gepusht.")
-        return log
 
-    answer = (
-        f"Version {version} auf `{BRANCH}` ausliefern"
-        + (f" und Tag {tag} setzen (startet den Image-Bau)" if tag else " (ohne Image)")
-        + "? Danach holen die Boxen sie über den Update-Knopf."
-    )
-    if not confirm(answer):
-        raise ReleaseError("Abgebrochen, nichts verändert.")
+    # Everything that names the version is changed first and the gates run on
+    # that final tree: tests such as test_version_consistency only mean
+    # something after the bump. Any refusal puts every file back.
+    edits = {
+        "pyproject.toml": lambda t: bump_pyproject(t, version),
+        "web/package.json": lambda t: bump_package_json(t, current, version),
+        "web/package-lock.json": lambda t: bump_package_lock(t, current, version),
+        "README.md": lambda t: bump_readme(t, current, version),
+        "CHANGELOG.md": lambda t: promote_unreleased(t, version, today, what="CHANGELOG.md"),
+        "WAS-IST-NEU.md": lambda t: promote_unreleased(t, version, today, what="WAS-IST-NEU.md"),
+    }
+    originals = {name: (root / name).read_bytes() for name in edits}
 
-    (root / "pyproject.toml").write_text(bump_pyproject(pyproject, version), encoding="utf-8")
-    (root / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
-    (root / "WAS-IST-NEU.md").write_text(notes, encoding="utf-8")
-    _git(run, "add", "pyproject.toml", "CHANGELOG.md", "WAS-IST-NEU.md")
+    def restore() -> None:
+        for name, data in originals.items():
+            (root / name).write_bytes(data)
+
+    try:
+        for name, edit in edits.items():
+            text = originals[name].decode("utf-8").replace("\r\n", "\n")
+            edited = edit(text)
+            if edited == text:
+                raise ReleaseError(
+                    f"{name}: nennt die Version {current} nicht, nichts zum Hochzählen. "
+                    "Die Versionsstellen sind uneinheitlich, erst angleichen."
+                )
+            (root / name).write_text(edited, encoding="utf-8", newline="")
+        run_gates(run)
+        log.append("Alle Prüfungen bestanden (nach dem Hochzählen der Version).")
+        if dry_run:
+            log.append("Probelauf: nichts verändert, nichts gepusht.")
+            restore()
+            return log
+        answer = (
+            f"Version {version} auf `{BRANCH}` ausliefern"
+            + (f" und Tag {tag} setzen (startet den Image-Bau)" if tag else " (ohne Image)")
+            + "? Danach holen die Boxen sie über den Update-Knopf."
+        )
+        if not confirm(answer):
+            raise ReleaseError("Abgebrochen, nichts verändert.")
+    except BaseException:
+        restore()
+        raise
+
+    _git(run, "add", *edits)
     _git(run, "commit", "-m", f"chore(release): {version}")
     if tag:
         _git(run, "tag", "-a", tag, "-m", f"Tonado {version}")

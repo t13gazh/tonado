@@ -30,6 +30,16 @@ CHANGELOG = (
 )
 NOTES = "# N\n\n## [Unreleased]\n\n- Neu für Eltern.\n\n## [0.4.1-beta] — 2026-06-11\n\n- alt\n"
 PYPROJECT = '[project]\nname = "tonado"\nversion = "0.4.1-beta"\n'
+PACKAGE_JSON = '{\n\t"name": "web",\n\t"version": "0.4.1-beta"\n}\n'
+PACKAGE_LOCK = (
+    '{\n\t"name": "web",\n\t"version": "0.4.1-beta",\n\t"packages": {\n\t\t"": {\n'
+    '\t\t\t"version": "0.4.1-beta"\n\t\t},\n\t\t"node_modules/x": {\n\t\t\t"version": "1.0.0"\n'
+    '\t\t}\n\t}\n}\n'
+)
+README = (
+    "[![V](https://img.shields.io/badge/version-0.4.1--beta-blue.svg)](C.md)\n\n"
+    "## Status\n\n**Beta (v0.4.1).** Text.\n"
+)
 
 
 # --- pure checks -------------------------------------------------------------
@@ -133,6 +143,10 @@ def root(tmp_path: Path) -> Path:
     (tmp_path / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
     (tmp_path / "WAS-IST-NEU.md").write_text(NOTES, encoding="utf-8")
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "package.json").write_text(PACKAGE_JSON, encoding="utf-8")
+    (tmp_path / "web" / "package-lock.json").write_text(PACKAGE_LOCK, encoding="utf-8")
+    (tmp_path / "README.md").write_text(README, encoding="utf-8")
     return tmp_path
 
 
@@ -221,3 +235,59 @@ def test_real_run_survives_output_that_is_not_utf8() -> None:
         [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'caf\\xe9 ok')"]
     )
     assert code == 0 and "ok" in out
+
+
+def _snapshot(root: Path) -> dict[str, bytes]:
+    names = ("pyproject.toml", "CHANGELOG.md", "WAS-IST-NEU.md", "README.md",
+             "web/package.json", "web/package-lock.json")
+    return {n: (root / n).read_bytes() for n in names}
+
+
+def test_every_place_that_names_the_version_is_bumped_before_the_gates(root: Path) -> None:
+    seen_at_gate: dict[str, bytes] = {}
+
+    class Watching(FakeRepo):
+        def __call__(self, cmd):
+            if cmd[0] != "git" and not seen_at_gate:
+                seen_at_gate.update(_snapshot(root))
+            return super().__call__(cmd)
+
+    _go(root, Watching())
+    for name in ("pyproject.toml", "web/package.json", "README.md"):
+        assert b"0.4.2" in seen_at_gate[name], f"{name} was not bumped when the tests ran"
+    assert b"0.4.2--beta" in seen_at_gate["README.md"] and b"(v0.4.2)" in seen_at_gate["README.md"]
+    assert seen_at_gate["web/package-lock.json"].count(b"0.4.2-beta") == 2
+    assert b'"version": "1.0.0"' in seen_at_gate["web/package-lock.json"]
+
+
+@pytest.mark.parametrize("how", ["gates", "declined", "dry_run"])
+def test_every_file_is_restored_when_the_release_does_not_happen(root: Path, how: str) -> None:
+    before = _snapshot(root)
+    repo = FakeRepo(gates_ok=(how != "gates"))
+    with pytest.raises(rel.ReleaseError) if how != "dry_run" else _nothing():
+        _go(root, repo, answer=(how != "declined"), dry_run=(how == "dry_run"))
+    assert _snapshot(root) == before
+
+
+def _nothing():
+    from contextlib import nullcontext
+
+    return nullcontext()
+
+
+def test_files_with_windows_line_endings_are_handled(root: Path) -> None:
+    for name in ("CHANGELOG.md", "WAS-IST-NEU.md"):
+        path = root / name
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    _go(root, FakeRepo())
+    assert b"## [0.4.2-beta]" in (root / "CHANGELOG.md").read_bytes()
+
+
+def test_a_place_that_does_not_name_the_current_version_stops_the_release(root: Path) -> None:
+    (root / "web" / "package.json").write_text(
+        PACKAGE_JSON.replace("0.4.1-beta", "0.3.0-beta"), encoding="utf-8"
+    )
+    before = _snapshot(root)
+    with pytest.raises(rel.ReleaseError, match="uneinheitlich"):
+        _go(root, FakeRepo())
+    assert _snapshot(root) == before

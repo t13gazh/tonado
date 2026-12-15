@@ -32,7 +32,9 @@ Bei jedem Verstoß bricht es ab, bevor etwas geändert oder gepusht wird:
 - Doku-Wächter (`tools/check_docs.py`) und die komplette Testsuite sind grün.
 - Bei `--tag`: der Tag existiert weder lokal noch auf GitHub.
 
-Dann fragt es nach (`ja` eintippen), erhöht die Version, committet, und pusht **atomar** `main` und `release` zusammen, ohne Force. Es gibt bewusst keine Möglichkeit, die Bestätigung oder eine Prüfung zu überspringen.
+Die Version steht an mehreren Stellen (`pyproject.toml`, `web/package.json`, `web/package-lock.json`, README-Badge und Status-Zeile). Das Werkzeug zählt sie **alle** hoch, bevor Doku-Wächter und Tests laufen, denn Tests wie `test_version_consistency` sagen erst dann etwas, wenn die neue Version drinsteht. Nennt eine der Stellen die aktuelle Version nicht, bricht es ab. Bei jeder Ablehnung (Prüfung rot, Nein bei der Nachfrage, Probelauf) stellt es alle Dateien wieder her.
+
+Dann fragt es nach (`ja` eintippen), committet und pusht **atomar** `main` und `release` zusammen, ohne Force. Es gibt bewusst keine Möglichkeit, die Bestätigung oder eine Prüfung zu überspringen.
 
 **Ehrlich zur Grenze:** Das Werkzeug ist eine Hilfe, kein Schloss. Wer Push-Rechte hat, kann `release` auch von Hand vorschieben. Das Repo-Regelwerk auf GitHub (`release channel is forward-only`) verhindert nur, dass der Verlauf umgeschrieben oder der Zweig gelöscht wird. Es prüft nicht, ob getestet wurde.
 

@@ -49,6 +49,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Gesten frei belegbar, Klopfen als Alternative zum Kippen
 - [ ] Kindersicherung für die physischen Tasten, Lautstärke-Schritte einstellbar
 - [ ] Startup-Sound (Status-LED und Ein/Aus-Taster mit Haltezeit sind gebaut)
+- [ ] LED-Muster beim Hochfahren. Heute leuchtet die LED ab dem Einschalten dauerhaft (Firmware, `gpio=23=op,dh`), Tonado übernimmt den Pin erst nach etwa 15 bis 40 s; „startet noch" und „bereit" sehen gleich aus. Vorschlag: Herzschlag (kurz-kurz-Pause) beim Booten, Dauerlicht bei bereit; die anderen Muster (gleichmäßig langsam = Akku schwach, gleichmäßig schnell = Herunterfahren) bleiben unterscheidbar. Weg: Kernel-Overlay `gpio-led` mit Trigger, der Kernel blinkt ab etwa 4 s ohne Userspace und beim Halt über Tonados Ende hinaus (dann entfällt auch die 3-s-Wartezeit in `system_service.py`). Voraussetzungen: Tonado steuert die LED über `/sys/class/leds/` statt `gpiod` (Dateien gehören root, braucht udev-Regel), Parameter des Overlays gegen die Doku prüfen. Image-Thema, kein Hotfix. Ein zweites kurzes Drücken beim Hochfahren schadet nicht (am 2026-12-15 geprüft, ein Durchgang); langes Drücken beim Hochfahren ungeprüft.
 - [ ] Eltern-Dashboard (was wurde wie lange gehört)
 - [ ] Migration von Phoniebox
 

@@ -24,7 +24,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 **Updates**
 
-- [ ] Update über GitHub-Releases statt `git pull`, mit Prüfsumme und Änderungsübersicht in der App
+- [ ] Update absichern: Die Box zieht per `git pull` vom Zweig `release` (siehe `docs/fuer-entwickler/release-prozess.md`); noch offen sind signierte Tags bzw. eine Prüfsumme
 - [ ] Rollback, wenn die Box nach einem Update nicht startet
 - [ ] Update per USB-Stick
 

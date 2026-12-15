@@ -4,7 +4,7 @@ Technische Details zum Update-Mechanismus. Die Eltern-Sicht dazu steht in **[doc
 
 ## Was im Hintergrund passiert
 
-- Tonado zieht die neueste Version per `git pull` aus dem öffentlichen Repo.
+- Tonado zieht die neueste freigegebene Version per `git pull` vom Zweig `release` des öffentlichen Repos. Der Zweig `main` ist der Arbeitsstand und erreicht keine Box.
 - Wenn sich die Python-Abhängigkeiten geändert haben (`pyproject.toml`), werden sie nachinstalliert.
 - Schlägt die Dependency-Installation fehl, rollt Tonado automatisch auf die vorherige Version zurück — inklusive Abhängigkeiten. Der Fehler wird im UI angezeigt.
 - Zuletzt wird der Service neu gestartet (Audio fällt für 5-15 Sekunden aus, je nach Pi-Modell).
@@ -17,7 +17,7 @@ Technische Details zum Update-Mechanismus. Die Eltern-Sicht dazu steht in **[doc
 
 ## Release-Kanäle
 
-Tonado ist seit `v0.3.0-beta` in der Beta-Phase. Der Update-Mechanismus zieht aktuell jeden neuen Commit auf dem `main`-Branch; eine Umstellung auf getaggte GitHub-Releases mit expliziter Freigabe pro Update ist für eine kommende Beta-Iteration geplant (siehe Backlog).
+Tonado ist seit `v0.3.0-beta` in der Beta-Phase. Boxen aktualisieren sich vom Zweig `release`. Er wird nur nach Tests und Freigabe vorgeschoben, mit höherer Versionsnummer und Update-Notizen, und ein Hotfix erreicht die Boxen so ohne neues Image. Wer wann was freigibt, steht in [docs/fuer-entwickler/release-prozess.md](../fuer-entwickler/release-prozess.md).
 
 ## Manuelles Update via SSH
 
@@ -25,7 +25,7 @@ Bevorzugt über die App. Per SSH auf dem Pi geht es so (die letzte Zeile erneuer
 
 ```bash
 cd /opt/tonado
-sudo -u pi git pull --ff-only origin main
+sudo -u pi git pull --ff-only origin release
 sudo -u pi .venv/bin/pip install -e ".[pi]" -q
 sudo /usr/local/lib/tonado/update-system.sh
 sudo systemctl restart tonado
@@ -48,7 +48,8 @@ sudo systemctl restart tonado
 | Symptom | Ursache | Abhilfe |
 |---------|---------|---------|
 | „Kein Git-Repository" | Pi wurde per ZIP statt `install.sh` eingerichtet | Neu installieren oder `git init` manuell |
-| „git pull fehlgeschlagen" | Lokale Änderungen / kein Internet | Logs prüfen (`journalctl -u tonado`), Box neustarten |
+| „Das Update konnte nicht geladen werden …" | Kein Internet oder GitHub nicht erreichbar | Netz prüfen, später erneut versuchen; Einzelheiten stehen im Log (`journalctl -u tonado`) |
+| „Die Box findet gerade keine Updates." | Der Zweig `release` ließ sich nicht abrufen | Internet prüfen; bleibt es so, im Log nach `Update check` suchen |
 | „Abhängigkeiten konnten nicht installiert werden. Rollback durchgeführt." | Neue Python-Version fehlt, Speicher voll, Paket-Registry down | `df -h` prüfen, `.venv/bin/pip install -e ".[pi]"` manuell, dann Issue öffnen |
 
 ## Hinweis zur automatischen Update-Prüfung

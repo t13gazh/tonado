@@ -23,7 +23,7 @@ Der Audio-Ausgang ist während des Neustarts kurz weg (ein paar Sekunden). Danac
 
 Updates sind empfohlen, aber nicht verpflichtend. Wenn etwas wunderbar läuft, musst du nichts ändern. Wenn du neue Funktionen oder Fehlerbehebungen willst, ist das Update der schnellste Weg dahin.
 
-Die Box prüft **nicht** von selbst im Hintergrund auf Updates. Du entscheidest, wann gesucht wird. Gesucht und geladen wird direkt beim Quellcode-Archiv des Projekts auf GitHub, die Box lädt dabei den jeweils aktuellen Stand.
+Die Box prüft **nicht** von selbst im Hintergrund auf Updates. Du entscheidest, wann gesucht wird. Gesucht und geladen wird direkt beim Quellcode-Archiv des Projekts auf GitHub. Die Box bekommt nur Versionen, die vorher getestet und freigegeben wurden, und die Versionsnummer wird mit jedem Update höher.
 
 ## Wenn etwas nicht klappt
 
@@ -31,6 +31,6 @@ Starte die Box einmal neu (Stecker ziehen, kurz warten, wieder einstecken — od
 
 ## Für Technik-Profis
 
-Tonado ist seit `v0.3.0-beta` in der Beta-Phase. Eine Update-Suche zieht aktuell den letzten Stand vom `main`-Branch. Eine Umstellung auf getaggte GitHub-Releases mit Freigabe pro Update ist für eine kommende Beta-Iteration geplant.
+Tonado ist seit `v0.3.0-beta` in der Beta-Phase. Eine Update-Suche holt den freigegebenen Stand vom Zweig `release`, nicht den Arbeitsstand `main`.
 
 Für das manuelle Update via SSH, Rollback auf einen bestimmten Commit und Fehlersuche im Log: siehe **[Update-Details für Bastler](../fuer-bastler/update-details.md)**.

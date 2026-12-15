@@ -346,7 +346,7 @@ Alle Smoke-Test-Details in `scripts/ci/qemu-smoke.sh` (eigenes Script, damit Con
 
 ### Update-Pfad: Image vs. git pull
 
-**Das ist eine Architektur-Entscheidung, die NICHT in dieser CI-Doku fällt.** Siehe [`update-details.md`](../fuer-bastler/update-details.md) und den Backlog (Abschnitt „Prio 2.5") — Tonado nutzt aktuell `git pull` + CHANGELOG-basierte Update-UI. Das bleibt.
+**Das ist eine Architektur-Entscheidung, die NICHT in dieser CI-Doku fällt.** Siehe [`update-details.md`](../fuer-bastler/update-details.md) und den Backlog (Abschnitt „Prio 2.5") — Tonado nutzt `git pull` vom Zweig `release` + Update-Notizen aus `WAS-IST-NEU.md`. Ablauf und Regel: [`release-prozess.md`](release-prozess.md). Ein Final-Image muss auf einem Commit liegen, der in `release` enthalten ist; der Workflow prüft das (Release-Kandidaten `-rcN` sind ausgenommen).
 
 Implikationen für CI:
 - **Jedes Release bekommt trotzdem ein Image**, weil Erstinstallation darüber läuft

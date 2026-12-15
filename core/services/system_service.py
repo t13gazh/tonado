@@ -111,6 +111,10 @@ SYSTEM_UPDATE_SCRIPT = "/usr/local/lib/tonado/update-system.sh"
 # system/update-system.sh names the same branch (a test keeps them equal).
 UPDATE_BRANCH = "release"
 
+# systemd stops Tonado ~1.5 s after the halt command, taking the blinking LED
+# with it. Fire the command only after the LED has been seen blinking.
+HALT_BLINK_SECONDS = 3.0
+
 UPDATE_CHANNEL_ERROR = (
     "Die Box findet gerade keine Updates. Bitte versuche es später noch einmal."
 )
@@ -222,8 +226,10 @@ class SystemService(BaseService):
             # The board cuts the power on a timer: only arm it if we may halt.
             if not await self._may_run("shutdown", "-h", "now"):
                 self._stop_blinking()
-            elif self.before_poweroff:
-                await self.before_poweroff()
+            else:
+                if self.before_poweroff:
+                    await self.before_poweroff()
+                await asyncio.sleep(HALT_BLINK_SECONDS)
             self._fire_and_forget("sudo", "shutdown", "-h", "now")
         else:
             logger.info("Shutdown requested (no-op on non-Pi)")
@@ -257,6 +263,8 @@ class SystemService(BaseService):
             logger.info("System reboot initiated...")
             if not await self._may_run("reboot"):
                 self._stop_blinking()
+            else:
+                await asyncio.sleep(HALT_BLINK_SECONDS)
             self._fire_and_forget("sudo", "reboot")
         else:
             logger.info("Reboot requested (no-op on non-Pi)")

@@ -542,6 +542,8 @@ export const buttonsApi = {
 // Setup Wizard API
 export interface SetupStatus {
 	current_step: string;
+	/** `hardware` = short wizard on a finished box (no WLAN, PIN, recovery). */
+	mode: 'full' | 'hardware';
 	progress: number;
 	is_complete: boolean;
 	hardware: HardwareDetection | null;
@@ -610,7 +612,8 @@ export const setupApi = {
 			method: 'POST',
 			body: JSON.stringify({ mode }),
 		}),
-	reset: () => request<{ status: string }>('/setup/reset', { method: 'POST' }),
+	reset: (mode: 'full' | 'hardware' = 'full') =>
+		request<{ status: string }>('/setup/reset', { method: 'POST', body: JSON.stringify({ mode }) }),
 	portalCredentials: () =>
 		request<{ ssid: string; password: string }>('/setup/portal/credentials'),
 	/** Start the switch from the setup AP to the home WiFi. Returns at once (202);

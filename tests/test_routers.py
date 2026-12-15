@@ -1955,6 +1955,15 @@ async def test_reset_without_auth_allowed_before_expert_pin(client):
 
 
 @pytest.mark.asyncio
+async def test_reset_accepts_hardware_mode_and_rejects_unknown(client):
+    c, _ = client
+    resp = await c.post("/api/setup/reset", json={"mode": "hardware"})
+    assert resp.status_code == 200
+    assert (await c.get("/api/setup/status")).json()["mode"] == "hardware"
+    assert (await c.post("/api/setup/reset", json={"mode": "bogus"})).status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_reset_requires_expert_once_pin_set(client):
     """Once EXPERT has a PIN, /reset is expert-locked again."""
     c, auth_svc = client
@@ -2277,3 +2286,29 @@ async def test_parent_can_use_system_endpoints_without_expert_pin(client):
 
     assert (await c.post("/api/system/restart", headers=headers)).status_code != 403
     assert (await c.post("/api/system/restart")).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_reset_with_empty_json_body_still_resets(client):
+    """Older clients POST with a JSON header and no body; that must stay a full reset."""
+    c, _ = client
+    resp = await c.post(
+        "/api/setup/reset", content=b"", headers={"Content-Type": "application/json"}
+    )
+    assert resp.status_code == 200
+    assert (await c.get("/api/setup/status")).json()["mode"] == "full"
+
+
+@pytest.mark.asyncio
+async def test_hardware_mode_closes_wifi_and_recovery_endpoints(client):
+    c, _ = client
+    await c.post("/api/setup/reset", json={"mode": "hardware"})
+    assert (await c.get("/api/setup/recovery-wifi")).status_code == 403
+    assert (
+        await c.post("/api/setup/recovery-wifi", json={"ssid": "x", "password": "y" * 12})
+    ).status_code == 403
+    assert (
+        await c.post("/api/setup/wifi/switch", json={"ssid": "x", "password": "y" * 12})
+    ).status_code == 403
+    await c.post("/api/setup/reset")
+    assert (await c.get("/api/setup/recovery-wifi")).status_code == 200

@@ -13,6 +13,7 @@
 	import PinStep from '$lib/components/setup/PinStep.svelte';
 	import RecoveryWifiStep from '$lib/components/setup/RecoveryWifiStep.svelte';
 	import CompleteStep from '$lib/components/setup/CompleteStep.svelte';
+	import HardwareDoneStep from '$lib/components/setup/HardwareDoneStep.svelte';
 	import HelpSheet from '$lib/components/HelpSheet.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { getHelpEntry, type HelpEntry } from '$lib/help/entries';
@@ -21,7 +22,17 @@
 
 	type WizardStep = 'hardware' | 'wifi' | 'audio' | 'buttons' | 'card' | 'pin' | 'recovery' | 'complete';
 
-	const STEPS: WizardStep[] = ['hardware', 'wifi', 'audio', 'buttons', 'card', 'pin', 'recovery', 'complete'];
+	const FULL_STEPS: WizardStep[] = ['hardware', 'wifi', 'audio', 'buttons', 'card', 'pin', 'recovery', 'complete'];
+	// Short flow on a finished box: WLAN, PIN and recovery network already exist.
+	const HARDWARE_STEPS: WizardStep[] = ['hardware', 'audio', 'buttons', 'card', 'complete'];
+	let mode = $state<'full' | 'hardware'>('full');
+	const STEPS = $derived(mode === 'hardware' ? HARDWARE_STEPS : FULL_STEPS);
+
+	/** First step at or after `step` (in full order) that the current flow contains. */
+	function resolveStep(step: WizardStep): WizardStep {
+		const rest = FULL_STEPS.slice(FULL_STEPS.indexOf(step));
+		return rest.find((s) => STEPS.includes(s)) ?? 'complete';
+	}
 	const STEP_LABELS: Record<WizardStep, () => string> = {
 		hardware: () => t('setup.step_hardware'),
 		wifi: () => t('setup.step_wifi'),
@@ -118,6 +129,7 @@
 			]);
 			sysInfo = info;
 			if (status.is_complete) { goto('/'); return; }
+			mode = status.mode;
 			if (status.hardware) hardware = status.hardware;
 			const stepMap: Record<string, WizardStep> = {
 				not_started: 'hardware',
@@ -130,7 +142,8 @@
 				recovery_wifi: 'complete',
 				completed: 'complete',
 			};
-			const mapped = stepMap[status.current_step];
+			const full = stepMap[status.current_step];
+			const mapped = full && resolveStep(full);
 			if (!hardware) {
 				try { hardware = (await setupApi.detectHardware()); } catch {}
 			}
@@ -436,6 +449,9 @@
 				onSaved={async () => { await nextStep(); }}
 			/>
 		{:else if currentStep === 'complete'}
+			{#if mode === 'hardware'}
+				<HardwareDoneStep />
+			{:else}
 			<CompleteStep
 				{hardware}
 				{sysInfo}
@@ -450,6 +466,7 @@
 				recoveryPassword={recoveryPassword}
 				onBackToWifi={() => goToStep('wifi')}
 			/>
+			{/if}
 		{/if}
 
 		</div>
@@ -565,7 +582,7 @@
 							class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
 							{t('general.back')}
 						</button>
-						<button onclick={async () => { try { await setupApi.firstCardDone(); } catch {} await goToStep('pin'); }}
+						<button onclick={async () => { try { await setupApi.firstCardDone(); } catch {} await nextStep(); }}
 							class="flex-1 py-3 {hasRfid && existingCardCount === 0 ? 'bg-surface-light hover:bg-surface-lighter text-text-muted' : 'bg-primary hover:bg-primary-light text-white'} rounded-lg font-medium transition-colors">
 							{hasRfid && existingCardCount === 0 ? t('setup.card_skip') : t('setup.next')}
 						</button>
@@ -589,7 +606,7 @@
 				</div>
 			{:else if cardStep === 'done'}
 				<div class="flex flex-col gap-2">
-					<button onclick={async () => { try { await setupApi.firstCardDone(); } catch {} await goToStep('pin'); }}
+					<button onclick={async () => { try { await setupApi.firstCardDone(); } catch {} await nextStep(); }}
 						class="w-full py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium transition-colors">
 						{t('setup.next')}
 					</button>

@@ -9,7 +9,7 @@ import pytest_asyncio
 from core.hardware.detect import AudioOutput, HardwareProfile, PiModel
 from core.services.auth_service import AuthService, AuthTier
 from core.services.config_service import ConfigService
-from core.services.setup_wizard import SetupStep, SetupWizard
+from core.services.setup_wizard import SetupMode, SetupStep, SetupWizard
 from core.services.wifi_service import WifiService
 
 
@@ -171,6 +171,36 @@ async def test_wizard_reset(config_service: ConfigService, wifi_service: WifiSer
     await wizard.reset()
     assert wizard.current_step == SetupStep.NOT_STARTED
     assert not wizard.is_complete
+
+
+@pytest.mark.asyncio
+async def test_wizard_reset_keeps_chosen_mode_across_restart(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    assert wizard.status()["mode"] == "full"
+
+    await wizard.reset(SetupMode.HARDWARE)
+    assert wizard.status()["mode"] == "hardware"
+
+    restarted = SetupWizard(config_service, wifi_service)
+    await restarted.start()
+    assert restarted.status()["mode"] == "hardware"
+
+    await restarted.reset()
+    assert restarted.status()["mode"] == "full"
+
+
+@pytest.mark.asyncio
+async def test_wizard_complete_clears_hardware_mode(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    await wizard.reset(SetupMode.HARDWARE)
+    await wizard.complete_setup()
+    assert wizard.status()["mode"] == "full"
 
 
 @pytest.mark.asyncio

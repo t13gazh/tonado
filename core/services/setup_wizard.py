@@ -41,6 +41,18 @@ class SetupStep(StrEnum):
     COMPLETED = "completed"
 
 
+class SetupMode(StrEnum):
+    """Which wizard a (re)started setup runs.
+
+    FULL is the first-run flow. HARDWARE is the short flow on a finished box:
+    only hardware, audio, buttons and figures; WLAN, PIN and recovery network
+    stay as they are.
+    """
+
+    FULL = "full"
+    HARDWARE = "hardware"
+
+
 # Ordered list of steps
 _STEPS = list(SetupStep)
 
@@ -63,6 +75,7 @@ class SetupWizard(BaseService):
         self._hardware: HardwareProfile | None = None
         self._current_step = SetupStep.NOT_STARTED
         self._hardware_changed = False
+        self._mode = SetupMode.FULL
 
     async def start(self) -> None:
         """Load saved setup state and check for hardware changes."""
@@ -71,7 +84,13 @@ class SetupWizard(BaseService):
             self._current_step = SetupStep(saved)
         else:
             self._current_step = SetupStep.NOT_STARTED
-        logger.info("Setup wizard state: %s", self._current_step)
+        saved_mode = await self._config.get("setup.mode")
+        self._mode = (
+            SetupMode(saved_mode)
+            if saved_mode in SetupMode.__members__.values()
+            else SetupMode.FULL
+        )
+        logger.info("Setup wizard state: %s (%s)", self._current_step, self._mode)
 
         # If setup is complete, check for hardware changes
         if self.is_complete:
@@ -80,6 +99,10 @@ class SetupWizard(BaseService):
     @property
     def is_complete(self) -> bool:
         return self._current_step == SetupStep.COMPLETED
+
+    @property
+    def mode(self) -> SetupMode:
+        return self._mode
 
     @property
     def current_step(self) -> SetupStep:
@@ -94,6 +117,7 @@ class SetupWizard(BaseService):
         total = len(_STEPS) - 1  # Exclude NOT_STARTED
         return {
             "current_step": self._current_step.value,
+            "mode": self._mode.value,
             "progress": max(0, step_index) / max(1, total - 1),
             "is_complete": self.is_complete,
             "hardware": self._hardware.to_dict() if self._hardware else None,
@@ -352,13 +376,18 @@ class SetupWizard(BaseService):
         self._hardware_changed = False
         await self._config.set("setup.hardware_changed", False)
         await self._save_step(SetupStep.COMPLETED)
+        # A finished run never leaves a stale hardware mode behind.
+        self._mode = SetupMode.FULL
+        await self._config.set("setup.mode", SetupMode.FULL.value)
         if self._auth is not None:
             self._auth.set_setup_complete(True)
         logger.info("Setup wizard completed")
         return {"success": True}
 
-    async def reset(self) -> None:
-        """Reset setup to start over."""
+    async def reset(self, mode: SetupMode = SetupMode.FULL) -> None:
+        """Reset setup to start over, in the given mode."""
+        self._mode = mode
+        await self._config.set("setup.mode", mode.value)
         await self._save_step(SetupStep.NOT_STARTED)
         self._hardware = None
         self._hardware_changed = False

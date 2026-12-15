@@ -31,7 +31,7 @@ from core.services.captive_portal import (
     CaptivePortalService,
 )
 from core.services.connectivity_monitor import ConnectivityMonitor
-from core.services.setup_wizard import SetupWizard
+from core.services.setup_wizard import SetupMode, SetupWizard
 from core.services.wifi_service import (
     WifiService,
     clear_confirm_tokens,
@@ -54,6 +54,18 @@ def _require_setup_incomplete(wizard: SetupWizard) -> None:
     """
     if wizard.is_complete:
         raise HTTPException(403, "Setup already completed. Use reset endpoint to re-run.")
+
+
+def _require_full_setup(wizard: SetupWizard) -> None:
+    """Like `_require_setup_incomplete`, and also closed in the short hardware flow.
+
+    WLAN and recovery-network endpoints stay shut while only the hardware is
+    being changed: the box keeps its network, and the recovery password must
+    not be readable by anyone on the LAN just because the wizard is open.
+    """
+    _require_setup_incomplete(wizard)
+    if wizard.mode is SetupMode.HARDWARE:
+        raise HTTPException(403, "Im Hardware-Modus nicht verfügbar.")
 
 
 # --- Setup wizard ---
@@ -94,7 +106,7 @@ async def wifi_connect(
     replayed to /api/setup/confirm-complete to actually finalize
     teardown.
     """
-    _require_setup_incomplete(wizard)
+    _require_full_setup(wizard)
     if WifiService.SETUP_COMPLETE_MARKER.exists():
         raise HTTPException(409, "Setup wurde bereits abgeschlossen.")
     result = await wifi.probe_home_wifi(req.ssid, req.password)
@@ -316,7 +328,7 @@ async def wifi_switch(
     box speaks its new address. On failure the setup AP comes back and the
     phone can read why from GET /wifi/switch-result.
     """
-    _require_setup_incomplete(wizard)
+    _require_full_setup(wizard)
     if WifiService.SETUP_COMPLETE_MARKER.exists():
         raise HTTPException(409, "Setup wurde bereits abgeschlossen.")
     if wifi.switch_in_flight():
@@ -473,7 +485,7 @@ async def recovery_wifi_suggestion(
     password on first call and returns the configured SSID (default
     "Tonado"). The parent can overwrite both via the POST endpoint.
     """
-    _require_setup_incomplete(wizard)
+    _require_full_setup(wizard)
     return await portal.credentials()
 
 
@@ -495,7 +507,7 @@ async def save_recovery_wifi(
     the recovery-WiFi step. Validation mirrors WPA2 constraints, but with a
     stricter 10-char password minimum (MIN_PASSWORD_LENGTH).
     """
-    _require_setup_incomplete(wizard)
+    _require_full_setup(wizard)
 
     ssid = req.ssid.strip()
     if not ssid:
@@ -681,9 +693,15 @@ async def _complete_offline(
         )
 
 
+class ResetSetupRequest(BaseModel):
+    # Empty body = full first-run wizard (the pre-existing behaviour).
+    mode: SetupMode = SetupMode.FULL
+
+
 @router.post("/reset")
 async def reset_setup(
     request: Request,
+    req: ResetSetupRequest = Body(default_factory=ResetSetupRequest),
     auth: AuthService = Depends(get_auth_service),
     wizard: SetupWizard = Depends(get_setup_wizard),
     wifi: WifiService = Depends(get_wifi_service),
@@ -704,7 +722,7 @@ async def reset_setup(
     # optional expert PIN — and a reset re-opens /recovery-wifi, which
     # hands out the recovery AP password in cleartext.
     require_tier(request, AuthTier.EXPERT, auth)
-    await wizard.reset()
+    await wizard.reset(req.mode)
     # Any pending confirm-tokens are now stale — the wizard will have
     # to probe fresh after reset.
     clear_confirm_tokens()

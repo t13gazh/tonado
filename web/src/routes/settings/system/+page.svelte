@@ -300,7 +300,7 @@
 
 	async function restartWizard() {
 		try {
-			await setupApi.reset();
+			await setupApi.reset('hardware');
 			goto('/setup');
 		} catch (e) {
 			// 403 = kein Experten-Tier — User braucht eine explizite Anleitung,

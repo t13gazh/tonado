@@ -3,7 +3,7 @@
  * and provides reactive getters for authorization checks.
  */
 
-import { authApi, setAuthToken, type AuthStatus } from '$lib/api';
+import { authApi, setAuthToken, onAuthTokenChange, type AuthStatus } from '$lib/api';
 
 const POLL_INTERVAL = 30_000; // 30s
 const INACTIVITY_TIMEOUT = 5 * 60_000; // 5 minutes
@@ -26,7 +26,6 @@ function resetInactivityTimer(): void {
 	if (authStatus?.authenticated) {
 		inactivityTimer = setTimeout(() => {
 			setAuthToken(null);
-			fetchAuth();
 		}, INACTIVITY_TIMEOUT);
 	}
 }
@@ -74,6 +73,11 @@ export function touchSession(): void {
 export function refreshAuth(): void {
 	fetchAuth().then(resetInactivityTimer);
 }
+
+// Whoever logs in or out, the status the guards read follows immediately and
+// not with the next 30 s poll. Before this a login on /settings left the
+// store saying "signed out", and the system page bounced a signed-in expert.
+onAuthTokenChange(refreshAuth);
 
 // Reactive getters
 export function isAuthenticated(): boolean {

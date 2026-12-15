@@ -377,10 +377,18 @@ export interface AuthStatus {
 
 let _authToken: string | null = null;
 
+let _onTokenChange: (() => void) | null = null;
+
+/** The auth store listens here, so every login and logout updates it at once. */
+export function onAuthTokenChange(listener: () => void): void {
+	_onTokenChange = listener;
+}
+
 export function setAuthToken(token: string | null): void {
 	_authToken = token;
 	if (token) localStorage.setItem('tonado.auth.token', token);
 	else localStorage.removeItem('tonado.auth.token');
+	_onTokenChange?.();
 }
 
 export function getAuthToken(): string | null {

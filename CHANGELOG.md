@@ -20,6 +20,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Nach der Anmeldung öffnet sich die Systemseite wieder.** Sie schickte einen frisch angemeldeten Experten zurück zu den Einstellungen, weil der gemeinsame Anmeldestatus erst mit der nächsten Abfrage (bis zu 30 Sekunden später) von der Anmeldung erfuhr. Jetzt aktualisiert sich der Status bei jeder Anmeldung und Abmeldung sofort. Im Browser mit einer lokalen Box geprüft, am Gerät noch nicht.
 - **Die Update-Suche meldet einen fehlenden Kanal als Fehler statt als „aktuell“**, liest die Version aus der `[project]`-Tabelle der `pyproject.toml` und findet Notizen nur für genau diese Version (`0.4.2` traf vorher auch `0.4.20`).
 - **Die Systemseite ist nach dem Abmelden nicht mehr zu sehen.** Meldet sich die App nach 5 Minuten ohne Bedienung ab, erscheint von selbst ein Hinweis „Du wurdest abgemeldet“; nach „OK“ landet man bei den Einstellungen und kann sich neu anmelden. Wer die Systemseite ohne Anmeldung öffnet oder neu lädt, wird direkt zu den Einstellungen geleitet. Ein laufendes Update hält die Anmeldung wach, damit der Hinweis nicht mitten im Neustart erscheint. Im Browser mit einer lokalen Box geprüft, am Gerät noch nicht.
 - **Nach einer Pause meldet das Update nicht mehr „Verbindung verloren“.** Die App meldet sich nach 5 Minuten ohne Bedienung ab. Wer danach beim Update auf „Erneut versuchen“ tippte, bekam fälschlich diese Meldung. Jetzt steht dort, dass man sich mit dem Experten-PIN neu anmelden muss. Am Gerät noch nicht geprüft.

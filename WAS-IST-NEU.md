@@ -32,6 +32,7 @@ Nach diesem Update gilt: Solange die Einrichtung läuft, bleibt der Weg zum Zur�
 
 ### Was du sonst merkst
 
+- Die Systemseite öffnet sich nach der Anmeldung jetzt sofort. Kurz nach dem Anmelden hat sie dich zuvor zu den Einstellungen zurückgeschickt.
 - Die Box kommt nach einem Update nicht mehr in eine Startschleife, wenn zwei deiner Playlisten sich nur in Groß- und Kleinschreibung unterscheiden (etwa „Mix" und „mix"). Beide bleiben erhalten.
 - Tonado steht jetzt unter einer Lizenz, die verhindert, dass jemand daraus eine geschlossene Box mit Abo-Zwang macht. Für dich ändert sich nichts — deine Musik und deine Daten gehören weiter dir.
 - Die Anleitungen für Eltern wurden mit der App abgeglichen: Die beschriebenen Wege gibt es jetzt wirklich genau so.

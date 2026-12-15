@@ -11,6 +11,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - **Update-Anzeige ohne Commit-Zähler.** Statt „4 Update(s) verfügbar" (die Zahl der Git-Commits) steht jetzt „Update verfügbar: Version 0.4.5-beta", darunter „4 Verbesserungen" und die Liste der Neuerungen aller Versionen zwischen der installierten und der neuen, in Elternsprache aus `WAS-IST-NEU.md`. Gezählt werden die Stichpunkte der Notizen, nicht die Commits; Schritte unter „Wichtig" zählen nicht mit. Bisher erschienen nur die Notizen der neuesten Version. Das Feld `commits` der Update-Abfrage heißt jetzt `improvements`. Frontend neu gebaut, im Browser nicht angesehen.
 
+### Behoben
+
+- **Nach einer Geste erkennt die Box weitere Gesten wieder, auch wenn sie in einer anderen Lage zur Ruhe kommt.** Nach jeder Geste muss die Box „zur Ruhe kommen", bevor die nächste gilt. Das verlangte bisher, dass die Ruhelage weniger als 10° von der vorherigen abweicht. Auf einem Tisch stimmt das, in der Hand oder bei einem frei hängenden Sensor fast nie: Die Erkennung blieb dann für immer gesperrt, nur Schütteln ging noch. Jetzt gilt die Box auch als ruhig, wenn sie 0,7 Sekunden still liegt und innerhalb des Auslösewinkels der alten Ruhelage; nach 4 Sekunden Stillstand gilt jede Lage als neue Ruhelage. An echten Messdaten der Box nachgespielt (vorher gesperrt, nachher bereit), am Gerät noch nicht geprüft.
+
 ## [0.4.5-beta] — 2026-12-15
 
 ### Behoben

@@ -12,6 +12,7 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ### Was du sonst merkst
 
+- Die Box erkennt das Kippen jetzt auch mehrmals hintereinander. Vorher blieb sie nach der ersten Geste gesperrt, wenn sie in einer etwas anderen Lage zur Ruhe kam.
 - Die Update-Anzeige sagt jetzt, auf welche Version du aktualisierst, und fasst alle Neuerungen seit deiner Version zusammen, statt eine Zahl „Updates" zu nennen, die nichts bedeutet.
 
 ## [0.4.5-beta] — 2026-12-15

@@ -128,3 +128,54 @@ def test_wild_sensitivity_triggers_easily(clock: _Clock) -> None:
     # ~24° tilt — ignored by "normal", but "wild" has a lower trigger.
     result = _drive(detector, clock, AccelData(x=-0.4, y=0.0, z=0.9))
     assert result == Gesture.TILT_LEFT
+
+
+def _hold(detector: GestureDetector, clock: _Clock, accel: AccelData, ms: float) -> list:
+    """Feed one reading every 100 ms for ``ms`` and return the gestures seen."""
+    seen = []
+    for _ in range(int(ms / 100)):
+        got = detector.detect(accel)
+        if got is not None:
+            seen.append(got)
+        clock.advance(100.0)
+    return seen
+
+
+def test_rest_pose_that_drifted_still_rearms(clock: _Clock) -> None:
+    """The box comes to rest 18 degrees off its old rest pose: it must re-arm.
+
+    Seen on a real box: a rest pose more than NEUTRAL_DEG from the old base kept
+    the detector disarmed for good, so only shake still worked.
+    """
+    detector = GestureDetector(sensitivity="normal")
+    _warm_up(detector, clock)
+    assert _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500) == [Gesture.TILT_RIGHT]
+    # Back to a rest pose tilted 18 degrees forward/back against the old one.
+    assert _hold(detector, clock, AccelData(x=0.0, y=0.31, z=0.95), 3000) == []
+    # Now armed with the new rest pose: a tilt to the left must be recognised.
+    assert Gesture.TILT_LEFT in _hold(detector, clock, AccelData(x=-0.77, y=0.31, z=0.64), 1500)
+
+
+def test_held_tilt_does_not_rearm_before_the_long_stillness(clock: _Clock) -> None:
+    detector = GestureDetector(sensitivity="normal")
+    _warm_up(detector, clock)
+    assert _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500) == [Gesture.TILT_RIGHT]
+    # Held at a steep tilt: no second gesture while it stays under 4 s still.
+    assert _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 2000) == []
+    assert detector._armed is False
+    # After STILL_REARM_MS the held pose becomes the new rest pose.
+    _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500)
+    assert detector._armed is True
+
+
+def test_moving_box_never_counts_as_still(clock: _Clock) -> None:
+    detector = GestureDetector(sensitivity="normal")
+    _warm_up(detector, clock)
+    _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500)
+    # Wobbling between 11 and 15 degrees: outside the neutral zone, inside the
+    # trigger angle, never still for a dwell time, so it must stay disarmed.
+    for i in range(80):
+        x = 0.26 if i % 2 else 0.20
+        detector.detect(AccelData(x=x, y=0.0, z=0.96))
+        clock.advance(100.0)
+    assert detector._armed is False

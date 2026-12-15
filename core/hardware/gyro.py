@@ -356,6 +356,13 @@ class GestureDetector:
     # Neutral zone: both angles must be below this (degrees)
     NEUTRAL_DEG = 10.0
     NEUTRAL_DWELL_MS = 700.0
+    # A box that is put down differently is still resting: after a gesture the
+    # detector also re-arms when the box has been still for the dwell time and
+    # sits within the trigger angle of its old rest pose, or - whatever the
+    # angle - after this long. Without it a rest pose drifting by more than
+    # NEUTRAL_DEG keeps the detector disarmed for good, and only shake works.
+    STILL_DEG = 1.5
+    STILL_REARM_MS = 4000.0
     # Debounce between gestures
     DEBOUNCE_MS = 900.0
     # Shake: consecutive implausible readings
@@ -391,6 +398,10 @@ class GestureDetector:
         # Neutral zone timer
         self._neutral_since = 0.0
 
+        # Stillness tracking (unfiltered direction of gravity)
+        self._prev_raw_g: tuple | None = None
+        self._still_since: float | None = None
+
         # Debounce
         self._last_action_time = 0.0
 
@@ -422,6 +433,8 @@ class GestureDetector:
         self._pitch_pos_since = 0.0
         self._pitch_neg_since = 0.0
         self._implausible_count = 0
+        self._prev_raw_g = None
+        self._still_since = None
 
     def detect(self, accel: AccelData) -> Gesture | None:
         """Process one accelerometer reading and return a gesture or None."""
@@ -480,22 +493,43 @@ class GestureDetector:
         abs_r = abs(dr)
         abs_p = abs(dp)
 
-        # --- Re-arm logic: must return to neutral zone ---
+        # Is the box still? Compare the unfiltered direction of gravity with
+        # the previous reading, so slow movement is not hidden by the filter.
+        raw_g = _norm((accel.x, accel.y, accel.z))
+        prev = self._prev_raw_g
+        self._prev_raw_g = raw_g
+        if prev is not None:
+            step = math.degrees(math.acos(max(-1.0, min(1.0, _dot(prev, raw_g)))))
+            if step >= self.STILL_DEG:
+                self._still_since = None
+            elif self._still_since is None:
+                self._still_since = now
+        still_ms = 0.0 if self._still_since is None else now - self._still_since
+
+        # --- Re-arm logic: must come to rest ---
         if not self._armed:
             if abs_r < self.NEUTRAL_DEG and abs_p < self.NEUTRAL_DEG:
                 if self._neutral_since == 0:
                     self._neutral_since = now
-                elif now - self._neutral_since >= self.NEUTRAL_DWELL_MS:
-                    # Re-arm with new base gravity
-                    self._base_g = _norm((self._fx, self._fy, self._fz))
-                    self._armed = True
-                    self._neutral_since = 0.0
-                    self._roll_pos_since = 0.0
-                    self._roll_neg_since = 0.0
-                    self._pitch_pos_since = 0.0
-                    self._pitch_neg_since = 0.0
+                rearm = now - self._neutral_since >= self.NEUTRAL_DWELL_MS
             else:
                 self._neutral_since = 0.0
+                rearm = False
+            if not rearm:
+                rearm = (
+                    still_ms >= self.NEUTRAL_DWELL_MS
+                    and abs_r < self._roll_trig
+                    and abs_p < self._pitch_trig
+                ) or still_ms >= self.STILL_REARM_MS
+            if rearm:
+                # Re-arm with new base gravity
+                self._base_g = _norm((self._fx, self._fy, self._fz))
+                self._armed = True
+                self._neutral_since = 0.0
+                self._roll_pos_since = 0.0
+                self._roll_neg_since = 0.0
+                self._pitch_pos_since = 0.0
+                self._pitch_neg_since = 0.0
             return None
 
         # Debounce

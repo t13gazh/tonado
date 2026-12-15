@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.4.3-beta] — 2026-12-15
+
 ### Was du sonst merkst
 
 - Die Systemseite öffnet sich nach der Anmeldung jetzt sofort. Kurz nach dem Anmelden hat sie dich zuvor zu den Einstellungen zurückgeschickt.

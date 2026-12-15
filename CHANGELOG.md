@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.4.3-beta] — 2026-12-15
+
 ### Behoben
 
 - **Nach der Anmeldung öffnet sich die Systemseite wieder.** Sie schickte einen frisch angemeldeten Experten zurück zu den Einstellungen, weil der gemeinsame Anmeldestatus erst mit der nächsten Abfrage (bis zu 30 Sekunden später) von der Anmeldung erfuhr. Jetzt aktualisiert sich der Status bei jeder Anmeldung und Abmeldung sofort. Im Browser mit einer lokalen Box geprüft, am Gerät noch nicht.

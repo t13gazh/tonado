@@ -39,6 +39,11 @@ VERSION = _read_version()
 # belongs to the service user, so nothing root runs may be read from there.
 SYSTEM_UPDATE_SCRIPT = "/usr/local/lib/tonado/update-system.sh"
 
+UPDATE_DOWNLOAD_ERROR = (
+    "Das Update konnte nicht geladen werden. Bitte prüfe, ob die Box mit "
+    "dem Internet verbunden ist, und versuche es noch einmal."
+)
+
 
 @dataclass
 class SystemInfo:
@@ -345,11 +350,15 @@ class SystemService(BaseService):
                     stderr_clean,
                 )
 
-            # Pull latest (fast-forward only, safe)
-            rc, stdout, stderr = await self._git("pull", "--ff-only")
+            # Pull latest (fast-forward only, safe). Remote and branch are
+            # explicit because images clone a release tag, which leaves the
+            # checkout without a branch; a bare `git pull` fails there.
+            rc, stdout, stderr = await self._git(
+                "pull", "--ff-only", "origin", "main"
+            )
             if rc != 0:
                 logger.error("Update: git pull failed (rc=%d): %s", rc, stderr)
-                return {"success": False, "error": stderr or "git pull fehlgeschlagen"}
+                return {"success": False, "error": UPDATE_DOWNLOAD_ERROR}
 
             # Verify the pull actually moved HEAD. When the remote has no
             # new commits, pyproject.toml may look "newer" on disk (e.g.
@@ -456,7 +465,8 @@ class SystemService(BaseService):
             await self._rollback(current_hash, reinstall=False)
             return {
                 "success": False,
-                "error": f"Update fehlgeschlagen: {e}. Rollback durchgeführt.",
+                "error": "Das Update ist fehlgeschlagen. Die Box ist wieder "
+                "auf dem alten Stand. Bitte versuche es später noch einmal.",
             }
 
     async def _refresh_system_files(self, changed_files: list[str]) -> bool:

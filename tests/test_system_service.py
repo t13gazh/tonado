@@ -87,6 +87,33 @@ async def test_apply_update_happy_path_no_pyproject_change(svc: SystemService) -
 
 
 @pytest.mark.asyncio
+async def test_apply_update_pull_names_remote_and_branch_and_hides_git_text(
+    svc: SystemService,
+) -> None:
+    """Images clone a tag (no branch), so a bare `git pull` fails there; the
+    parent must see a plain sentence, never git's own text."""
+    pulls: list[tuple] = []
+
+    async def fake_async_run(cmd, timeout=None):
+        if cmd[:2] == ["git", "-C"]:
+            op = cmd[3]
+            if op == "rev-parse":
+                return 0, "abc123\n", ""
+            if op == "pull":
+                pulls.append(tuple(cmd[3:]))
+                return 1, "", "You are not currently on a branch."
+        return 0, "", ""
+
+    with patch("core.services.system_service.async_run", side_effect=fake_async_run):
+        result = await svc.apply_update()
+
+    assert pulls == [("pull", "--ff-only", "origin", "main")]
+    assert result["success"] is False
+    assert "branch" not in result["error"]
+    assert "Internet" in result["error"]
+
+
+@pytest.mark.asyncio
 async def test_apply_update_pip_fails_triggers_rollback_with_reinstall(
     svc: SystemService, install_dir: Path
 ) -> None:

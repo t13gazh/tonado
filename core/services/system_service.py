@@ -7,6 +7,7 @@ and watchdog configuration.
 import asyncio
 import logging
 import platform
+import re
 import shutil
 import tomllib
 from collections.abc import Awaitable, Callable
@@ -27,6 +28,65 @@ def parse_version(pyproject_text: str) -> str | None:
     except (tomllib.TOMLDecodeError, KeyError, TypeError):
         return None
     return version if isinstance(version, str) else None
+
+
+_VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc\d*))?$")
+_PRE_RANK = {"alpha": 0, "beta": 1}
+
+
+def version_key(version: str) -> tuple | None:
+    """Sort key for ``X.Y.Z[-alpha|-beta|-rcN]``; a final release sorts last."""
+    m = _VERSION_RE.match(version)
+    if not m:
+        return None
+    pre = m.group(4)
+    if pre is None:
+        rank: tuple = (3, 0)
+    elif pre.startswith("rc"):
+        rank = (2, int(pre[2:] or 0))
+    else:
+        rank = (_PRE_RANK[pre], 0)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), rank)
+
+
+def notes_between(markdown: str, current: str, remote: str) -> tuple[str, int]:
+    """Release notes of every version newer than ``current`` up to ``remote``.
+
+    Returns the merged text (same ``###`` headings of several versions are
+    joined, newest first) and the number of improvements: the bullets outside
+    "Wichtig" sections, whose bullets are steps to follow, not changes.
+    """
+    low, high = version_key(current), version_key(remote)
+    if low is None or high is None:
+        return "", 0
+    groups: dict[str, list[str]] = {}
+    in_range = False
+    heading = ""
+    for line in markdown.splitlines():
+        header = re.match(r"^## \[([^\]]+)\]", line)
+        if header:
+            key = version_key(header.group(1))
+            in_range = key is not None and low < key <= high
+            heading = ""
+            continue
+        if not in_range or (line.startswith("[") and "]: http" in line):
+            continue
+        if line.startswith("### "):
+            heading = line[4:].strip()
+            groups.setdefault(heading, [])
+        elif line.strip():
+            groups.setdefault(heading, []).append(line.rstrip())
+    out: list[str] = []
+    improvements = 0
+    for name, lines in groups.items():
+        if not lines:
+            continue
+        if name:
+            out.append(f"### {name}")
+        out.extend(lines)
+        if not name.startswith("Wichtig"):
+            improvements += sum(1 for ln in lines if ln.startswith("- "))
+    return "\n".join(out), improvements
 
 
 def _read_version() -> str:
@@ -251,29 +311,29 @@ class SystemService(BaseService):
                 return {"available": False, "error": UPDATE_CHANNEL_ERROR}
             commits = commit_log.splitlines() if commit_log else []
 
-            # Get user-friendly release notes from remote. Primary source is
-            # WAS-IST-NEU.md (parent-friendly, plain prose). CHANGELOG.md is
-            # kept as dev-facing history and used as a fallback only.
-            changelog = ""
+            # Parent-friendly notes of every version between the installed and
+            # the new one (WAS-IST-NEU.md); CHANGELOG.md is the developer-facing
+            # fallback. The count of improvements is the number of note bullets,
+            # never the number of commits, which means nothing to a parent.
+            changelog, improvements = "", 0
             if commits:
-                changelog = await self._extract_remote_section(
-                    "WAS-IST-NEU.md", remote_version
-                )
+                for filename in ("WAS-IST-NEU.md", "CHANGELOG.md"):
+                    content = await self._remote_file(filename)
+                    changelog, improvements = notes_between(content, VERSION, remote_version)
+                    if changelog:
+                        break
                 if not changelog:
-                    changelog = await self._extract_remote_section(
-                        "CHANGELOG.md", remote_version
-                    )
-                if not changelog:
-                    # No notes for this version in either file — show commit
+                    # No notes for these versions in either file — show commit
                     # subjects as a last-resort hint.
                     changelog = "### Änderungen\n" + "\n".join(
                         f"- {c.split(' ', 1)[1]}" if ' ' in c else f"- {c}"
                         for c in commits
                     )
+                    improvements = len(commits)
 
             return {
                 "available": len(commits) > 0,
-                "commits": len(commits),
+                "improvements": improvements,
                 "changelog": changelog,
                 "current_version": VERSION,
                 "remote_version": remote_version,
@@ -281,45 +341,10 @@ class SystemService(BaseService):
         except Exception as e:
             return {"available": False, "error": str(e)}
 
-    async def _extract_remote_section(
-        self, filename: str, remote_version: str
-    ) -> str:
-        """Extract the section for a specific version from a remote Markdown file.
-
-        Used to pull either parent-friendly release notes (WAS-IST-NEU.md) or
-        the developer changelog (CHANGELOG.md) depending on which source the
-        caller prefers.
-        """
-        try:
-            rc, content, _ = await self._git(
-                "show", f"origin/{UPDATE_BRANCH}:{filename}",
-            )
-            if rc != 0 or not content:
-                return ""
-
-            # Find the section for this version: ## [x.y.z...] — date
-            lines = content.splitlines()
-            section: list[str] = []
-            capturing = False
-
-            for line in lines:
-                if line.startswith("## ["):
-                    if capturing:
-                        break  # Next version section — stop
-                    if f"[{remote_version}]" in line:
-                        capturing = True
-                        continue  # Skip the header itself
-                elif capturing:
-                    # Skip compare links at the bottom
-                    if line.startswith("[") and "]: http" in line:
-                        break
-                    section.append(line)
-
-            # Trim leading/trailing blank lines
-            text = "\n".join(section).strip()
-            return text
-        except Exception:
-            return ""
+    async def _remote_file(self, filename: str) -> str:
+        """Content of a file on the update branch, or "" when unreadable."""
+        rc, content, _ = await self._git("show", f"origin/{UPDATE_BRANCH}:{filename}")
+        return content if rc == 0 else ""
 
     async def apply_update(self) -> dict[str, Any]:
         """Pull latest changes with rollback on failure, then restart.

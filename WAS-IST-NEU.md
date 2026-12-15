@@ -10,6 +10,10 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Was du sonst merkst
+
+- Die Update-Anzeige sagt jetzt, auf welche Version du aktualisierst, und fasst alle Neuerungen seit deiner Version zusammen, statt eine Zahl „Updates" zu nennen, die nichts bedeutet.
+
 ## [0.4.5-beta] — 2026-12-15
 
 ### Was du sonst merkst

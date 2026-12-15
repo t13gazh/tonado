@@ -12,7 +12,9 @@ from core.services.system_service import (
     UPDATE_BRANCH,
     UPDATE_CHANNEL_ERROR,
     SystemService,
+    notes_between,
     parse_version,
+    version_key,
 )
 
 
@@ -588,7 +590,87 @@ async def test_check_update_notes_need_the_exact_version(svc: SystemService) -> 
         "## [0.4.1] — 2026-01-03\n- old\n"
     )
     run, _ = _check_runner(notes=notes)
-    with patch("core.services.system_service.async_run", side_effect=run):
+    with (
+        patch("core.services.system_service.VERSION", "0.4.1"),
+        patch("core.services.system_service.async_run", side_effect=run),
+    ):
         result = await svc.check_update()
     assert "Richtig" in result["changelog"]
     assert "Falsch" not in result["changelog"]
+    assert "old" not in result["changelog"]
+    assert result["improvements"] == 1
+    assert "commits" not in result  # a commit count means nothing to a parent
+
+
+_NOTES = """# Was ist neu
+
+## [Unreleased]
+
+### Was du sonst merkst
+
+- noch nicht ausgeliefert
+
+## [0.4.5-beta] — 2026-12-15
+
+### Was du sonst merkst
+
+- Kippen wird wieder erkannt.
+
+## [0.4.4-beta] — 2026-12-15
+
+### Was du sonst merkst
+
+- Die Box startet still.
+- Kalibrierung klappt schräg.
+
+## [0.4.3-beta] — 2026-12-14
+
+### Wichtig: bitte das Passwort erneuern
+
+- Einstellungen öffnen.
+- System öffnen.
+
+### Was du sonst merkst
+
+- Systemseite öffnet sich sofort.
+
+## [0.4.2-beta] — 2026-12-13
+
+### Was du sonst merkst
+
+- schon installiert
+"""
+
+
+def test_notes_between_collects_every_version_in_range() -> None:
+    text, improvements = notes_between(_NOTES, "0.4.2-beta", "0.4.5-beta")
+    assert "noch nicht ausgeliefert" not in text  # Unreleased
+    assert "schon installiert" not in text  # the installed version itself
+    for wanted in ("Kippen wird", "Die Box startet still", "Systemseite öffnet"):
+        assert wanted in text
+    # The same heading of several versions is one block, not three.
+    assert text.count("### Was du sonst merkst") == 1
+    # 1 + 2 + 1 improvements; the two steps under "Wichtig" are not improvements.
+    assert improvements == 4
+    assert "Einstellungen öffnen" in text  # but they are still shown
+
+
+def test_notes_between_single_step_and_nothing_new() -> None:
+    _, one = notes_between(_NOTES, "0.4.4-beta", "0.4.5-beta")
+    assert one == 1
+    assert notes_between(_NOTES, "0.4.5-beta", "0.4.5-beta") == ("", 0)
+
+
+def test_notes_between_ignores_unparsable_versions() -> None:
+    assert notes_between(_NOTES, "dev", "0.4.5-beta") == ("", 0)
+
+
+def test_version_key_orders_prereleases_and_numbers() -> None:
+    order = [
+        "0.4.9-alpha", "0.4.9-beta", "0.4.9-rc1", "0.4.9-rc2",
+        "0.4.9", "0.4.10-beta", "0.5.0-alpha",
+    ]
+    keys = [version_key(v) for v in order]
+    assert keys == sorted(keys)
+    assert version_key("0.4.20") > version_key("0.4.2")
+    assert version_key("not-a-version") is None

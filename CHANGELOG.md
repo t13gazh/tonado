@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Update-Anzeige ohne Commit-Zähler.** Statt „4 Update(s) verfügbar" (die Zahl der Git-Commits) steht jetzt „Update verfügbar: Version 0.4.5-beta", darunter „4 Verbesserungen" und die Liste der Neuerungen aller Versionen zwischen der installierten und der neuen, in Elternsprache aus `WAS-IST-NEU.md`. Gezählt werden die Stichpunkte der Notizen, nicht die Commits; Schritte unter „Wichtig" zählen nicht mit. Bisher erschienen nur die Notizen der neuesten Version. Das Feld `commits` der Update-Abfrage heißt jetzt `improvements`. Frontend neu gebaut, im Browser nicht angesehen.
+
 ## [0.4.5-beta] — 2026-12-15
 
 ### Behoben

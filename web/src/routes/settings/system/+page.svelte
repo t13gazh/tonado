@@ -13,7 +13,7 @@
 	let info = $state<SystemInfoData | null>(null);
 	let hardware = $state<HardwareStatus | null>(null);
 	let healthData = $state<SystemHealth | null>(null);
-	let updateStatus = $state<{ available: boolean; commits: number; changelog?: string; current_version?: string; remote_version?: string; error?: string } | null>(null);
+	let updateStatus = $state<{ available: boolean; improvements: number; changelog?: string; current_version?: string; remote_version?: string; error?: string } | null>(null);
 	type UpdatePhase =
 		| 'idle'
 		| 'applying'
@@ -157,7 +157,7 @@
 		try {
 			updateStatus = await systemApi.checkUpdate();
 		} catch {
-			updateStatus = { available: false, commits: 0, error: t('system.connection_lost') };
+			updateStatus = { available: false, improvements: 0, error: t('system.connection_lost') };
 		}
 		checking = false;
 	}
@@ -563,13 +563,24 @@
 						</button>
 					{:else if updateStatus.available}
 						<div class="space-y-3">
-							<p class="text-sm text-accent">{t('system.update_available', { count: updateStatus.commits })}</p>
+							<p class="text-sm text-accent">
+								{updateStatus.remote_version
+									? t('system.update_available_version', { version: updateStatus.remote_version })
+									: t('system.update_available')}
+							</p>
 							{#if updateStatus.current_version && updateStatus.remote_version}
 								<p class="text-xs text-text-muted">
 									{updateStatus.current_version} → {updateStatus.remote_version}
 								</p>
 							{/if}
 							{#if updateStatus.changelog}
+								{#if updateStatus.improvements > 0}
+									<p class="text-xs font-medium text-text">
+										{updateStatus.improvements === 1
+											? t('system.update_improvements_one')
+											: t('system.update_improvements_many', { count: updateStatus.improvements })}
+									</p>
+								{/if}
 								<div class="text-xs text-text bg-surface rounded-lg p-3 max-h-64 overflow-y-auto space-y-1">
 									{#each updateStatus.changelog.split('\n') as line}
 										{#if line.startsWith('### ')}

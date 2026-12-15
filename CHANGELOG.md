@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.4.2-beta] — 2026-12-15
+
 ### Hinzugefügt
 
 - **Release-Prozess mit eigenem Update-Zweig.** Boxen aktualisieren sich vom Zweig `release`, nicht mehr von `main`. Er wird nur mit `tools/release.py` vorgeschoben, das Tests, Doku-Wächter, aktuelles Frontend, höhere Versionsnummer und gefüllte Notizen verlangt und `main` und `release` atomar und ohne Force pusht. Ein Hotfix erreicht die Boxen so ohne neues Image. Eine GitHub-Regel verhindert Umschreiben und Löschen von `release`. Ein Final-Image muss auf einem Commit in `release` liegen, das prüft der Image-Workflow. Ablauf: `docs/fuer-entwickler/release-prozess.md`.

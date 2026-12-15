@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.4.2-beta] — 2026-12-15
+
 ### Wichtig: bitte das Passwort des Notfall-WLANs erneuern
 
 Wir haben eine Lücke gefunden und geschlossen. Sie betrifft dich, wenn du bei der Einrichtung keine Experten-PIN vergeben hast — das war erlaubt und wohl der Normalfall. In diesem Fall konnte jedes Gerät in deinem WLAN deine Box ohne Anmeldung zurücksetzen und danach das Passwort des Notfall-WLANs im Klartext auslesen.

@@ -154,10 +154,10 @@ async def wired_config(tmp_db, event_bus: EventBus):
 
 
 @pytest.mark.asyncio
-async def test_gyro_starts_in_volume_mode_by_default(
+async def test_gyro_starts_in_playback_toggle_mode_by_default(
     sensor: ScriptedSensor, event_bus: EventBus, wired_config: ConfigService
 ) -> None:
-    """Default card.remove_pauses=False → tilts route to volume control."""
+    """Default card.remove_pauses=False → tilts toggle play/pause/stop."""
     # ConfigService seeds the default (False) at start()
     assert await wired_config.get("card.remove_pauses") is False
     svc = GyroService(sensor, event_bus, config=wired_config, enabled=True)
@@ -177,11 +177,11 @@ async def test_config_change_flips_gesture_mode(
     svc = GyroService(sensor, event_bus, config=wired_config, enabled=True)
     try:
         await svc.start()
-        assert svc._keep_playing_mode is False  # pause-mode → playback toggles
+        assert svc._keep_playing_mode is False  # pause-mode → volume
 
         # User toggles the setting to "keep playing"
         await wired_config.set("card.remove_pauses", False)
-        assert svc._keep_playing_mode is True  # tilts now control volume
+        assert svc._keep_playing_mode is True  # tilts now toggle playback
     finally:
         await svc.stop()
 
@@ -213,10 +213,10 @@ def test_gesture_maps_cover_all_gestures() -> None:
     for g in (Gesture.TILT_LEFT, Gesture.TILT_RIGHT, Gesture.SHAKE):
         assert GESTURE_ACTIONS[g] == GESTURE_ACTIONS_KEEP_PLAYING[g]
     # These are the K8-divergent ones
-    assert GESTURE_ACTIONS[Gesture.TILT_FORWARD] == "play_pause"
-    assert GESTURE_ACTIONS_KEEP_PLAYING[Gesture.TILT_FORWARD] == "volume_up"
-    assert GESTURE_ACTIONS[Gesture.TILT_BACK] == "stop"
-    assert GESTURE_ACTIONS_KEEP_PLAYING[Gesture.TILT_BACK] == "volume_down"
+    assert GESTURE_ACTIONS[Gesture.TILT_FORWARD] == "volume_up"
+    assert GESTURE_ACTIONS_KEEP_PLAYING[Gesture.TILT_FORWARD] == "play_pause"
+    assert GESTURE_ACTIONS[Gesture.TILT_BACK] == "volume_down"
+    assert GESTURE_ACTIONS_KEEP_PLAYING[Gesture.TILT_BACK] == "stop"
 
 
 # --- M-10: an aborted calibration must not kill gestures permanently ---

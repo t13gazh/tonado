@@ -21,24 +21,22 @@ from core.services.event_bus import EventBus
 logger = logging.getLogger(__name__)
 
 # Gesture → action mapping when removing the figure pauses playback
-# (card.remove_pauses=True). The figure falls off during a tilt anyway,
-# so tilts front/back double as discrete playback toggles.
+# (card.remove_pauses=True): tilting front/back is the volume dial.
 GESTURE_ACTIONS = {
-    Gesture.TILT_LEFT: "previous_track",
-    Gesture.TILT_RIGHT: "next_track",
-    Gesture.TILT_FORWARD: "play_pause",
-    Gesture.TILT_BACK: "stop",
-    Gesture.SHAKE: "shuffle",
-}
-
-# When playback continues after the figure is removed (typical for
-# magnet-backed figures or a card holder) tilts are usable as a
-# continuous volume dial.
-GESTURE_ACTIONS_KEEP_PLAYING = {
     Gesture.TILT_LEFT: "previous_track",
     Gesture.TILT_RIGHT: "next_track",
     Gesture.TILT_FORWARD: "volume_up",
     Gesture.TILT_BACK: "volume_down",
+    Gesture.SHAKE: "shuffle",
+}
+
+# When playback continues after the figure is removed (the default),
+# tilting front/back toggles playback: play/pause forward, stop back.
+GESTURE_ACTIONS_KEEP_PLAYING = {
+    Gesture.TILT_LEFT: "previous_track",
+    Gesture.TILT_RIGHT: "next_track",
+    Gesture.TILT_FORWARD: "play_pause",
+    Gesture.TILT_BACK: "stop",
     Gesture.SHAKE: "shuffle",
 }
 
@@ -73,8 +71,9 @@ class GyroService(BaseService):
         self._poll_task: asyncio.Task | None = None
         self._activate_lock = asyncio.Lock()
 
-        # Keep-playing mode (card.remove_pauses=False) repurposes tilt-
-        # front/back as volume control. See K8 product decision.
+        # Keep-playing mode (card.remove_pauses=False, the default) maps tilt
+        # front/back to play/pause/stop; pause mode maps them to volume.
+        # See K8 product decision (reversed 2026-12-15).
         self._keep_playing_mode = False
         # Track whether we attached the config listener so stop() can
         # detach it cleanly — avoids a stale closure firing on a dead
@@ -173,7 +172,7 @@ class GyroService(BaseService):
             self._keep_playing_mode = value is False
             logger.info(
                 "Gyro gesture mode updated: %s",
-                "volume (keep-playing)" if self._keep_playing_mode else "playback toggles",
+                "playback toggles (keep-playing)" if self._keep_playing_mode else "volume",
             )
 
     async def stop(self) -> None:

@@ -19,6 +19,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 - [ ] Sprachaufnahme direkt in der App (Figur auflegen → aufnehmen)
 - [ ] Akku-Betrieb (PiSugar 3): gebaut. Am Gerät belegt (2026-12-10): Ausschalten per Taste samt Abschalten des Boards, Einschalten per Druck, Weiterlauf beim Ziehen des Netzteils. Offen: der Warnton selbst wurde noch nie ausgelöst (der Tonweg über den HifiBerry ist geprüft, mit einem eigenen Testton), Herunterfahren bei leerem Akku, Laden bei lauter Musik, Gyro auf 0x69
+- [ ] Gyro-Funktion für Kippen vor/zurück frei umschaltbar (Lautstärke ↔ Play/Pause/Stop), unabhängig vom Verhalten beim Abnehmen. Heute hängt die Zuordnung an „Figur abnehmen: pausiert / spielt weiter"
 - [ ] Offline-Schalter in der App
 - [ ] WLAN in den Einstellungen wechseln
 - [ ] Dateien von der Box herunterladen

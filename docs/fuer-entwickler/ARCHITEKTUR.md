@@ -116,8 +116,8 @@ Tests: 601 gesammelt, davon 600 grün und 1 übersprungen (gemessen am Arbeitsst
 ### Gyro Service
 - **Aufgabe:** MPU6050 Gyro-Sensor auslesen, Gesten erkennen
 - **Gesten:** Kippen links/rechts = Skip, Schütteln = Shuffle. Kippen vor/zurück ist an `card.remove_pauses` gekoppelt:
-  - Spielt-weiter-Modus (Default, Magnet-Figuren): vor/zurück = Volume +/−
-  - Pausiert-beim-Abnehmen-Modus (normale Karten): vor/zurück = Play/Pause / Stop
+  - Spielt-weiter-Modus (Default): vor/zurück = Play/Pause / Stop
+  - Pausiert-beim-Abnehmen-Modus: vor/zurück = Volume +/−
 - **Konfigurierbar:** Sensitivity-Profile (sanft/normal/wild) über Web-UI
 - **Events:** Publiziert `gesture_detected(gesture, action)` → PlaybackDispatcher führt Aktion aus
 - **Basiert auf:** phonie-gyro Logik (https://github.com/t13gazh/phonie-gyro)

@@ -36,7 +36,7 @@ Diese Seite ist für dich, wenn du wissen willst, was deine Box heute tatsächli
 
 - **Kippen links/rechts** = vorheriger/nächster Titel.
 - **Schütteln** = Shuffle.
-- **Kippen vor/zurück** passt sich dem „Abnehmen"-Verhalten an: Entweder Lautstärke +/- oder Play/Pause + Stop.
+- **Kippen vor/zurück** passt sich dem „Abnehmen"-Verhalten an: Spielt die Musik beim Abnehmen weiter: Play/Pause + Stop. Pausiert sie beim Abnehmen: Lautstärke +/-.
 - **Drei Empfindlichkeitsstufen** (sanft / normal / wild) für unterschiedlich bewegungsfreudige Kinder.
 
 ### Hardware-freundlich

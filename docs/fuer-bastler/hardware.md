@@ -159,8 +159,8 @@ Der MPU6050 Gyro-Sensor ermöglicht Gesten-Steuerung.
 
 | Abnahme-Verhalten | Kippen vor | Kippen zurück |
 |---|---|---|
-| **Spielt weiter** (Default — nur sinnvoll mit Magnet-Figuren / Karten im Halter) | Lautstärke + | Lautstärke − |
-| **Pausiert** (normale Figuren, die beim Kippen vom Lesefeld fallen) | Play/Pause | Stop |
+| **Spielt weiter** (Default) | Play/Pause | Stop |
+| **Pausiert** | Lautstärke + | Lautstärke − |
 
 **Immer aktiv, unabhängig vom Modus:**
 
@@ -169,7 +169,7 @@ Der MPU6050 Gyro-Sensor ermöglicht Gesten-Steuerung.
 | Kippen links/rechts | Nächster/Vorheriger Titel |
 | Schütteln | Shuffle |
 
-> **Hintergrund:** Ohne Magnet-Halterung fallen Figuren beim Kippen vom Lesefeld — in diesem Fall wäre eine kontinuierliche Volume-Geste nicht nutzbar. Deshalb schaltet Tonado in diesem Modus auf diskrete Play/Stop-Gesten um.
+> **Hintergrund:** Spielt die Musik beim Abnehmen weiter, steuern die Kippgesten die Wiedergabe (Play/Pause, Stop). Pausiert das Abnehmen die Wiedergabe, steuern sie die Lautstärke. Wer die Zuordnung frei wählen möchte, findet das im Backlog.
 
 ### Verkabelung
 

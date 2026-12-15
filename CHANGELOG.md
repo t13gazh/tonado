@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+
+- **Kippen vor/zurück: Zuordnung umgedreht.** Spielt die Musik beim Abnehmen der Figur weiter (die Standard-Einstellung), steuert Kippen nach vorn Play/Pause und nach hinten Stopp. Pausiert das Abnehmen die Wiedergabe, steuert Kippen die Lautstärke. Bisher war es genau andersherum. Betrifft Boxen mit Gyro-Sensor: Wer sich an Lautstärke per Kippen gewöhnt hat, findet sie jetzt im Modus „Beim Abnehmen pausieren". Entscheidung des Product Owners; Tests und Doku angepasst, am Gerät noch nicht gehört.
+
 ### Verbessert
 
 - **„Hardware ändern" statt kompletter Neu-Einrichtung.** Wer einen Verstärker, Tasten oder das Lesegerät tauscht, durchlief bisher den ganzen Einrichtungsassistenten samt WLAN, PIN und Notfall-WLAN. Der Abschluss scheiterte dann mit „Setup wurde bereits abgeschlossen", weil die Box ihr WLAN nicht ein zweites Mal einrichten lässt; der dafür nötige Neustart nach einer Verstärker-Umstellung blieb aus. Der Knopf unter Einstellungen → System heißt jetzt „Hardware neu einrichten" und führt nur durch Hardware, Ton, Tasten und Figuren, dann „Abschließen". WLAN, PIN und Notfall-WLAN bleiben unberührt. Der Assistent bekommt dafür einen Modus (`full` / `hardware`, `POST /api/setup/reset` mit `mode`, Standard `full`); die Schritte selbst sind unverändert wiederverwendet. Solange dieser Modus läuft, sind die WLAN- und Notfall-WLAN-Endpunkte gesperrt (403), damit das Notfall-Passwort im offenen Assistenten nicht von jedem im Netz lesbar ist. Die volle Neu-Einrichtung auf einer fertigen Box ist damit nicht mehr per Knopf erreichbar. Mit Tests für Modus und Endpunkt belegt, Frontend baut und besteht die Typprüfung; am Gerät noch nicht geprüft.

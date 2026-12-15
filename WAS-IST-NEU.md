@@ -12,6 +12,10 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ### Was du sonst merkst
 
+- Neu unter Einstellungen, System: „Hardware neu einrichten". Wenn du einen Verstärker, Tasten oder das Lesegerät tauschst, gehst du nur noch durch Hardware, Ton, Tasten und Figuren. WLAN und PIN bleiben, wie sie sind.
+- Kippen nach vorne und hinten steuert jetzt Play/Pause und Stopp, wenn die Musik beim Abnehmen der Figur weiterspielt. Pausiert das Abnehmen die Musik, ändert Kippen die Lautstärke.
+- Beim Einrichten der Bewegungssteuerung zählt als „vorne" die Seite, die zu dir zeigt. Das steht jetzt im Hinweis. Wenn bei dir vorne und hinten vertauscht waren, richte die Bewegungssteuerung einmal neu ein.
+- Die Status-LED blinkt kurz, bevor die Box herunterfährt oder neu startet.
 - Die Box erkennt das Kippen jetzt auch mehrmals hintereinander. Vorher blieb sie nach der ersten Geste gesperrt, wenn sie in einer etwas anderen Lage zur Ruhe kam.
 - Die Update-Anzeige sagt jetzt, auf welche Version du aktualisierst, und fasst alle Neuerungen seit deiner Version zusammen, statt eine Zahl „Updates" zu nennen, die nichts bedeutet.
 

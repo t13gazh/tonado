@@ -122,30 +122,17 @@ async def test_halt_that_is_not_permitted_stops_the_blinking() -> None:
 
 
 @pytest.mark.asyncio
-async def test_permitted_halt_blinks_before_the_command_fires(monkeypatch) -> None:
-    monkeypatch.setattr(system_service, "HALT_BLINK_SECONDS", 0.05)
-    system = SystemService()
-    system._is_pi = True
-    events: list[str] = []
-    system.on_halting = lambda active: events.append("blink")
-    system._may_run = lambda *cmd: asyncio.sleep(0, result=True)
-    system._fire_and_forget = lambda *a, **k: events.append("fire")
-    await system.reboot()
-    await system.shutdown()
-    assert events == ["blink", "fire", "blink", "fire"]
-
-
-@pytest.mark.asyncio
-async def test_halt_command_waits_for_the_blink(monkeypatch) -> None:
-    monkeypatch.setattr(system_service, "HALT_BLINK_SECONDS", 0.2)
+async def test_permitted_halt_is_scheduled_after_the_blink_without_blocking() -> None:
     system = SystemService()
     system._is_pi = True
     system._may_run = lambda *cmd: asyncio.sleep(0, result=True)
-    fired: list[float] = []
-    system._fire_and_forget = lambda *a, **k: fired.append(time.monotonic())
+    delays: list[float] = []
+    system._fire_and_forget = lambda *a, delay=1.0: delays.append(delay)
     start = time.monotonic()
     await system.reboot()
-    assert fired[0] - start >= 0.2
+    await system.shutdown()
+    assert delays == [system_service.HALT_BLINK_SECONDS] * 2
+    assert time.monotonic() - start < 1.0  # callers (HTTP, battery, idle) must not wait
 
 
 @pytest.mark.asyncio

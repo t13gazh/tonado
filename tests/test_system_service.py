@@ -475,7 +475,7 @@ async def test_shutdown_saves_state_first(svc: SystemService) -> None:
     svc._may_run = AsyncMock(return_value=True)
     svc.before_shutdown = AsyncMock(side_effect=lambda: order.append("save"))
     svc.before_poweroff = AsyncMock(side_effect=lambda: order.append("arm"))
-    svc._fire_and_forget = lambda *cmd: order.append("halt")
+    svc._fire_and_forget = lambda *cmd, **kw: order.append("halt")
 
     await svc.shutdown()
 
@@ -487,7 +487,7 @@ async def test_shutdown_saves_even_without_a_board(svc: SystemService) -> None:
     svc._is_pi = True
     svc._may_run = AsyncMock(return_value=True)
     svc.before_shutdown = AsyncMock()
-    svc._fire_and_forget = lambda *cmd: None
+    svc._fire_and_forget = lambda *cmd, **kw: None
 
     await svc.shutdown()
 
@@ -503,7 +503,7 @@ async def test_failed_save_does_not_block_the_halt(
     svc._is_pi = True
     svc._may_run = AsyncMock(return_value=True)
     svc.before_shutdown = AsyncMock(side_effect=RuntimeError("database locked"))
-    svc._fire_and_forget = lambda *cmd: halted.append(" ".join(cmd))
+    svc._fire_and_forget = lambda *cmd, **kw: halted.append(" ".join(cmd))
 
     with caplog.at_level(logging.ERROR, logger="core.services.system_service"):
         await svc.shutdown()

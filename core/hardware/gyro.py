@@ -40,11 +40,13 @@ _UNIT = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
 
 @dataclass
 class AxisMapping:
-    """Rotation from sensor axes to box axes (x = right, y = forward, z = up).
+    """Rotation from sensor axes to the frame the gesture detector reads.
 
-    Each field is the unit vector of one box axis, written in sensor
-    coordinates, so the sensor may sit at any angle in the case. The default
-    is identity (sensor axes equal box axes).
+    ``right`` is the direction the reading moves when the box is tilted to the
+    right, ``up`` the direction of gravity at rest, ``fwd`` the direction in
+    which a forward tilt reads negative (the detector's convention). Each field
+    is a unit vector in sensor coordinates, so the sensor may sit at any angle
+    in the case. The default is identity.
     """
 
     right: Vec = (1.0, 0.0, 0.0)
@@ -167,9 +169,11 @@ def calibrate_from_readings(
     """Build the box coordinate system from a rest and a tilt-right pose.
 
     Works for any mounting angle: "up" is the rest gravity direction, "right"
-    is the sideways part of the tilt movement, "forward" completes a
-    right-handed system. A single pose cannot tell a sensor offset from a
-    sloped mount, so the returned bias is always zero.
+    is the sideways part of the tilt movement. "Forward" follows from the two:
+    a tilt to the right moves the reading to the box's left, so the detector's
+    frame is mirrored against the physical box and forward is right x up, not
+    up x right. A single pose cannot tell a sensor offset from a sloped mount,
+    so the returned bias is always zero.
     """
     rest = _mean(rest_samples)
     tilt = _mean(tilt_samples)
@@ -178,7 +182,7 @@ def calibrate_from_readings(
 
     up = _norm(rest)
     right = _norm(_sideways(rest, tilt))
-    fwd = _cross(up, right)
+    fwd = _cross(right, up)
     mapping = AxisMapping(right=right, fwd=fwd, up=up)
     logger.info(
         "Calibration: up=(%.2f, %.2f, %.2f) right=(%.2f, %.2f, %.2f) "
@@ -395,7 +399,15 @@ class GestureDetector:
         self._implausible_window = 0
 
     def reset_base(self, accel: AccelData | None = None) -> None:
-        """Set the base gravity vector (rest position)."""
+        """Set the base gravity vector (rest position).
+
+        Without a reading the next reading becomes the base. Callers use this
+        when the frame changed (calibration, flipped axis) or the box was moved
+        around: the old base would sit far from the new rest pose, and the
+        detector would then never see the neutral zone again.
+        """
+        if accel is None:
+            self._initialized = False
         if accel:
             self._base_g = _norm((accel.x, accel.y, accel.z))
             self._fx = accel.x

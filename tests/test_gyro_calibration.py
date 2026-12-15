@@ -47,10 +47,20 @@ def _matmul(a, b):
     )
 
 
-# What the box reads in its own frame (x right, y forward, z up).
+# What an accelerometer reads in a box whose axes are x right, y forward, z up.
+# Gravity reaction points to world-up, so tilting right moves it toward -x and
+# tilting forward toward -y.
 REST = (0.0, 0.0, 1.0)
-TILT_RIGHT = (0.7, 0.0, 0.7)
-TILT_FORWARD = (0.0, 0.7, 0.7)
+TILT_RIGHT = (-0.7, 0.0, 0.7)
+TILT_LEFT = (0.7, 0.0, 0.7)
+TILT_FORWARD = (0.0, -0.7, 0.7)
+TILT_BACK = (0.0, 0.7, 0.7)
+
+# What the detector expects after calibration: right reads +x, forward reads -y.
+WANT_RIGHT = (0.7, 0.0, 0.7)
+WANT_LEFT = (-0.7, 0.0, 0.7)
+WANT_FORWARD = (0.0, -0.7, 0.7)
+WANT_BACK = (0.0, 0.7, 0.7)
 
 
 def _samples(m, v, n=30) -> list[AccelData]:
@@ -67,17 +77,18 @@ def test_every_axis_aligned_mount_is_recovered(mount) -> None:
     mapping, bias = calibrate_from_readings(_samples(mount, REST), _samples(mount, TILT_RIGHT))
     assert (bias.x, bias.y, bias.z) == (0.0, 0.0, 0.0)
     _assert_close(mapping.remap(_apply(mount, REST)), REST)
-    _assert_close(mapping.remap(_apply(mount, TILT_RIGHT)), TILT_RIGHT)
-    # Forward was never measured: the right-handed system must supply it.
-    _assert_close(mapping.remap(_apply(mount, TILT_FORWARD)), TILT_FORWARD)
+    _assert_close(mapping.remap(_apply(mount, TILT_RIGHT)), WANT_RIGHT)
+    # Forward and back were never measured: they must follow from rest + right.
+    _assert_close(mapping.remap(_apply(mount, TILT_FORWARD)), WANT_FORWARD)
+    _assert_close(mapping.remap(_apply(mount, TILT_BACK)), WANT_BACK)
 
 
 @pytest.mark.parametrize("angle", [15.0, 30.0, 45.0, 90.0, 135.0])
 def test_slanted_mount_is_recovered(angle: float) -> None:
     mount = _matmul(_rotation_about_x(angle), _rotations()[7])
     mapping, _ = calibrate_from_readings(_samples(mount, REST), _samples(mount, TILT_RIGHT))
-    _assert_close(mapping.remap(_apply(mount, TILT_FORWARD)), TILT_FORWARD)
-    _assert_close(mapping.remap(_apply(mount, (-0.7, 0.0, 0.7))), (-0.7, 0.0, 0.7))
+    _assert_close(mapping.remap(_apply(mount, TILT_FORWARD)), WANT_FORWARD)
+    _assert_close(mapping.remap(_apply(mount, TILT_LEFT)), WANT_LEFT)
 
 
 def test_calibrate_tolerates_a_weak_reading_of_gravity() -> None:
@@ -144,3 +155,57 @@ def test_round_trip_through_dict() -> None:
 def test_corrupt_stored_mapping_is_rejected(bad: dict) -> None:
     with pytest.raises(ValueError):
         AxisMapping.from_dict(bad)
+
+
+# --- The detector must work in the calibrated frame ---------------------------
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.t = 0.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+@pytest.mark.parametrize("angle", [0.0, 40.0, 110.0])
+def test_detector_sees_every_gesture_after_calibration(angle: float) -> None:
+    """End to end: calibrate on a slanted mount, re-seed, then tilt in all directions."""
+    from unittest.mock import patch
+
+    from core.hardware.gyro import Gesture, GestureDetector
+
+    mount = _matmul(_rotation_about_x(angle), _rotations()[9])
+    mapping, _ = calibrate_from_readings(_samples(mount, REST), _samples(mount, TILT_RIGHT))
+
+    clock = _Clock()
+    seen: dict[str, Gesture | None] = {}
+    with patch("core.hardware.gyro.time.monotonic", side_effect=clock):
+        # The detector ran before calibration with an unrelated frame.
+        detector = GestureDetector()
+        for _ in range(30):
+            detector.detect(AccelData(-0.54, -0.27, 0.69))
+            clock.t += 0.1
+        detector.reset_base()  # what calibrate_save does
+
+        def feed(true_reading, readings: int = 40) -> Gesture | None:
+            found = None
+            for _ in range(readings):
+                got = detector.detect(mapping.remap(_apply(mount, true_reading)))
+                found = found or got
+                clock.t += 0.1
+            return found
+
+        assert feed(REST, 60) is None  # warmup and steady rest: silence
+        for name, reading in (
+            ("right", TILT_RIGHT), ("left", TILT_LEFT),
+            ("forward", TILT_FORWARD), ("back", TILT_BACK),
+        ):
+            seen[name] = feed(reading)
+            feed(REST, 40)  # back to neutral so the detector re-arms
+    assert seen == {
+        "right": Gesture.TILT_RIGHT,
+        "left": Gesture.TILT_LEFT,
+        "forward": Gesture.TILT_FORWARD,
+        "back": Gesture.TILT_BACK,
+    }

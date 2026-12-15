@@ -317,6 +317,7 @@ class GyroService(BaseService):
     async def flip_forward(self) -> dict:
         """Invert the forward axis sign (fixes swapped forward/back)."""
         self._axis_map.fwd = tuple(-c for c in self._axis_map.fwd)
+        self._detector.reset_base()
         if self._config:
             await self._config.set("gyro.axis_map", self._axis_map.to_dict())
         logger.info("Forward axis flipped: fwd=%s", self._axis_map.fwd)

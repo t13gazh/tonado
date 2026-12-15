@@ -1,6 +1,6 @@
 [project]
 name = "tonado"
-version = "0.4.3-beta"
+version = "0.4.4-beta"
 description = "Open-source kids music box with RFID cards, controlled from your smartphone"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }

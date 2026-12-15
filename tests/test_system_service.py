@@ -602,6 +602,16 @@ async def test_check_update_notes_need_the_exact_version(svc: SystemService) -> 
     assert "commits" not in result  # a commit count means nothing to a parent
 
 
+@pytest.mark.asyncio
+async def test_check_update_without_notes_does_not_count_commits(svc: SystemService) -> None:
+    run, _ = _check_runner(commits="a1 one\nb2 two\nc3 three\n", notes="")
+    with patch("core.services.system_service.async_run", side_effect=run):
+        result = await svc.check_update()
+    assert result["available"] is True
+    assert result["improvements"] == 0  # three commits are not three improvements
+    assert "### Änderungen" in result["changelog"]
+
+
 _NOTES = """# Was ist neu
 
 ## [Unreleased]

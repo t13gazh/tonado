@@ -329,7 +329,7 @@ class SystemService(BaseService):
                         f"- {c.split(' ', 1)[1]}" if ' ' in c else f"- {c}"
                         for c in commits
                     )
-                    improvements = len(commits)
+                    improvements = 0  # commit subjects are not improvements
 
             return {
                 "available": len(commits) > 0,

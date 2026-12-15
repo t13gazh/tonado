@@ -4,6 +4,7 @@ The detector uses wall-clock timing (warmup, dwell, debounce). Tests
 drive a fake clock so readings cross these thresholds deterministically.
 """
 
+import math
 from unittest.mock import patch
 
 import pytest
@@ -142,7 +143,7 @@ def _hold(detector: GestureDetector, clock: _Clock, accel: AccelData, ms: float)
 
 
 def test_rest_pose_that_drifted_still_rearms(clock: _Clock) -> None:
-    """The box comes to rest 18 degrees off its old rest pose: it must re-arm.
+    """The box comes to rest 11 degrees off its old rest pose: it must re-arm.
 
     Seen on a real box: a rest pose more than NEUTRAL_DEG from the old base kept
     the detector disarmed for good, so only shake still worked.
@@ -150,22 +151,65 @@ def test_rest_pose_that_drifted_still_rearms(clock: _Clock) -> None:
     detector = GestureDetector(sensitivity="normal")
     _warm_up(detector, clock)
     assert _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500) == [Gesture.TILT_RIGHT]
-    # Back to a rest pose tilted 18 degrees forward/back against the old one.
-    assert _hold(detector, clock, AccelData(x=0.0, y=0.31, z=0.95), 3000) == []
-    # Now armed with the new rest pose: a tilt to the left must be recognised.
-    assert Gesture.TILT_LEFT in _hold(detector, clock, AccelData(x=-0.77, y=0.31, z=0.64), 1500)
+    assert _hold(detector, clock, AccelData(x=0.0, y=0.17, z=0.90), 3000) == []
+    assert detector._armed is True
+    # Armed with the new rest pose: a tilt to the left must be recognised.
+    assert Gesture.TILT_LEFT in _hold(detector, clock, AccelData(x=-0.77, y=0.17, z=0.64), 1500)
 
 
-def test_held_tilt_does_not_rearm_before_the_long_stillness(clock: _Clock) -> None:
+def test_long_stillness_near_level_rearms_a_far_base(clock: _Clock) -> None:
+    """The old base was 30 degrees off level; the box now rests near level."""
     detector = GestureDetector(sensitivity="normal")
     _warm_up(detector, clock)
-    assert _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500) == [Gesture.TILT_RIGHT]
-    # Held at a steep tilt: no second gesture while it stays under 4 s still.
-    assert _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 2000) == []
-    assert detector._armed is False
-    # After STILL_REARM_MS the held pose becomes the new rest pose.
-    _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500)
+    detector._base_g = (0.0, 0.5, 0.866)
+    detector._armed = False
+    rest = AccelData(x=0.0, y=0.17, z=0.90)
+    _hold(detector, clock, rest, 3000)
+    assert detector._armed is False  # not yet: stillness is shorter than 4 s
+    _hold(detector, clock, rest, 2500)
     assert detector._armed is True
+
+
+def test_held_tilt_never_rearms_and_going_back_is_no_gesture(clock: _Clock) -> None:
+    """Hold a steep tilt for ages, then put the box back: nothing may fire."""
+    detector = GestureDetector(sensitivity="normal")
+    _warm_up(detector, clock)
+    tilt = AccelData(x=0.77, y=0.0, z=0.64)
+    assert _hold(detector, clock, tilt, 1500) == [Gesture.TILT_RIGHT]
+    assert _hold(detector, clock, tilt, 8000) == []
+    assert detector._armed is False
+    assert _hold(detector, clock, _FLAT, 3000) == []  # the opposite gesture must not fire
+    assert detector._armed is True
+
+
+def test_slow_movement_is_not_mistaken_for_stillness(clock: _Clock) -> None:
+    """Each reading moves under 2 degrees, but the box is on its way: not still."""
+    detector = GestureDetector(sensitivity="normal")
+    _warm_up(detector, clock)
+    _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500)
+    longest = 0.0
+    for i in range(40):  # 0.6 degrees per reading, 24 degrees in all
+        deg = 30.0 - 0.6 * i
+        rad = math.radians(deg)
+        detector.detect(AccelData(x=math.sin(rad), y=0.0, z=math.cos(rad)))
+        clock.advance(100.0)
+        if detector._still_since is not None:
+            longest = max(longest, (clock.t - detector._still_since / 1000.0) * 1000.0)
+    # The window restarts every 2 degrees, i.e. about every 3 readings.
+    assert longest < 700.0
+
+
+def test_shake_discards_earlier_stillness(clock: _Clock) -> None:
+    detector = GestureDetector(sensitivity="normal")
+    _warm_up(detector, clock)
+    _hold(detector, clock, AccelData(x=0.77, y=0.0, z=0.64), 1500)  # disarm
+    _hold(detector, clock, AccelData(x=0.0, y=0.17, z=0.90), 300)  # becomes still
+    assert detector._still_since is not None
+    seen = _hold(detector, clock, AccelData(x=2.5, y=2.5, z=2.5), 900)
+    assert Gesture.SHAKE in seen
+    assert detector._armed is False
+    # The stillness from before the shake is gone: it starts over afterwards.
+    assert detector._still_since is None
 
 
 def test_moving_box_never_counts_as_still(clock: _Clock) -> None:

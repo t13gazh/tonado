@@ -333,6 +333,11 @@ def _norm(v: tuple) -> tuple:
     return (v[0] / mag, v[1] / mag, v[2] / mag)
 
 
+def _angle_between(a: tuple, b: tuple) -> float:
+    """Angle in degrees between two unit vectors."""
+    return math.degrees(math.acos(max(-1.0, min(1.0, _dot(a, b)))))
+
+
 def _angle_about_axis(axis: tuple, g0: tuple, g: tuple) -> float:
     """Signed angle between g0 and g, projected onto rotation around axis."""
     c = _cross(g0, g)
@@ -358,11 +363,19 @@ class GestureDetector:
     NEUTRAL_DWELL_MS = 700.0
     # A box that is put down differently is still resting: after a gesture the
     # detector also re-arms when the box has been still for the dwell time and
-    # sits within the trigger angle of its old rest pose, or - whatever the
-    # angle - after this long. Without it a rest pose drifting by more than
-    # NEUTRAL_DEG keeps the detector disarmed for good, and only shake works.
-    STILL_DEG = 1.5
+    # sits within the trigger angle of its old rest pose, or after STILL_REARM_MS
+    # when it lies within the trigger angle of level (the calibrated "up").
+    # Without it a rest pose drifting by more than NEUTRAL_DEG keeps the
+    # detector disarmed for good, and only shake works. Never re-arm in a pose
+    # that is itself a tilt gesture: holding a tilt and putting the box back
+    # would then read as the opposite gesture.
+    # Still = every reading within STILL_DEG of the reading that started the
+    # window (not of the previous one, or a slow movement would look still).
+    STILL_DEG = 2.0
     STILL_REARM_MS = 4000.0
+    # Filtered and raw gravity may differ by this much when re-arming, else the
+    # filter still lags behind the pose and would give a wrong base.
+    FILTER_LAG_DEG = 3.0
     # Debounce between gestures
     DEBOUNCE_MS = 900.0
     # Shake: consecutive implausible readings
@@ -399,7 +412,7 @@ class GestureDetector:
         self._neutral_since = 0.0
 
         # Stillness tracking (unfiltered direction of gravity)
-        self._prev_raw_g: tuple | None = None
+        self._still_ref: tuple | None = None
         self._still_since: float | None = None
 
         # Debounce
@@ -433,7 +446,7 @@ class GestureDetector:
         self._pitch_pos_since = 0.0
         self._pitch_neg_since = 0.0
         self._implausible_count = 0
-        self._prev_raw_g = None
+        self._still_ref = None
         self._still_since = None
 
     def detect(self, accel: AccelData) -> Gesture | None:
@@ -472,6 +485,9 @@ class GestureDetector:
             if self._implausible_window > self.SHAKE_WINDOW:
                 self._implausible_count = 0
                 self._implausible_window = 0
+            # Shaking is not rest, and any stillness before it is history.
+            self._still_ref = None
+            self._still_since = None
             return None
 
         # Reset shake counter on plausible reading
@@ -493,18 +509,13 @@ class GestureDetector:
         abs_r = abs(dr)
         abs_p = abs(dp)
 
-        # Is the box still? Compare the unfiltered direction of gravity with
-        # the previous reading, so slow movement is not hidden by the filter.
+        # Is the box still? Compare the unfiltered direction of gravity with the
+        # reading that started the window; the filter would hide slow movement.
         raw_g = _norm((accel.x, accel.y, accel.z))
-        prev = self._prev_raw_g
-        self._prev_raw_g = raw_g
-        if prev is not None:
-            step = math.degrees(math.acos(max(-1.0, min(1.0, _dot(prev, raw_g)))))
-            if step >= self.STILL_DEG:
-                self._still_since = None
-            elif self._still_since is None:
-                self._still_since = now
-        still_ms = 0.0 if self._still_since is None else now - self._still_since
+        if self._still_ref is None or _angle_between(self._still_ref, raw_g) >= self.STILL_DEG:
+            self._still_ref = raw_g
+            self._still_since = now
+        still_ms = now - (self._still_since if self._still_since is not None else now)
 
         # --- Re-arm logic: must come to rest ---
         if not self._armed:
@@ -515,12 +526,16 @@ class GestureDetector:
             else:
                 self._neutral_since = 0.0
                 rearm = False
-            if not rearm:
-                rearm = (
-                    still_ms >= self.NEUTRAL_DWELL_MS
-                    and abs_r < self._roll_trig
-                    and abs_p < self._pitch_trig
-                ) or still_ms >= self.STILL_REARM_MS
+            if not rearm and still_ms >= self.NEUTRAL_DWELL_MS:
+                # Still, and the filter has caught up with the pose.
+                if _angle_between(g, raw_g) < self.FILTER_LAG_DEG:
+                    near_base = abs_r < self._roll_trig and abs_p < self._pitch_trig
+                    level = (0.0, 0.0, 1.0)
+                    near_level = (
+                        abs(_angle_about_axis((0, 1, 0), level, g)) < self._roll_trig
+                        and abs(_angle_about_axis((1, 0, 0), level, g)) < self._pitch_trig
+                    )
+                    rearm = near_base or (still_ms >= self.STILL_REARM_MS and near_level)
             if rearm:
                 # Re-arm with new base gravity
                 self._base_g = _norm((self._fx, self._fy, self._fz))

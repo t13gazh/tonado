@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.4.6-beta] — 2026-12-15
+
 ### Geändert
 
 - **Gesten-Kalibrierung: „vorne" ist die Seite, die zu dir zeigt.** Beim Kalibrieren stehst du vor der Box und kippst sie nach rechts; die Vorderseite ist die zu dir zeigende Seite. Bisher rechnete die Box „vorne" für jemanden, der hinter ihr steht, und vertauschte so Kippen nach vorne und hinten (Play/Pause und Stopp). Der Kalibrierhinweis nennt die Blickrichtung jetzt. Bereits gespeicherte Kalibrierungen bleiben unverändert; wer vorne/hinten vertauscht findet, kalibriert neu (oder nutzt „Vorne/Hinten vertauscht?" am Ende der Kalibrierung). Mit Tests über 24 Einbaulagen und schräge Winkel belegt, die mit der alten Formel scheitern; am Gerät noch nicht gehört.

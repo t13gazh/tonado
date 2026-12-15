@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.4.6-beta] — 2026-12-15
+
 ### Was du sonst merkst
 
 - Neu unter Einstellungen, System: „Hardware neu einrichten". Wenn du einen Verstärker, Tasten oder das Lesegerät tauschst, gehst du nur noch durch Hardware, Ton, Tasten und Figuren. WLAN und PIN bleiben, wie sie sind.

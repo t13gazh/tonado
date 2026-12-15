@@ -8,6 +8,7 @@ import asyncio
 import logging
 import platform
 import shutil
+import tomllib
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -19,16 +20,22 @@ from core.utils.subprocess import async_run
 logger = logging.getLogger(__name__)
 
 
+def parse_version(pyproject_text: str) -> str | None:
+    """The ``[project] version`` of a pyproject.toml text, or None."""
+    try:
+        version = tomllib.loads(pyproject_text)["project"]["version"]
+    except (tomllib.TOMLDecodeError, KeyError, TypeError):
+        return None
+    return version if isinstance(version, str) else None
+
+
 def _read_version() -> str:
     """Read version from pyproject.toml (avoids import dependency)."""
     pyproject = Path(__file__).resolve().parent.parent.parent / "pyproject.toml"
     try:
-        for line in pyproject.read_text().splitlines():
-            if line.strip().startswith("version"):
-                return line.split('"')[1]
-    except (OSError, IndexError):
-        pass
-    return "0.0.0"
+        return parse_version(pyproject.read_text(encoding="utf-8")) or "0.0.0"
+    except OSError:
+        return "0.0.0"
 
 
 VERSION = _read_version()
@@ -38,6 +45,15 @@ VERSION = _read_version()
 # of the remote. It lives outside the checkout on purpose: the checkout
 # belongs to the service user, so nothing root runs may be read from there.
 SYSTEM_UPDATE_SCRIPT = "/usr/local/lib/tonado/update-system.sh"
+
+# The branch boxes update from. `main` is the working state and never reaches
+# a box; `release` only moves forward, via tools/release.py. The root helper
+# system/update-system.sh names the same branch (a test keeps them equal).
+UPDATE_BRANCH = "release"
+
+UPDATE_CHANNEL_ERROR = (
+    "Die Box findet gerade keine Updates. Bitte versuche es später noch einmal."
+)
 
 UPDATE_DOWNLOAD_ERROR = (
     "Das Update konnte nicht geladen werden. Bitte prüfe, ob die Box mit "
@@ -206,25 +222,33 @@ class SystemService(BaseService):
 
     async def _check_update_unlocked(self) -> dict[str, Any]:
         try:
-            await self._git("fetch", "--quiet")
+            # Explicit refspec: a clone made with --single-branch would never
+            # learn about the update branch from a bare `git fetch`.
+            remote_ref = f"origin/{UPDATE_BRANCH}"
+            rc, _, stderr = await self._git(
+                "fetch", "--quiet", "origin",
+                f"+refs/heads/{UPDATE_BRANCH}:refs/remotes/{remote_ref}",
+            )
+            if rc != 0:
+                logger.error("Update check: git fetch failed (rc=%d): %s", rc, stderr)
+                return {"available": False, "error": UPDATE_CHANNEL_ERROR}
 
             # Get current and remote version from pyproject.toml
-            _, remote_content, _ = await self._git(
-                "show", "origin/main:pyproject.toml",
+            rc, remote_content, _ = await self._git(
+                "show", f"{remote_ref}:pyproject.toml",
             )
-            remote_version = VERSION
-            for line in remote_content.splitlines():
-                if line.strip().startswith("version"):
-                    try:
-                        remote_version = line.split('"')[1]
-                    except IndexError:
-                        pass
-                    break
+            if rc != 0:
+                logger.error("Update check: %s has no pyproject.toml", remote_ref)
+                return {"available": False, "error": UPDATE_CHANNEL_ERROR}
+            remote_version = parse_version(remote_content) or VERSION
 
             # Get commit count
-            _, commit_log, _ = await self._git(
-                "log", "HEAD..origin/main", "--oneline",
+            rc, commit_log, _ = await self._git(
+                "log", f"HEAD..{remote_ref}", "--oneline",
             )
+            if rc != 0:
+                logger.error("Update check: git log failed (rc=%d)", rc)
+                return {"available": False, "error": UPDATE_CHANNEL_ERROR}
             commits = commit_log.splitlines() if commit_log else []
 
             # Get user-friendly release notes from remote. Primary source is
@@ -268,7 +292,7 @@ class SystemService(BaseService):
         """
         try:
             rc, content, _ = await self._git(
-                "show", f"origin/main:{filename}",
+                "show", f"origin/{UPDATE_BRANCH}:{filename}",
             )
             if rc != 0 or not content:
                 return ""
@@ -282,7 +306,7 @@ class SystemService(BaseService):
                 if line.startswith("## ["):
                     if capturing:
                         break  # Next version section — stop
-                    if remote_version in line:
+                    if f"[{remote_version}]" in line:
                         capturing = True
                         continue  # Skip the header itself
                 elif capturing:
@@ -350,11 +374,11 @@ class SystemService(BaseService):
                     stderr_clean,
                 )
 
-            # Pull latest (fast-forward only, safe). Remote and branch are
-            # explicit because images clone a release tag, which leaves the
-            # checkout without a branch; a bare `git pull` fails there.
+            # Pull the update branch (fast-forward only, safe). Remote and
+            # branch are explicit because images clone a release tag, which
+            # leaves the checkout without a branch; a bare `git pull` fails.
             rc, stdout, stderr = await self._git(
-                "pull", "--ff-only", "origin", "main"
+                "pull", "--ff-only", "origin", UPDATE_BRANCH
             )
             if rc != 0:
                 logger.error("Update: git pull failed (rc=%d): %s", rc, stderr)

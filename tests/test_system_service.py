@@ -2,12 +2,18 @@
 
 import asyncio
 import logging
+import re
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from core.services.system_service import SystemService
+from core.services.system_service import (
+    UPDATE_BRANCH,
+    UPDATE_CHANNEL_ERROR,
+    SystemService,
+    parse_version,
+)
 
 
 @pytest.fixture
@@ -107,7 +113,7 @@ async def test_apply_update_pull_names_remote_and_branch_and_hides_git_text(
     with patch("core.services.system_service.async_run", side_effect=fake_async_run):
         result = await svc.apply_update()
 
-    assert pulls == [("pull", "--ff-only", "origin", "main")]
+    assert pulls == [("pull", "--ff-only", "origin", UPDATE_BRANCH)]
     assert result["success"] is False
     assert "branch" not in result["error"]
     assert "Internet" in result["error"]
@@ -508,3 +514,81 @@ async def test_failed_save_does_not_block_the_halt(
 async def test_shutdown_without_a_save_hook_is_fine(svc: SystemService) -> None:
     svc._is_pi = False
     await svc.shutdown()  # must not raise
+
+
+# --- Update channel: the `release` branch -----------------------------------
+
+
+def test_update_branch_matches_the_root_helper() -> None:
+    """The app and the root-side helper must name the same branch."""
+    script = Path(__file__).resolve().parent.parent / "system" / "update-system.sh"
+    ref = re.search(r'^REF="([^"]+)"', script.read_text(encoding="utf-8"), re.M)
+    assert ref is not None
+    assert ref.group(1) == UPDATE_BRANCH == "release"
+
+
+def test_parse_version_reads_the_project_table_only() -> None:
+    text = '[tool.x]\nversion_file = "a"\nversion = "9"\n[project]\nversion = "0.4.3-beta"\n'
+    assert parse_version(text) == "0.4.3-beta"
+    assert parse_version("not toml [") is None
+    assert parse_version('[project]\nname = "x"\n') is None
+
+
+def _check_runner(*, fetch_rc: int = 0, commits: str = "abc1 one\n", notes: str = ""):
+    """async_run fake for check_update; records the git operations it sees."""
+    seen: list[tuple] = []
+
+    async def fake_async_run(cmd, timeout=None):
+        seen.append(tuple(cmd[3:]))
+        op = cmd[3]
+        if op == "fetch":
+            return fetch_rc, "", "fatal: couldn't find remote ref" if fetch_rc else ""
+        if op == "show":
+            if cmd[4].endswith("pyproject.toml"):
+                return 0, '[project]\nversion = "0.4.2"\n', ""
+            return 0, notes, ""
+        if op == "log":
+            return 0, commits, ""
+        return 0, "", ""
+
+    return fake_async_run, seen
+
+
+@pytest.mark.asyncio
+async def test_check_update_fetches_only_the_update_branch(svc: SystemService) -> None:
+    run, seen = _check_runner()
+    with patch("core.services.system_service.async_run", side_effect=run):
+        result = await svc.check_update()
+    assert result["available"] is True
+    assert result["remote_version"] == "0.4.2"
+    assert (
+        "fetch", "--quiet", "origin",
+        f"+refs/heads/{UPDATE_BRANCH}:refs/remotes/origin/{UPDATE_BRANCH}",
+    ) in seen
+    assert ("log", f"HEAD..origin/{UPDATE_BRANCH}", "--oneline") in seen
+    assert all("origin/main" not in " ".join(op) for op in seen)
+
+
+@pytest.mark.asyncio
+async def test_check_update_missing_channel_is_an_error_not_up_to_date(
+    svc: SystemService,
+) -> None:
+    run, _ = _check_runner(fetch_rc=128)
+    with patch("core.services.system_service.async_run", side_effect=run):
+        result = await svc.check_update()
+    assert result["available"] is False
+    assert result["error"] == UPDATE_CHANNEL_ERROR
+
+
+@pytest.mark.asyncio
+async def test_check_update_notes_need_the_exact_version(svc: SystemService) -> None:
+    notes = (
+        "## [0.4.20] — 2026-01-01\n### Falsch\n- nope\n"
+        "## [0.4.2] — 2026-01-02\n### Richtig\n- yes\n"
+        "## [0.4.1] — 2026-01-03\n- old\n"
+    )
+    run, _ = _check_runner(notes=notes)
+    with patch("core.services.system_service.async_run", side_effect=run):
+        result = await svc.check_update()
+    assert "Richtig" in result["changelog"]
+    assert "Falsch" not in result["changelog"]

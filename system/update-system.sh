@@ -23,9 +23,10 @@
 set -euo pipefail
 
 REMOTE="https://github.com/t13gazh/tonado.git"
-# Alpha update model: the app pulls the default branch, so the root-owned side
-# tracks the same branch. Switch this to a tag once releases drive updates.
-REF="main"
+# The branch boxes update from. SystemService.UPDATE_BRANCH names the same one
+# (a test keeps them equal). `main` is the working state and never reaches a
+# box; `release` only moves forward, via tools/release.py.
+REF="release"
 
 LIB_DIR="/usr/local/lib/tonado"
 UNIT_DIR="/etc/systemd/system"
@@ -75,8 +76,17 @@ if ! visudo -cf "$SUDOERS_TMP" >/dev/null; then
 fi
 
 install -d -o root -g root -m 755 "$LIB_DIR"
+
+# This script's own copy decides which helpers and units exist (the arrays
+# above), so a release that adds one is only half installed by the old copy.
+# Note whether this run replaces the copy, and run the new one afterwards.
+SELF_CHANGED=0
+cmp -s "$SRC/update-system.sh" "$LIB_DIR/update-system.sh" || SELF_CHANGED=1
+
 for f in "${HELPERS[@]}"; do
-    install -o root -g root -m 755 "$SRC/$f" "$LIB_DIR/$f"
+    # Temp name + rename: a script bash is still reading is never rewritten.
+    install -o root -g root -m 755 "$SRC/$f" "$LIB_DIR/.$f.new"
+    mv -f "$LIB_DIR/.$f.new" "$LIB_DIR/$f"
 done
 
 for u in "${UNITS[@]}"; do
@@ -94,3 +104,12 @@ systemctl daemon-reload
 # A unit that is new with this update is not enabled yet. Active after reboot.
 systemctl enable tonado-audio.service
 echo "OK: root-owned files refreshed from ${REF}."
+
+# Second pass with the new copy. It clones again and finds nothing left to
+# replace, so it never loops: it only re-runs while the copy keeps changing.
+if [ "$SELF_CHANGED" -eq 1 ]; then
+    echo "update-system.sh itself changed - running the new copy."
+    cleanup
+    trap - EXIT
+    exec "$LIB_DIR/update-system.sh"
+fi

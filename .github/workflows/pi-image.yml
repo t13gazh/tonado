@@ -106,6 +106,28 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "Building Tonado $TAG ($SHA) for ${{ matrix.target }}"
 
+      - name: Release image must sit on the update branch
+        # Boxes update with `git pull --ff-only origin release`. A final image
+        # whose commit is not an ancestor of `release` could never update.
+        # Release candidates (-rcN) are test builds cut from main and exempt.
+        if: github.event_name != 'pull_request'
+        working-directory: tonado
+        env:
+          BUILD_TAG: ${{ steps.meta.outputs.tag }}
+          BUILD_SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_TAG" =~ -rc[0-9]+$ ]]; then
+            echo "Release candidate $BUILD_TAG: update-branch check skipped."
+            exit 0
+          fi
+          git fetch --quiet origin +refs/heads/release:refs/remotes/origin/release
+          if ! git merge-base --is-ancestor "$BUILD_SHA" origin/release; then
+            echo "::error::$BUILD_TAG ($BUILD_SHA) is not on the 'release' branch. Release with tools/release.py --tag, see docs/fuer-entwickler/release-prozess.md"
+            exit 1
+          fi
+          echo "OK: $BUILD_TAG is on the update branch."
+
       - name: Free runner disk space
         # The image build (pi-gen work dir, Docker layers, the image itself and
         # its xz copy) needs far more than the runner leaves free. The last two

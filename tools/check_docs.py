@@ -462,6 +462,42 @@ def check_documented_gpios() -> list[str]:
     return problems
 
 
+def check_update_branch() -> list[str]:
+    """The branch boxes update from is named once in code and must match everywhere.
+
+    `UPDATE_BRANCH` (app) and `REF` (root helper) are compared by a unit test
+    too; this adds the docs: every `git pull ... origin <branch>` a document
+    tells someone to type must name that same branch, and the release
+    process document must exist and name it.
+    """
+    code = _read("core/services/system_service.py")
+    found = re.search(r'^UPDATE_BRANCH\s*=\s*"([^"]+)"', code, re.M)
+    if not found:
+        return ["core/services/system_service.py: UPDATE_BRANCH constant not found"]
+    branch = found.group(1)
+    problems = []
+    helper = re.search(r'^REF="([^"]+)"', _read("system/update-system.sh"), re.M)
+    if not helper or helper.group(1) != branch:
+        problems.append(f"system/update-system.sh: REF must be '{branch}' (UPDATE_BRANCH)")
+    process = REPO_ROOT / "docs/fuer-entwickler/release-prozess.md"
+    if not process.exists():
+        problems.append("docs/fuer-entwickler/release-prozess.md is missing")
+    elif f"`{branch}`" not in process.read_text(encoding="utf-8"):
+        problems.append(f"docs/fuer-entwickler/release-prozess.md never names `{branch}`")
+    for path in _markdown_files():
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        if rel in ("CHANGELOG.md", "UAT-LOG.md") or rel.startswith("docs/archive"):
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            pulled = re.search(r"git pull\b.*\borigin\s+(\w+)", line)
+            if pulled and pulled.group(1) != branch:
+                problems.append(
+                    f"{rel}: '{line.strip()}' pulls '{pulled.group(1)}', "
+                    f"boxes update from '{branch}'"
+                )
+    return problems
+
+
 CHECKS = (
     check_every_service_has_a_row,
     check_service_count_sentence,
@@ -472,6 +508,7 @@ CHECKS = (
     check_i18n,
     check_frontend_config_keys,
     check_documented_gpios,
+    check_update_branch,
 )
 
 

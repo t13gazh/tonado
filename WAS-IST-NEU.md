@@ -33,6 +33,9 @@ Nach diesem Update gilt: Solange die Einrichtung läuft, bleibt der Weg zum Zur�
 - Die Box kommt nach einem Update nicht mehr in eine Startschleife, wenn zwei deiner Playlisten sich nur in Groß- und Kleinschreibung unterscheiden (etwa „Mix" und „mix"). Beide bleiben erhalten.
 - Tonado steht jetzt unter einer Lizenz, die verhindert, dass jemand daraus eine geschlossene Box mit Abo-Zwang macht. Für dich ändert sich nichts — deine Musik und deine Daten gehören weiter dir.
 - Die Anleitungen für Eltern wurden mit der App abgeglichen: Die beschriebenen Wege gibt es jetzt wirklich genau so.
+- Updates kommen jetzt nur noch als getestete, freigegebene Versionen zu deiner Box, und die Versionsnummer wird mit jedem Update höher.
+- Auf einer frisch eingerichteten Box klappt das Update jetzt auch. Wenn etwas schiefgeht, steht in der App ein verständlicher Satz.
+- Meldet sich die App nach 5 Minuten Pause ab, sagt sie das mit einem Hinweis, und die Systemseite bleibt ohne Anmeldung verschlossen.
 
 Deine Figuren, Einstellungen und Musik bleiben beim Update erhalten.
 

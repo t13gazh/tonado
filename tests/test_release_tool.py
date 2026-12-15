@@ -212,3 +212,12 @@ def test_failed_push_says_release_is_unchanged(root: Path) -> None:
     repo = FakeRepo(push_ok=False)
     with pytest.raises(rel.ReleaseError, match="unverändert"):
         _go(root, repo)
+
+
+def test_real_run_survives_output_that_is_not_utf8() -> None:
+    import sys
+
+    out, code = rel._real_run(
+        [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'caf\\xe9 ok')"]
+    )
+    assert code == 0 and "ok" in out

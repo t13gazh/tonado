@@ -226,10 +226,13 @@ def release(
 
 
 def _real_run(cmd: list[str]) -> tuple[str, int]:
+    # errors="replace": a child printing a byte that is not UTF-8 (pytest on
+    # Windows does) must not leave stdout as None and crash the release.
     proc = subprocess.run(
-        cmd, cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", check=False
+        cmd, cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
+        errors="replace", check=False,
     )
-    return proc.stdout + proc.stderr, proc.returncode
+    return (proc.stdout or "") + (proc.stderr or ""), proc.returncode
 
 
 def _ask(question: str) -> bool:

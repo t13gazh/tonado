@@ -10,6 +10,11 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Was du sonst merkst
+
+- Die Box startet jetzt still. Vorher spielte sie nach dem Einschalten das zuletzt gehörte Radio von allein weiter, kurz mit der alten Lautstärke. Das wirkt nach dem nächsten Neustart.
+- Die Gesten-Kalibrierung klappt jetzt auch, wenn der Sensor schräg im Gehäuse sitzt. Sie meldet außerdem gleich im richtigen Schritt, wenn etwas nicht passt, und nicht erst am Ende.
+
 ## [0.4.3-beta] — 2026-12-15
 
 ### Was du sonst merkst

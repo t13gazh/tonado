@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.4.5-beta] — 2026-12-15
+
 ### Behoben
 
 - **Nach der Kalibrierung werden Kippen und Schütteln wieder erkannt.** Die Gesten-Erkennung behielt nach dem Speichern ihre alte Ruhelage aus dem Zustand vor der Kalibrierung. Sie sah die Box dauerhaft als gekippt, löste einmal von allein aus und blieb dann gesperrt, nur Schütteln ging noch. Jetzt beginnt die Erkennung nach Kalibrierung, Abbruch und dem Tauschen von Vorne/Hinten mit der aktuellen Lage neu. Außerdem war Vorne/Hinten bei der Berechnung vertauscht. Mit einem Test über die ganze Kette (Kalibrieren, Neustart der Erkennung, Kippen in alle vier Richtungen, bei drei Einbauwinkeln) belegt, am Gerät noch nicht geprüft.

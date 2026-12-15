@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.4.5-beta] — 2026-12-15
+
 ### Was du sonst merkst
 
 - Nach der Kalibrierung erkennt die Box das Kippen wieder. Vorher blieb die Erkennung nach dem Speichern hängen, nur Schütteln ging noch.

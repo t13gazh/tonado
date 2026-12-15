@@ -6,7 +6,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import GyroCalibration from '$lib/components/GyroCalibration.svelte';
-	import { getAuthTier } from '$lib/stores/auth.svelte';
+	import { getAuthTier, touchSession } from '$lib/stores/auth.svelte';
 
 	const isExpert = $derived(getAuthTier() === 'expert');
 
@@ -170,6 +170,7 @@
 		const start = Date.now();
 		let sawOutage = false;
 		while (componentAlive && Date.now() - start < timeoutMs) {
+			touchSession();
 			try {
 				const res = await fetch('/api/system/info', {
 					signal: AbortSignal.timeout(3000),
@@ -226,6 +227,7 @@
 		updatePhaseError = '';
 		message = '';
 		const expectedVersion = updateStatus?.remote_version ?? '';
+		touchSession();
 		try {
 			const result = await systemApi.applyUpdate();
 			if (!result.success) {

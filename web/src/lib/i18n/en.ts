@@ -389,6 +389,9 @@ export default {
 	'system.update_timeout_hint': 'The box hasn\'t responded yet. Reload the page — or briefly disconnect power.',
 	'system.update_success_short': 'Updated to v{version}',
 	'system.update_retry': 'Try again',
+	'auth.session_expired_title': 'You have been signed out',
+	'auth.session_expired_text': 'The app signs out after 5 minutes of inactivity for security. Please sign in again.',
+	'auth.session_expired_ok': 'OK',
 	'system.update_needs_login': 'You are no longer signed in (the app signs out after 5 minutes of inactivity). Sign in with the expert PIN and try again.',
 	'system.update_reload_page': 'Reload page',
 

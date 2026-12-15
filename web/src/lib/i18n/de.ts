@@ -388,6 +388,9 @@ export default {
 	'system.update_timeout_hint': 'Die Box antwortet noch nicht. Lade die Seite neu — oder trenne kurz die Stromzufuhr.',
 	'system.update_success_short': 'Auf v{version} aktualisiert',
 	'system.update_retry': 'Erneut versuchen',
+	'auth.session_expired_title': 'Du wurdest abgemeldet',
+	'auth.session_expired_text': 'Nach 5 Minuten ohne Bedienung meldet sich die App aus Sicherheitsgründen ab. Bitte melde dich erneut an.',
+	'auth.session_expired_ok': 'OK',
 	'system.update_needs_login': 'Du bist nicht mehr angemeldet (nach 5 Minuten Pause meldet sich die App ab). Melde dich mit dem Experten-PIN an und versuche es noch einmal.',
 	'system.update_reload_page': 'Seite neu laden',
 

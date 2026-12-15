@@ -65,6 +65,11 @@ export function stopAuthPolling(): void {
 	}
 }
 
+/** Count a long-running action (an update) as activity so the idle logout waits. */
+export function touchSession(): void {
+	onActivity();
+}
+
 /** Force a refresh now (e.g. after login). */
 export function refreshAuth(): void {
 	fetchAuth().then(resetInactivityTimer);
@@ -73,6 +78,21 @@ export function refreshAuth(): void {
 // Reactive getters
 export function isAuthenticated(): boolean {
 	if (!authStatus) return false;
+	return authStatus.authenticated;
+}
+
+/** False until the first /auth/status answer is in, so guards don't act on a guess. */
+export function isAuthLoaded(): boolean {
+	return authStatus !== null;
+}
+
+/**
+ * True when the visitor may see the settings areas behind a PIN: no PIN is
+ * set yet (open box), or they are logged in. Same rule as the settings page.
+ */
+export function hasSettingsAccess(): boolean {
+	if (!authStatus) return false;
+	if (!authStatus.parent_pin_set && !authStatus.expert_pin_set) return true;
 	return authStatus.authenticated;
 }
 

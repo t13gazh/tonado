@@ -470,7 +470,7 @@ export default {
 	'gyro.step_rest_waiting': 'Measuring — don\'t move…',
 	'gyro.step_rest_done': 'Rest position detected!',
 	'gyro.step_tilt': 'Tilt the box to the right.',
-	'gyro.step_tilt_hint': 'Hold the box tilted to the right.',
+	'gyro.step_tilt_hint': 'Stand in front of the box, its front faces you. Tilt it to the right, the right side goes down, and hold it tilted.',
 	'gyro.step_tilt_confirm': 'Box is tilted — measure',
 	'gyro.step_tilt_waiting': 'Measuring — hold still…',
 	'gyro.step_tilt_done': 'Calibration successful!',

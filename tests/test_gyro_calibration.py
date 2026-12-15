@@ -47,14 +47,16 @@ def _matmul(a, b):
     )
 
 
-# What an accelerometer reads in a box whose axes are x right, y forward, z up.
-# Gravity reaction points to world-up, so tilting right moves it toward -x and
-# tilting forward toward -y.
+# What an accelerometer reads in a frame with x = the user's right, y = away from
+# the user, z = up. The user stands in front of the box, so the box front faces
+# them (toward -y). Gravity reaction points to world-up: tilting to the user's
+# right moves it toward -x, and tilting the front edge down (toward the user)
+# moves it toward +y.
 REST = (0.0, 0.0, 1.0)
 TILT_RIGHT = (-0.7, 0.0, 0.7)
 TILT_LEFT = (0.7, 0.0, 0.7)
-TILT_FORWARD = (0.0, -0.7, 0.7)
-TILT_BACK = (0.0, 0.7, 0.7)
+TILT_FORWARD = (0.0, 0.7, 0.7)
+TILT_BACK = (0.0, -0.7, 0.7)
 
 # What the detector expects after calibration: right reads +x, forward reads -y.
 WANT_RIGHT = (0.7, 0.0, 0.7)

@@ -9,6 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Geändert
 
+- **Gesten-Kalibrierung: „vorne" ist die Seite, die zu dir zeigt.** Beim Kalibrieren stehst du vor der Box und kippst sie nach rechts; die Vorderseite ist die zu dir zeigende Seite. Bisher rechnete die Box „vorne" für jemanden, der hinter ihr steht, und vertauschte so Kippen nach vorne und hinten (Play/Pause und Stopp). Der Kalibrierhinweis nennt die Blickrichtung jetzt. Bereits gespeicherte Kalibrierungen bleiben unverändert; wer vorne/hinten vertauscht findet, kalibriert neu (oder nutzt „Vorne/Hinten vertauscht?" am Ende der Kalibrierung). Mit Tests über 24 Einbaulagen und schräge Winkel belegt, die mit der alten Formel scheitern; am Gerät noch nicht gehört.
 - **Kippen vor/zurück: Zuordnung umgedreht.** Spielt die Musik beim Abnehmen der Figur weiter (die Standard-Einstellung), steuert Kippen nach vorn Play/Pause und nach hinten Stopp. Pausiert das Abnehmen die Wiedergabe, steuert Kippen die Lautstärke. Bisher war es genau andersherum. Betrifft Boxen mit Gyro-Sensor: Wer sich an Lautstärke per Kippen gewöhnt hat, findet sie jetzt im Modus „Beim Abnehmen pausieren". Entscheidung des Product Owners; Tests und Doku angepasst, am Gerät noch nicht gehört.
 
 ### Verbessert

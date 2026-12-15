@@ -169,11 +169,12 @@ def calibrate_from_readings(
     """Build the box coordinate system from a rest and a tilt-right pose.
 
     Works for any mounting angle: "up" is the rest gravity direction, "right"
-    is the sideways part of the tilt movement. "Forward" follows from the two:
-    a tilt to the right moves the reading to the box's left, so the detector's
-    frame is mirrored against the physical box and forward is right x up, not
-    up x right. A single pose cannot tell a sensor offset from a sloped mount,
-    so the returned bias is always zero.
+    is the sideways part of the tilt movement. "Forward" follows from the two
+    by one convention: the person calibrating stands in front of the box and
+    tilts it to *their* right, and the box front is the side facing them. The
+    reading moves to the left while the right edge goes down, so the detector's
+    frame is mirrored and forward is up x right. A single pose cannot tell a
+    sensor offset from a sloped mount, so the returned bias is always zero.
     """
     rest = _mean(rest_samples)
     tilt = _mean(tilt_samples)
@@ -182,7 +183,7 @@ def calibrate_from_readings(
 
     up = _norm(rest)
     right = _norm(_sideways(rest, tilt))
-    fwd = _cross(right, up)
+    fwd = _cross(up, right)
     mapping = AxisMapping(right=right, fwd=fwd, up=up)
     logger.info(
         "Calibration: up=(%.2f, %.2f, %.2f) right=(%.2f, %.2f, %.2f) "

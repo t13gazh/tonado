@@ -468,7 +468,7 @@ export default {
 	'gyro.step_rest_waiting': 'Wird gemessen — nicht bewegen…',
 	'gyro.step_rest_done': 'Ruhelage erkannt!',
 	'gyro.step_tilt': 'Kippe die Box nach rechts.',
-	'gyro.step_tilt_hint': 'Halte die Box schräg nach rechts gekippt.',
+	'gyro.step_tilt_hint': 'Steh vor der Box, ihre Vorderseite zeigt zu dir. Kippe sie nach rechts, die rechte Seite geht nach unten, und halte sie schräg.',
 	'gyro.step_tilt_confirm': 'Box ist gekippt — messen',
 	'gyro.step_tilt_waiting': 'Wird gemessen — halten…',
 	'gyro.step_tilt_done': 'Kalibrierung erfolgreich!',

@@ -458,7 +458,7 @@ class SystemService(BaseService):
                 "new_commit_hash": new_hash,
                 "system_files_refreshed": system_refreshed,
             }
-        except Exception as e:
+        except Exception:
             # Rollback on any unexpected error. Don't reinstall deps — the
             # pip step hasn't been reached yet in this branch.
             logger.exception("Update failed — rolling back")

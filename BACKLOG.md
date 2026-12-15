@@ -13,6 +13,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Setup-Seite öffnet sich auf Android nicht von selbst
 - [ ] Eine Datenbank an einem Ort (Image-Box und Script-Installation weichen heute ab)
 - [ ] Einrichtungs-Assistent: Notfall-Passwort kopierbar, Sicherung einspielen mit Rückfrage, Herunterfahren abbrechbar, Notch-Abstand
+- [ ] Einrichtungs-Assistent in eigener Vollbild-Ansicht statt innerhalb der Einstellungen (Befund 2026-12-15). Wer ihn über „Einrichtung neu starten" öffnet, soll ohne Einstellungs-Navigation durch die Schritte gehen und nicht nebenbei woanders hin klicken können. Gehört zusammen mit dem Update-Vollbild: eine gemeinsame Vollbild-Hülle für Abläufe, die nicht unterbrochen werden sollen
 
 **Funktionen**
 
@@ -27,6 +28,13 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Update absichern: Die Box zieht per `git pull` vom Zweig `release` (siehe `docs/fuer-entwickler/release-prozess.md`); noch offen sind signierte Tags bzw. eine Prüfsumme
 - [ ] Rollback, wenn die Box nach einem Update nicht startet
 - [ ] Update per USB-Stick
+- [ ] **Update als eigene Vollbild-Ansicht mit echtem Fortschritt** (Befund beim Gerätetest 2026-12-15, 0.4.3 → 0.4.4). Heute läuft das Update als Zeile in den Systemeinstellungen. Gewünscht:
+  - Eigene Vollbild-Ansicht, sobald das Update startet. Währenddessen lässt sich in den Einstellungen nichts anderes anklicken (kein Zurück in die Einstellungen, keine zweite Aktion).
+  - Fortschritt, den man sieht: echt, wo er sich messen lässt (Schritte wie Holen, Einspielen, Systemdateien, Neustart), sonst gefühlt (gestufte Anzeige mit ehrlichen Zwischenzielen). Ein Spinner allein zeigt nur, dass etwas passiert, nicht wie weit. Kein Fortschrittsbalken, der lügt.
+  - Am Ende ein klarer Hinweis, falls die Box neu startet: Die Verbindung bricht dabei ab und stellt sich von selbst wieder her, die Seite lädt dann neu. Heute steht nach dem Update in der Zeile „Verbindung fehlgeschlagen", weil der Neustart die Abfrage abschneidet; das wirkt wie ein Fehler.
+  - Der Neustart-Abbruch darf nie als Fehler erscheinen, solange ein Neustart erwartet wird. Die Seite wartet auf die Rückkehr der Box (Abfrage mit Zeitgrenze) und meldet erst danach „fertig" oder, nach der Zeitgrenze, was zu tun ist.
+  - Vorarbeit: Regeln für Fortschrittsanzeigen nachlesbar machen (Abschnitt in `docs/UI-GUIDELINES.md`, ggf. Skill unter `.claude/`), damit künftige Wartezustände (Update, Sicherung einspielen, Einrichtung neu starten, Herunterfahren) dasselbe Muster nutzen. Erst die Regeln schreiben, dann die Ansicht bauen.
+  - Gleiches Muster prüfen für: Sicherung einspielen, Einrichtung neu starten, Herunterfahren/Neustart aus der App.
 
 ## Danach
 

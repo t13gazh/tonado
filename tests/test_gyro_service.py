@@ -101,12 +101,12 @@ async def test_flip_forward_toggles_sign(
     config_service: ConfigService,
 ) -> None:
     svc = GyroService(sensor, event_bus, config=config_service, enabled=False)
-    initial = svc.axis_map.fwd_sign
-    mapping = await svc.flip_forward()
-    assert svc.axis_map.fwd_sign == -initial
+    initial = svc.axis_map.fwd
+    await svc.flip_forward()
+    assert svc.axis_map.fwd == tuple(-c for c in initial)
     # Second flip restores
     await svc.flip_forward()
-    assert svc.axis_map.fwd_sign == initial
+    assert svc.axis_map.fwd == initial
 
 
 @pytest.mark.asyncio
@@ -116,7 +116,7 @@ async def test_load_calibration_from_config(
     config_service: ConfigService,
 ) -> None:
     """Stored calibration is rehydrated on start()."""
-    custom = AxisMapping(fwd_sign=-1.0).to_dict()
+    custom = AxisMapping(fwd=(0.0, -1.0, 0.0)).to_dict()
     await config_service.set("gyro.axis_map", custom)
     await config_service.set("gyro.bias", {"x": 0.01, "y": 0.02, "z": 0.03})
     await config_service.set("gyro.calibrated", True)
@@ -129,7 +129,7 @@ async def test_load_calibration_from_config(
         # Give the poll loop a tick to run at least once
         await asyncio.sleep(0.05)
         assert svc.calibrated is True
-        assert svc.axis_map.fwd_sign == -1.0
+        assert svc.axis_map.fwd == (0.0, -1.0, 0.0)
     finally:
         await svc.stop()
 
@@ -351,3 +351,61 @@ async def test_sensitivity_change_applies_at_runtime(
         assert svc._detector._roll_trig == 10.0
     finally:
         await svc.stop()
+
+
+async def _feed(svc: GyroService, target: str, readings: list[AccelData]) -> None:
+    """Stand in for the poll loop: deliver samples to the open collection."""
+    await asyncio.sleep(0.05)
+    getattr(svc, f"_{target}_samples").extend(readings)
+    svc._collect_done.set()
+
+
+@pytest.mark.asyncio
+async def test_rest_step_rejects_a_moving_box_at_once(
+    sensor: ScriptedSensor, event_bus: EventBus
+) -> None:
+    """A rest pose far from 1 g fails at the rest step, not after the tilt step."""
+    svc = GyroService(sensor, event_bus, enabled=False)
+    await svc.calibrate_start()
+    task = asyncio.create_task(_feed(svc, "rest", [AccelData(x=0.2, y=0.2, z=0.3)] * 20))
+    with pytest.raises(ValueError, match="Rest pose"):
+        await svc.calibrate_collect_rest()
+    await task
+    await svc.calibrate_cancel()
+
+
+@pytest.mark.asyncio
+async def test_tilt_step_rejects_a_pose_equal_to_rest(
+    sensor: ScriptedSensor, event_bus: EventBus
+) -> None:
+    svc = GyroService(sensor, event_bus, enabled=False)
+    await svc.calibrate_start()
+    flat = [AccelData(x=0.0, y=0.0, z=1.0)] * 20
+    task = asyncio.create_task(_feed(svc, "rest", flat))
+    await svc.calibrate_collect_rest()
+    await task
+    task = asyncio.create_task(_feed(svc, "tilt", flat))
+    with pytest.raises(ValueError, match="Tilt too small"):
+        await svc.calibrate_collect_tilt()
+    await task
+    await svc.calibrate_cancel()
+
+
+@pytest.mark.asyncio
+async def test_full_calibration_on_a_slanted_mount(
+    sensor: ScriptedSensor, event_bus: EventBus
+) -> None:
+    svc = GyroService(sensor, event_bus, enabled=False)
+    await svc.calibrate_start()
+    rest = [AccelData(x=-0.54, y=-0.27, z=0.69)] * 20
+    tilt = [AccelData(x=-0.2, y=-0.27, z=0.95)] * 20
+    for target, readings, step in (("rest", rest, svc.calibrate_collect_rest),
+                                   ("tilt", tilt, svc.calibrate_collect_tilt)):
+        task = asyncio.create_task(_feed(svc, target, readings))
+        await step()
+        await task
+    result = await svc.calibrate_save()
+    assert svc.calibrated is True
+    assert set(result["axis_map"]) == {"right", "fwd", "up"}
+    mapped = svc.axis_map.remap(rest[0])
+    assert mapped.z > 0.9 and abs(mapped.x) < 1e-6 and abs(mapped.y) < 1e-6

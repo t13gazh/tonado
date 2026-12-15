@@ -33,53 +33,73 @@ class AccelData:
     z: float
 
 
+Vec = tuple[float, float, float]
+
+_UNIT = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
+
+
 @dataclass
 class AxisMapping:
-    """Maps physical sensor axes to logical box axes.
+    """Rotation from sensor axes to box axes (x = right, y = forward, z = up).
 
-    Each field is (source_axis, sign) where source_axis is "x"/"y"/"z"
-    and sign is +1.0 or -1.0.  The default is identity (standard mount).
+    Each field is the unit vector of one box axis, written in sensor
+    coordinates, so the sensor may sit at any angle in the case. The default
+    is identity (sensor axes equal box axes).
     """
 
-    tilt_axis: str = "x"
-    tilt_sign: float = 1.0
-    fwd_axis: str = "y"
-    fwd_sign: float = 1.0
+    right: Vec = (1.0, 0.0, 0.0)
+    fwd: Vec = (0.0, 1.0, 0.0)
+    up: Vec = (0.0, 0.0, 1.0)
 
     def remap(self, raw: AccelData) -> AccelData:
-        """Remap raw sensor data to logical box axes."""
-        src = {"x": raw.x, "y": raw.y, "z": raw.z}
-        used = {self.tilt_axis, self.fwd_axis}
-        remaining = [a for a in ("x", "y", "z") if a not in used]
-        return AccelData(
-            x=src[self.tilt_axis] * self.tilt_sign,
-            y=src[self.fwd_axis] * self.fwd_sign,
-            z=src[remaining[0]] if remaining else raw.z,
-        )
+        """Project a sensor reading onto the box axes."""
+        v = (raw.x, raw.y, raw.z)
+        return AccelData(x=_dot(self.right, v), y=_dot(self.fwd, v), z=_dot(self.up, v))
 
     def to_dict(self) -> dict:
-        return {
-            "tilt_axis": self.tilt_axis,
-            "tilt_sign": self.tilt_sign,
-            "fwd_axis": self.fwd_axis,
-            "fwd_sign": self.fwd_sign,
-        }
+        return {"right": list(self.right), "fwd": list(self.fwd), "up": list(self.up)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "AxisMapping":
-        valid_axes = {"x", "y", "z"}
+        if "right" in data:
+            return cls(
+                right=_unit_vector(data["right"]),
+                fwd=_unit_vector(data["fwd"]),
+                up=_unit_vector(data["up"]),
+            )
+        return cls._from_legacy(data)
+
+    @classmethod
+    def _from_legacy(cls, data: dict) -> "AxisMapping":
+        """Read the axis-aligned format of releases before the rotation model.
+
+        Reproduces the old remap exactly: the third box axis was the unused
+        sensor axis with a plus sign.
+        """
         tilt_axis = data.get("tilt_axis", "x")
         fwd_axis = data.get("fwd_axis", "y")
-        if tilt_axis not in valid_axes or fwd_axis not in valid_axes:
+        if tilt_axis not in _UNIT or fwd_axis not in _UNIT:
             raise ValueError(f"Invalid axes: {tilt_axis}, {fwd_axis}")
         if tilt_axis == fwd_axis:
             raise ValueError("tilt_axis and fwd_axis must differ")
+        third = next(a for a in ("x", "y", "z") if a not in (tilt_axis, fwd_axis))
+        tilt_sign = float(data.get("tilt_sign", 1.0))
+        fwd_sign = float(data.get("fwd_sign", 1.0))
         return cls(
-            tilt_axis=tilt_axis,
-            tilt_sign=float(data.get("tilt_sign", 1.0)),
-            fwd_axis=fwd_axis,
-            fwd_sign=float(data.get("fwd_sign", 1.0)),
+            right=tuple(c * tilt_sign for c in _UNIT[tilt_axis]),
+            fwd=tuple(c * fwd_sign for c in _UNIT[fwd_axis]),
+            up=_UNIT[third],
         )
+
+
+def _unit_vector(raw: object) -> Vec:
+    """Validate a stored axis: three finite numbers of length ~1."""
+    if not isinstance(raw, (list, tuple)) or len(raw) != 3:
+        raise ValueError(f"Axis must have 3 components: {raw!r}")
+    v = (float(raw[0]), float(raw[1]), float(raw[2]))
+    if not all(math.isfinite(c) for c in v) or abs(math.sqrt(_dot(v, v)) - 1.0) > 0.05:
+        raise ValueError(f"Axis is not a unit vector: {raw!r}")
+    return v
 
 
 @dataclass
@@ -101,61 +121,71 @@ class AccelBias:
         return cls(x=float(data.get("x", 0)), y=float(data.get("y", 0)), z=float(data.get("z", 0)))
 
 
+# Gravity must read this close to 1 g at rest, otherwise the box was moving.
+REST_G_MIN = 0.8
+REST_G_MAX = 1.2
+# The tilt-right pose must differ from rest by at least this much sideways
+# (about 15 degrees); a smaller tilt lets sensor noise pick the "right" axis.
+MIN_TILT_G = 0.25
+
+
+def _mean(samples: list[AccelData]) -> Vec:
+    n = len(samples)
+    return (
+        sum(s.x for s in samples) / n,
+        sum(s.y for s in samples) / n,
+        sum(s.z for s in samples) / n,
+    )
+
+
+def check_rest_pose(rest: Vec) -> None:
+    """Reject a rest measurement that is not a steady 1 g."""
+    mag = math.sqrt(_dot(rest, rest))
+    if not REST_G_MIN <= mag <= REST_G_MAX:
+        raise ValueError(f"Rest pose invalid: {mag:.2f}g (expected ~1.0g)")
+
+
+def _sideways(rest: Vec, tilt: Vec) -> Vec:
+    """Part of the tilt movement that is perpendicular to gravity."""
+    up = _norm(rest)
+    d = (tilt[0] - rest[0], tilt[1] - rest[1], tilt[2] - rest[2])
+    along = _dot(d, up)
+    return (d[0] - along * up[0], d[1] - along * up[1], d[2] - along * up[2])
+
+
+def check_tilt_pose(rest: Vec, tilt: Vec) -> None:
+    """Reject a tilt measurement that is too close to the rest pose."""
+    side = math.sqrt(_dot(_sideways(rest, tilt), _sideways(rest, tilt)))
+    if side < MIN_TILT_G:
+        raise ValueError(f"Tilt too small: {side:.2f}g sideways (need {MIN_TILT_G}g)")
+
+
 def calibrate_from_readings(
     rest_samples: list[AccelData],
     tilt_samples: list[AccelData],
 ) -> tuple[AxisMapping, AccelBias]:
-    """Calculate axis mapping and bias from rest + tilt-right samples."""
-    n = len(rest_samples)
-    rest_avg = AccelData(
-        x=sum(s.x for s in rest_samples) / n,
-        y=sum(s.y for s in rest_samples) / n,
-        z=sum(s.z for s in rest_samples) / n,
-    )
+    """Build the box coordinate system from a rest and a tilt-right pose.
 
-    axes = {"x": rest_avg.x, "y": rest_avg.y, "z": rest_avg.z}
-    grav_axis = max(axes, key=lambda a: abs(axes[a]))
-    grav_value = axes[grav_axis]
+    Works for any mounting angle: "up" is the rest gravity direction, "right"
+    is the sideways part of the tilt movement, "forward" completes a
+    right-handed system. A single pose cannot tell a sensor offset from a
+    sloped mount, so the returned bias is always zero.
+    """
+    rest = _mean(rest_samples)
+    tilt = _mean(tilt_samples)
+    check_rest_pose(rest)
+    check_tilt_pose(rest, tilt)
 
-    if abs(abs(grav_value) - 1.0) > 0.15:
-        raise ValueError(f"Gravity vector invalid: {abs(grav_value):.2f}g (expected ~1.0g)")
-
-    expected = {"x": 0.0, "y": 0.0, "z": 0.0}
-    expected[grav_axis] = 1.0 if grav_value > 0 else -1.0
-    bias = AccelBias(
-        x=rest_avg.x - expected["x"],
-        y=rest_avg.y - expected["y"],
-        z=rest_avg.z - expected["z"],
-    )
-
-    m = len(tilt_samples)
-    tilt_avg = AccelData(
-        x=sum(s.x for s in tilt_samples) / m - bias.x,
-        y=sum(s.y for s in tilt_samples) / m - bias.y,
-        z=sum(s.z for s in tilt_samples) / m - bias.z,
-    )
-
-    delta = {a: getattr(tilt_avg, a) - expected[a] for a in ("x", "y", "z")}
-    non_grav = {a: v for a, v in delta.items() if a != grav_axis}
-    tilt_axis = max(non_grav, key=lambda a: abs(non_grav[a]))
-    tilt_sign = 1.0 if non_grav[tilt_axis] > 0 else -1.0
-
-    remaining = [a for a in ("x", "y", "z") if a != grav_axis and a != tilt_axis]
-    fwd_axis = remaining[0]
-
-    axis_order = {"x": 0, "y": 1, "z": 2}
-    grav_sign = 1.0 if grav_value > 0 else -1.0
-    cross_sign = 1.0 if (axis_order[grav_axis] + 1) % 3 == axis_order[tilt_axis] else -1.0
-    fwd_sign = cross_sign * grav_sign * tilt_sign
-
-    mapping = AxisMapping(tilt_axis=tilt_axis, tilt_sign=tilt_sign, fwd_axis=fwd_axis, fwd_sign=fwd_sign)
+    up = _norm(rest)
+    right = _norm(_sideways(rest, tilt))
+    fwd = _cross(up, right)
+    mapping = AxisMapping(right=right, fwd=fwd, up=up)
     logger.info(
-        "Calibration: gravity=%s (%.2fg), tilt=%s%s, fwd=%s%s",
-        grav_axis, grav_value,
-        "+" if tilt_sign > 0 else "-", tilt_axis,
-        "+" if fwd_sign > 0 else "-", fwd_axis,
+        "Calibration: up=(%.2f, %.2f, %.2f) right=(%.2f, %.2f, %.2f) "
+        "fwd=(%.2f, %.2f, %.2f)",
+        *up, *right, *fwd,
     )
-    return mapping, bias
+    return mapping, AccelBias()
 
 
 # --- Sensor hardware ---

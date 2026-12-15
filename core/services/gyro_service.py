@@ -11,6 +11,8 @@ from core.hardware.gyro import (
     GestureDetector,
     GyroSensor,
     calibrate_from_readings,
+    check_rest_pose,
+    check_tilt_pose,
 )
 from core.services.base import BaseService
 from core.services.config_service import ConfigService
@@ -245,6 +247,8 @@ class GyroService(BaseService):
             y=sum(s.y for s in self._rest_samples) / n,
             z=sum(s.z for s in self._rest_samples) / n,
         )
+        # Fail at the rest step, not after the tilt step.
+        check_rest_pose((avg.x, avg.y, avg.z))
         return {"samples": n, "avg": {"x": round(avg.x, 3), "y": round(avg.y, 3), "z": round(avg.z, 3)}}
 
     async def calibrate_collect_tilt(self) -> dict:
@@ -268,6 +272,15 @@ class GyroService(BaseService):
             y=sum(s.y for s in self._tilt_samples) / n,
             z=sum(s.z for s in self._tilt_samples) / n,
         )
+        if not self._rest_samples:
+            raise RuntimeError("Missing rest samples — measure the rest pose first")
+        n_rest = len(self._rest_samples)
+        rest = (
+            sum(s.x for s in self._rest_samples) / n_rest,
+            sum(s.y for s in self._rest_samples) / n_rest,
+            sum(s.z for s in self._rest_samples) / n_rest,
+        )
+        check_tilt_pose(rest, (avg.x, avg.y, avg.z))
         return {"samples": n, "avg": {"x": round(avg.x, 3), "y": round(avg.y, 3), "z": round(avg.z, 3)}}
 
     async def calibrate_save(self) -> dict:
@@ -303,10 +316,10 @@ class GyroService(BaseService):
 
     async def flip_forward(self) -> dict:
         """Invert the forward axis sign (fixes swapped forward/back)."""
-        self._axis_map.fwd_sign *= -1.0
+        self._axis_map.fwd = tuple(-c for c in self._axis_map.fwd)
         if self._config:
             await self._config.set("gyro.axis_map", self._axis_map.to_dict())
-        logger.info("Forward axis flipped: fwd_sign=%.0f", self._axis_map.fwd_sign)
+        logger.info("Forward axis flipped: fwd=%s", self._axis_map.fwd)
         return self._axis_map.to_dict()
 
     async def calibrate_cancel(self) -> None:

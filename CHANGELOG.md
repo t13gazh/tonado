@@ -9,6 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Gesten-Kalibrierung funktioniert bei jedem Einbauwinkel des Sensors.** Bisher musste eine Sensor-Achse in Ruhe fast genau nach oben zeigen. Bei einem schräg oder frei hängenden Sensor scheiterte das Speichern, und die App meldete fälschlich, die Box sei nicht weit genug nach rechts gekippt. Jetzt berechnet die Kalibrierung aus Ruhelage und Kippen nach rechts ein eigenes Koordinatensystem. Die Ruhelage wird gleich im ersten Schritt geprüft (die Box darf sich nicht bewegen), das Kippen im zweiten (mindestens etwa 15°). Gespeicherte Kalibrierungen aus früheren Versionen funktionieren unverändert weiter. Mit Tests für alle 24 achsparallelen Einbaulagen und schräge Winkel belegt, am Gerät noch nicht geprüft.
 - **Die Box startet still.** Nach dem Einschalten spielte sie das zuletzt gehörte Radio von allein weiter, und zwar einige Sekunden lang mit der alten Lautstärke, bevor die eingestellte Startlautstärke griff. Jetzt startet der Player pausiert, und die Startlautstärke steht, bevor etwas zu hören ist. Bestehende Boxen bekommen die Einstellung mit dem nächsten App-Update, wirksam ab dem folgenden Neustart. Am Gerät noch nicht geprüft.
 
 ## [0.4.3-beta] — 2026-12-15

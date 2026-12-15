@@ -255,9 +255,14 @@
 			const targetVersion = result.new_version ?? expectedVersion;
 			updating = false;
 			await pollForRestart(targetVersion);
-		} catch {
+		} catch (e) {
 			updatePhase = 'error';
-			updatePhaseError = t('system.connection_lost');
+			// The app logs out after 5 idle minutes; a retry then arrives
+			// without a token and is refused. That is not a lost connection.
+			updatePhaseError =
+				e instanceof ApiError && (e.status === 401 || e.status === 403)
+					? t('system.update_needs_login')
+					: t('system.connection_lost');
 			updating = false;
 		}
 	}

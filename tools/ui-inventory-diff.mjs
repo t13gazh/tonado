@@ -10,6 +10,11 @@
  *
  * Exits non-zero when something vanished or became disabled, since that is the
  * shape a regression takes.
+ *
+ * Known noise: size differences of one to four pixels usually mean the two runs
+ * had different seeded data, so one page had a scrollbar and the other did not.
+ * Only the vanished and newly-disabled counts are robust against that; treat
+ * the size list as something to skim, not as a verdict.
  */
 import { readFileSync } from 'node:fs';
 

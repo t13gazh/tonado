@@ -662,6 +662,7 @@ export default {
 	'general.confirm_delete': 'Really delete?',
 	'general.upload_failed': 'Upload failed',
 	'general.retry': 'Retry',
+	'general.dismiss': 'Dismiss message',
 	'general.save': 'Save',
 	'general.cancel': 'Cancel',
 	'general.delete': 'Delete',

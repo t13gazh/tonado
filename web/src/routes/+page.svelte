@@ -577,7 +577,7 @@
 					></div>
 				{/if}
 			</div>
-			<div class="flex justify-between mt-1 text-xs text-text-muted">
+			<div class="flex justify-between mt-1 text-xs text-text-muted tabular-nums">
 				<span>{formatTime(playerState.elapsed)}</span>
 			<span>{formatTime(playerState.duration)}</span>
 		</div>

@@ -9,6 +9,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Die untere Navigation passt jetzt auf schmale Handys.** Die vier Einträge beanspruchten zusammen mehr Platz, als ein 390 Pixel breiter Bildschirm hat; die Reihe saß sichtbar außermittig und die Tippfläche des letzten Eintrags war beschnitten. Jetzt teilen sich die vier den Platz gleichmäßig (gemessen: vorher 81/103/89/121 Pixel breit, jetzt je 90), und die Tippflächen werden dabei sogar größer.
+- **Hinweise verschwinden nicht mehr, während man wegschaut.** Der eingeblendete Hinweis lief stur ab, auch wenn der Browser-Tab im Hintergrund war oder der Finger darauf lag. Jetzt hält die Zeit an, solange die Seite nicht sichtbar ist oder der Zeiger auf dem Hinweis ruht, und läuft danach weiter. Erfolgs- und Infomeldungen stehen zudem 4 statt 2,5 beziehungsweise 3,5 Sekunden. Schließen geht jetzt auch mit der Tastatur.
+- **Kleine Bildchen sind nicht mehr runder als ihr Rahmen.** Die Eckenrundung der Titelbilder war fest verdrahtet: In den Bibliothekszeilen war ein 32 Pixel kleines Bild dadurch fast kreisrund und runder als die Karte, in der es sitzt. Die Rundung richtet sich jetzt nach der Größe.
+- **Die Laufzeit im Player zappelt nicht mehr.** Die mitlaufende Zeit nutzt gleich breite Ziffern, so dass der Text beim Weiterzählen nicht seitlich springt.
+
 - **Die Figuren-Seite nutzt den neuen gemeinsamen Knopf.** Bisher baute fast jede Stelle der App ihre eigene Knopf-Variante (gemessen: 146 von 171 in 99 verschiedenen Fassungen) — mit der Folge, dass 49 Knöpfe gar keine Rückmeldung beim Darüberfahren hatten und 15 beim Gesperrtsein zwar blass wurden, aber den Mauszeiger nicht änderten. Auf der Figuren-Seite kommen jetzt alle Knöpfe aus einem Baustein, der Mindestgröße, Rückmeldung, Sperrzustand und Tastatur-Fokus immer mitbringt. Sichtbar wird das an den Klickzielen: „Neue Figur", „Abbrechen", „Speichern" und „Figur löschen" sind von 36 bis 41 auf 44 Pixel Höhe gewachsen. Der ausgegraute „Neue Figur"-Knopf war bisher eine zweite, von Hand gepflegte Kopie des Knopfinhalts — die entfällt.
 
 ### Behoben

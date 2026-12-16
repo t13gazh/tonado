@@ -5,7 +5,8 @@
   Usage: <ToastContainer />
 -->
 <script lang="ts">
-	import { getToasts, removeToast, type ToastType } from '$lib/stores/toast.svelte';
+	import { t } from '$lib/i18n';
+	import { getToasts, removeToast, pauseToast, resumeToast, type ToastType } from '$lib/stores/toast.svelte';
 
 	const colorMap: Record<ToastType, string> = {
 		success: 'bg-green-500/90 text-white',
@@ -14,15 +15,23 @@
 	};
 </script>
 
+<!-- The live region sits on the container only. `role="status"` on each toast
+     as well made it a nested live region, which can announce the same text
+     twice. Dismissing is a <button> so it works without a pointer. -->
 <div class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none" aria-live="polite">
 	{#each getToasts() as toast (toast.id)}
-		<div
-			role="status"
-			class="px-4 py-2 text-sm rounded-xl shadow-lg transition-all duration-300 animate-toast-in pointer-events-auto cursor-pointer {colorMap[toast.type]}"
+		<button
+			type="button"
+			aria-label={t('general.dismiss')}
+			class="px-4 py-2 text-sm rounded-xl shadow-lg transition-opacity duration-200 animate-toast-in pointer-events-auto text-left focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 {colorMap[toast.type]}"
 			onclick={() => removeToast(toast.id)}
+			onpointerenter={() => pauseToast(toast.id)}
+			onpointerleave={() => resumeToast(toast.id)}
+			onfocus={() => pauseToast(toast.id)}
+			onblur={() => resumeToast(toast.id)}
 		>
 			{toast.message}
-		</div>
+		</button>
 	{/each}
 </div>
 
@@ -39,5 +48,10 @@
 	}
 	.animate-toast-in {
 		animation: toast-in 0.2s ease-out;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.animate-toast-in {
+			animation: none;
+		}
 	}
 </style>

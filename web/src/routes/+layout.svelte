@@ -97,12 +97,12 @@
 
 	<!-- Bottom navigation (hidden during setup) -->
 	{#if !isSetupRoute}
-		<nav class="flex items-center justify-around bg-surface-light border-t border-surface-lighter px-4 py-2 pb-[max(0.5rem,var(--spacing-safe-bottom))]">
+		<nav class="flex items-center bg-surface-light border-t border-surface-lighter px-4 py-2 pb-[max(0.5rem,var(--spacing-safe-bottom))]">
 			{#each navItems as item}
 				{@const active = item.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(item.href)}
 				<a
 					href={item.href}
-					class="touch-active flex flex-col items-center gap-1 px-6 py-1 rounded-lg transition-colors {active ? 'text-primary' : 'text-text-muted hover:text-text'}"
+					class="touch-active flex-1 flex flex-col items-center gap-1 px-1 py-1 rounded-lg transition-colors {active ? 'text-primary' : 'text-text-muted hover:text-text'}"
 				>
 					{#if item.icon === 'player'}
 						<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

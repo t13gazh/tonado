@@ -65,6 +65,11 @@
 		return `linear-gradient(135deg, hsl(${hue1} 62% 55%), hsl(${hue2} 58% 42%))`;
 	});
 
+	// A 16 px radius on a 32 px thumbnail turns it into a circle, and inside a
+	// 12 px card it is rounder than its own container (inner radius should be
+	// outer minus padding). The radius follows the size instead of being fixed.
+	const radius = $derived(size === 'sm' ? 'rounded-lg' : size === 'lg' ? 'rounded-2xl' : 'rounded-xl');
+
 	const letterClass = $derived(
 		size === 'sm' ? 'text-xl' : size === 'lg' ? 'text-7xl' : 'text-4xl'
 	);
@@ -97,7 +102,7 @@
 </script>
 
 <div
-	class="relative w-full h-full rounded-2xl overflow-hidden flex items-center justify-center shadow-xl"
+	class="relative w-full h-full {radius} overflow-hidden flex items-center justify-center shadow-xl"
 	style={`background: ${gradient}`}
 	aria-label={title}
 	role="img"

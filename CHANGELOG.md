@@ -13,6 +13,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Die App bleibt nach einem Update nicht mehr weiß.** Öffnete jemand die Seite, während die Box gerade Dateien austauschte, lieferte der Webserver für fehlende Dateien die Startseite statt eines Fehlers, und der Zwischenspeicher der App behielt diese falsche Antwort dauerhaft: Ein Neuladen half nicht, die Seite blieb leer. Der Service Worker speichert für Skripte, Stile und Bilder jetzt nie mehr eine HTML-Seite, und das Vorladen beim Aktualisieren bricht ab, wenn eine Datei nicht echt ist. Am Browser mit nachgestelltem Webserver belegt (alter Stand: falsche Antwort gespeichert, neuer Stand: nicht); auf der echten Box noch nicht.
 - **Ein zweites Gerät kann kein zweites Update mehr starten.** Läuft schon eines, antwortet `POST /api/system/update/apply` sofort mit „Ein Update läuft bereits" statt hinter dem laufenden zu warten und danach „bereits aktuell" zu melden.
 
 ## [0.4.8-beta] — 2026-12-16

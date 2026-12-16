@@ -12,11 +12,32 @@ const CACHE_NAME = `tonado-${version}`;
 // Assets to pre-cache: built JS/CSS + static files
 const PRECACHE = [...build, ...files];
 
+// nginx answers a missing file with the start page (HTTP 200, text/html). Such a
+// reply must never be stored for a script, style or image: it would stay in the
+// cache and the app would stay blank (seen while a box was updating).
+function isAppShellFallback(request: Request, response: Response): boolean {
+	return (
+		request.mode !== 'navigate' &&
+		(response.headers.get('content-type') ?? '').includes('text/html')
+	);
+}
+
 sw.addEventListener('install', (event) => {
 	event.waitUntil(
 		caches
 			.open(CACHE_NAME)
-			.then((cache) => cache.addAll(PRECACHE))
+			.then((cache) =>
+				Promise.all(
+					PRECACHE.map(async (path) => {
+						const request = new Request(path);
+						const response = await fetch(request);
+						if (!response.ok || isAppShellFallback(request, response)) {
+							throw new Error(`Precache failed for ${path}`);
+						}
+						await cache.put(request, response);
+					}),
+				),
+			)
 			.then(() => sw.skipWaiting()),
 	);
 });
@@ -60,7 +81,7 @@ sw.addEventListener('fetch', (event) => {
 
 				return fetch(event.request).then((response) => {
 					// Cache successful responses
-					if (response.ok) {
+					if (response.ok && !isAppShellFallback(event.request, response)) {
 						const clone = response.clone();
 						caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
 					}

@@ -349,11 +349,15 @@
 	{#if authStatus && (authStatus.parent_pin_set || authStatus.expert_pin_set) && !authStatus.authenticated}
 		<div class="bg-surface-light rounded-xl p-4 mb-4">
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
+			<!-- The placeholder used to be the only label, so the field lost its
+			     explanation the moment anyone typed, and a screen reader read an
+			     unnamed box. The label stays. -->
+			<label for="login-pin" class="block text-xs text-text-muted mb-1">{t('settings.pin_label')}</label>
 			<div class="flex gap-2">
 				<input
+					id="login-pin"
 					type="password"
 					bind:value={loginPin}
-					placeholder={t('settings.login_pin')}
 					class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 					onkeydown={(e) => e.key === 'Enter' && login()}
 				/>
@@ -388,9 +392,12 @@
 				</div>
 			{:else}
 				<div class="flex items-center gap-3">
-					<input type="number" min="1" max="120" bind:value={sleepMinutes}
+					<!-- "Minuten" stood beside the field as plain text, so the field
+					     itself had no name at all. Making it the label keeps the look
+					     and gives the field one. -->
+					<input id="sleep-minutes" type="number" min="1" max="120" bind:value={sleepMinutes}
 						class="w-20 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm text-center focus:outline-none focus:border-primary" />
-					<span class="text-sm text-text-muted">{t('settings.sleep_minutes')}</span>
+					<label for="sleep-minutes" class="text-sm text-text-muted">{t('settings.sleep_minutes')}</label>
 					<button onclick={startSleep} class="ml-auto px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('settings.sleep_start')}</button>
 				</div>
 			{/if}
@@ -590,12 +597,15 @@
 			{#if !canChangePin}
 				<p class="text-xs text-text-muted">{t('settings.login_required_pin')}</p>
 			{:else}
-				<h2 class="text-sm font-semibold mb-3">{t('settings.pin_parent')}</h2>
-				<p class="text-xs text-text-muted mb-2">
+				<!-- The heading already names the field, so it IS the label. -->
+				<label for="parent-pin" class="block text-sm font-semibold mb-3">{t('settings.pin_parent')}</label>
+				<p id="parent-pin-state" class="text-xs text-text-muted mb-2">
 					{authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
 				</p>
 				<div class="flex gap-2">
 					<input
+						id="parent-pin"
+						aria-describedby="parent-pin-state"
 						type="password"
 						bind:value={parentPinValue}
 						placeholder={t('settings.pin_placeholder')}
@@ -621,12 +631,14 @@
 				</div>
 
 			{#if isExpert}
-			<h2 class="text-sm font-semibold mt-4 mb-3">{t('settings.pin_expert')}</h2>
-			<p class="text-xs text-text-muted mb-2">
+			<label for="expert-pin" class="block text-sm font-semibold mt-4 mb-3">{t('settings.pin_expert')}</label>
+			<p id="expert-pin-state" class="text-xs text-text-muted mb-2">
 				{authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
 			</p>
 			<div class="flex gap-2">
 				<input
+					id="expert-pin"
+					aria-describedby="expert-pin-state"
 					type="password"
 					bind:value={expertPinValue}
 					placeholder={t('settings.pin_placeholder')}

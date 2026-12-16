@@ -9,6 +9,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Eingabefelder behalten ihre Beschriftung.** Bei PIN-Feldern und bei den Einschlafminuten stand die Erklärung nur als blasser Text *im* Feld — beim ersten Tippen war sie weg, und wer sich die Oberfläche vorlesen lässt, hörte ein Feld ohne Namen. Jetzt steht die Beschriftung dauerhaft daneben und ist mit dem Feld verknüpft. Fehlermeldungen beim Anmelden gehören jetzt sichtbar zum Feld, statt lose darunter zu stehen.
+
 - **Die vier Sortierleisten der Bibliothek kommen aus einem Baustein.** Dasselbe Markup stand bisher viermal da (Ordner, Radio, Podcasts, Playlisten), die Tastaturbedienung war schon geteilt, die Darstellung nicht. Für die Bedienung ändert sich nichts — im Vergleich vorher/nachher sind alle Bedienelemente identisch geblieben, in Größe und Zustand.
 
 - **Neustart und Herunterfahren zeigen jetzt, was los ist.** Bisher drehte sich nur ein kleines Rad im Knopf, während die Box verschwand — die Seite sah weiter bedienbar aus, obwohl niemand mehr antwortete. Jetzt deckt ein Vollbild die Seite ab, sagt „Die Box startet neu", erklärt, dass die Verbindung kurz abbricht, und sperrt die Seite dahinter (auch für die Tastatur). Ist die Box zurück, lädt die Seite von selbst neu; kommt sie nicht zurück, steht dort, was zu tun ist, mit einem Knopf zum Neuladen. Beim Ausschalten bleibt der Hinweis stehen, bis das Licht aus ist — es kommt ja nichts mehr zurück. Im Browser mit abgeschnittener Box belegt.

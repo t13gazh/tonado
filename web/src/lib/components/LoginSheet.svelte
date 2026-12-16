@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import InlineError from '$lib/components/InlineError.svelte';
 	import { authApi, ApiError } from '$lib/api';
 	import { refreshAuth } from '$lib/stores/auth.svelte';
 
@@ -73,18 +74,27 @@
 
 			<form onsubmit={(e) => { e.preventDefault(); submit(); }} class="flex flex-col gap-4 mt-3">
 				<div>
+					<!-- The placeholder was the only label: it disappeared on the first
+					     keypress and a screen reader announced an unnamed box. The error
+					     is tied to the field so it is read out with it, not somewhere
+					     else on the page. -->
+					<label for="login-sheet-pin" class="block text-xs text-text-muted mb-1">{t('settings.pin_label')}</label>
 					<input
+						id="login-sheet-pin"
 						bind:this={pinInput}
 						bind:value={pin}
 						type="password"
 						inputmode="numeric"
 						maxlength="10"
 						autocomplete="off"
-						placeholder={t('auth.pin_placeholder')}
+						aria-invalid={error ? 'true' : undefined}
+						aria-describedby={error ? 'login-sheet-pin-error' : undefined}
 						class="w-full px-4 py-3 bg-surface border rounded-lg text-text text-center text-lg tracking-widest focus:outline-none focus:border-primary {error ? 'border-red-400' : 'border-surface-lighter'} {shake ? 'animate-shake' : ''}"
 					/>
 					{#if error}
-						<p class="text-sm text-red-400 mt-2 text-center">{error}</p>
+						<div id="login-sheet-pin-error" class="mt-2">
+							<InlineError message={error} />
+						</div>
 					{/if}
 				</div>
 

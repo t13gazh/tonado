@@ -117,7 +117,11 @@ async function record(stateName) {
       })
       .map((el) => {
         const r = el.getBoundingClientRect();
-        const label = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+        // A linked <label> counts first: giving a field a real label instead
+        // of leaning on its placeholder is an improvement, and must not read
+        // as "the old control vanished".
+        const linked = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
+        const label = (el.innerText || linked?.textContent || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
         return {
           kind: el.tagName.toLowerCase() + (el.getAttribute('type') ? ':' + el.getAttribute('type') : ''),
           label,

@@ -253,6 +253,7 @@ export default {
 	'settings.saved': 'Saved',
 	'settings.login': 'Log in',
 	'settings.login_pin': 'Enter PIN',
+	'settings.pin_label': 'PIN',
 	'settings.login_error': 'Invalid PIN',
 	'settings.logout': 'Log out',
 	'settings.gyro': 'Motion control',

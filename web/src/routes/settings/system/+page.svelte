@@ -4,6 +4,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import Spinner from '$lib/components/Spinner.svelte';
+	import UpdateOverlay from '$lib/components/UpdateOverlay.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import GyroCalibration from '$lib/components/GyroCalibration.svelte';
 	import { getAuthTier, touchSession } from '$lib/stores/auth.svelte';
@@ -188,17 +189,13 @@
 						info = data;
 						updatedToVersion = expectedVersion;
 						updatePhase = 'success';
-						// Auto-hide success banner after 3 seconds, back to idle.
+						// Show the success screen briefly, then load the new interface.
 						// Track the timer so onDestroy can cancel it cleanly.
 						successDismissTimer = setTimeout(() => {
 							successDismissTimer = null;
 							if (!componentAlive) return;
-							if (updatePhase === 'success') {
-								updatePhase = 'idle';
-								updateStatus = null;
-								updatedToVersion = '';
-							}
-						}, 3000);
+							void reloadFresh();
+						}, 2500);
 						return;
 					}
 					// Same version as before — keep polling, maybe restart pending.
@@ -291,19 +288,31 @@
 			successDismissTimer = setTimeout(() => {
 				successDismissTimer = null;
 				if (!componentAlive) return;
-				if (updatePhase === 'success') {
-					updatePhase = 'idle';
-					updateStatus = null;
-					updatedToVersion = '';
-				}
-			}, 3000);
+				void reloadFresh();
+			}, 2500);
 			return;
 		}
 		updatePhase = 'idle';
 		await applyUpdate();
 	}
 
-	function reloadPage() {
+	// The service worker serves the cached app first. A plain reload right after
+	// an update would show the old interface once, so wait (briefly) until the
+	// new worker has taken over.
+	async function reloadFresh() {
+		try {
+			const reg = await navigator.serviceWorker?.getRegistration();
+			if (reg) {
+				const taken = new Promise<void>((resolve) => {
+					navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+					setTimeout(resolve, 6000);
+				});
+				await reg.update();
+				await taken;
+			}
+		} catch {
+			// No worker support or offline: a plain reload is the best we can do.
+		}
 		window.location.reload();
 	}
 
@@ -505,68 +514,18 @@
 			<!-- Update -->
 			<div class="bg-surface-light rounded-xl p-4">
 				<h2 class="text-sm font-semibold mb-3">{t('system.update')}</h2>
-				{#if updatePhase !== 'idle'}
-					<!-- Single ARIA-live wrapper for every phase view so screen-reader
-					     parents hear each transition (applying → restarting → verifying
-					     → success / no_changes / error). Without this the minutes-long
-					     install would be silent and feel broken. -->
+				{#if updatePhase === 'no_changes'}
 					<div role="status" aria-live="polite" aria-atomic="true">
-						{#if updatePhase === 'applying' || updatePhase === 'restarting' || updatePhase === 'verifying'}
-							<!-- Active progress view, reserves a fixed min-height so the panel doesn't jump -->
-							<div class="min-h-[7rem] flex flex-col items-center justify-center gap-3 py-3">
-								<Spinner size="md" />
-								<p class="text-sm text-text animate-pulse">
-									{#if updatePhase === 'applying'}
-										{t('system.update_phase_applying')}
-									{:else if updatePhase === 'restarting'}
-										{t('system.update_phase_restarting')}
-									{:else}
-										{t('system.update_phase_verifying')}
-									{/if}
-								</p>
-								{#if updatePhase === 'restarting'}
-									<p class="text-xs text-text-muted text-center max-w-xs">{t('system.update_restart_hint')}</p>
-								{/if}
-								{#if updateStatus?.current_version && updateStatus?.remote_version}
-									<p class="text-xs text-text-muted">{updateStatus.current_version} → {updateStatus.remote_version}</p>
-								{/if}
-							</div>
-						{:else if updatePhase === 'success'}
-							<div class="min-h-[7rem] flex flex-col items-center justify-center gap-2 py-3">
-								<svg class="w-10 h-10 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-									<path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
-								</svg>
-								<p class="text-sm text-green-500 font-medium">{t('system.update_success_short', { version: updatedToVersion })}</p>
-							</div>
-						{:else if updatePhase === 'no_changes'}
-							<div class="min-h-[7rem] flex flex-col items-center justify-center gap-2 py-3">
-								<svg class="w-10 h-10 text-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-									<path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
-									<circle cx="12" cy="12" r="10"/>
-								</svg>
-								<p class="text-sm text-text-muted">{t('system.update_no_changes', { version: updatedToVersion || (info?.tonado_version ?? '?') })}</p>
-							</div>
-						{:else if updatePhase === 'error'}
-							<div class="space-y-3">
-								<p class="text-sm text-red-400">{t('system.update_error', { error: updatePhaseError })}</p>
-								<!-- Two buttons: reload always gets the user back to a known state
-								     (covers the poll-timeout-despite-successful-apply case), while
-								     retry kicks off a fresh apply for real failures. -->
-								<button
-									onclick={reloadPage}
-									class="w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors"
-								>
-									{t('system.update_reload_page')}
-								</button>
-								<button
-									onclick={retryUpdate}
-									class="w-full px-4 py-2.5 bg-accent hover:bg-accent/80 text-white rounded-lg text-sm font-medium transition-colors"
-								>
-									{t('system.update_retry')}
-								</button>
-							</div>
-						{/if}
+						<div class="min-h-[7rem] flex flex-col items-center justify-center gap-2 py-3">
+							<svg class="w-10 h-10 text-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+								<path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+								<circle cx="12" cy="12" r="10"/>
+							</svg>
+							<p class="text-sm text-text-muted">{t('system.update_no_changes', { version: updatedToVersion || (info?.tonado_version ?? '?') })}</p>
+						</div>
 					</div>
+				{:else if updatePhase !== 'idle'}
+					<!-- The full-screen UpdateOverlay (end of page) shows the progress. -->
 				{:else if updateStatus}
 					{#if updateStatus.error}
 						<p class="text-sm text-text-muted">{updateStatus.error}</p>
@@ -730,3 +689,14 @@
 		</div>
 	{/if}
 </div>
+
+{#if updatePhase !== 'idle' && updatePhase !== 'no_changes'}
+	<UpdateOverlay
+		phase={updatePhase}
+		error={updatePhaseError}
+		fromVersion={updateStatus?.current_version ?? ''}
+		toVersion={updatedToVersion || (updateStatus?.remote_version ?? '')}
+		onreload={reloadFresh}
+		onretry={retryUpdate}
+	/>
+{/if}

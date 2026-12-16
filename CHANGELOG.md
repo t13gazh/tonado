@@ -7,6 +7,14 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Das Update hat eine eigene Vollbild-Ansicht.** Sobald das Update startet, deckt sie die Seite ab: Die Einstellungen dahinter lassen sich nicht mehr bedienen, ein ruhiger Fortschrittsbalken zeigt, dass es vorangeht, und ein Hinweis sagt, dass die Verbindung beim Neustart kurz abbricht. Der Balken ist gefühlt, nicht gemessen: Er läuft nie rückwärts und erreicht 100 % erst, wenn die Box mit der neuen Version zurück ist. Danach zeigt die Seite kurz „Auf vX aktualisiert" und lädt die neue Oberfläche frisch (der Service Worker lieferte sonst einmal noch den alten Stand). Im Browser mit gemockter Box geprüft (Neustart, abgewiesener Zweitstart); auf der echten Box noch nicht.
+
+### Behoben
+
+- **Ein zweites Gerät kann kein zweites Update mehr starten.** Läuft schon eines, antwortet `POST /api/system/update/apply` sofort mit „Ein Update läuft bereits" statt hinter dem laufenden zu warten und danach „bereits aktuell" zu melden.
+
 ## [0.4.8-beta] — 2026-12-16
 
 ### Behoben

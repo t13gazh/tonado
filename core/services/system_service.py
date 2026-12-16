@@ -120,6 +120,11 @@ UPDATE_CHANNEL_ERROR = (
     "Die Box findet gerade keine Updates. Bitte versuche es später noch einmal."
 )
 
+UPDATE_ALREADY_RUNNING_ERROR = (
+    "Ein Update läuft bereits, vielleicht von einem anderen Gerät aus. "
+    "Warte kurz, die Box startet danach von selbst neu."
+)
+
 UPDATE_DOWNLOAD_ERROR = (
     "Das Update konnte nicht geladen werden. Bitte prüfe, ob die Box mit "
     "dem Internet verbunden ist, und versuche es noch einmal."
@@ -161,6 +166,9 @@ class SystemService(BaseService):
         # Serialises update/check against update/apply so `git fetch` and
         # `git pull` don't stomp on each other when two admins click at once.
         self._update_lock = asyncio.Lock()
+        # True while an apply runs. check_update shares the lock, so
+        # `locked()` alone cannot tell a running apply from a running check.
+        self._applying = False
         # Set by the battery service: its board has to switch itself off.
         self.before_poweroff: Callable[[], Awaitable[None]] | None = None
         # Set in main: persist what a halt would otherwise lose, above all the
@@ -360,14 +368,21 @@ class SystemService(BaseService):
     async def apply_update(self) -> dict[str, Any]:
         """Pull latest changes with rollback on failure, then restart.
 
-        Serialised via _update_lock so two concurrent /update/apply clicks
-        don't race on the working tree.
+        A second apply while one runs (e.g. from another phone) is refused
+        at once instead of queueing behind the lock and reporting a
+        confusing "already up to date".
         """
         if not (self._install_dir / ".git").exists():
             return {"success": False, "error": "Kein Git-Repository"}
 
-        async with self._update_lock:
-            return await self._apply_update_unlocked()
+        if self._applying:
+            return {"success": False, "error": UPDATE_ALREADY_RUNNING_ERROR}
+        self._applying = True
+        try:
+            async with self._update_lock:
+                return await self._apply_update_unlocked()
+        finally:
+            self._applying = False
 
     async def _apply_update_unlocked(self) -> dict[str, Any]:
         # Save current commit for rollback

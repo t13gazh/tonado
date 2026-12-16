@@ -522,6 +522,16 @@ class="w-2 h-2 rounded-full bg-red-500"
 </div>
 ```
 
+### Wartezustand über die ganze Seite (Update)
+
+Für Aktionen, bei denen die Box neu startet und die Verbindung abbricht: `UpdateOverlay.svelte` als Vollbild über der Seite (`fixed inset-0 z-[60]`, `role="alertdialog"`, der Inhalt dahinter ist `inert`).
+
+1. **Während die Aktion läuft, lässt sich nichts anderes bedienen.** Kein Zurück in die Einstellungen, keine zweite Aktion.
+2. **Der Fortschritt darf gefühlt sein**, nicht gemessen. Er läuft nie rückwärts, wird vor einer Obergrenze langsamer und erreicht 100 % erst, wenn die Box wirklich zurück ist. Ein echtes Signal (z. B. „Neustart beginnt") hebt die Untergrenze an.
+3. **Ein erwarteter Verbindungsabbruch ist kein Fehler.** Die Seite sagt vorher, dass er kommt, wartet mit Zeitgrenze auf die Rückkehr und meldet danach „fertig". Ein Fehler erscheint erst nach der Zeitgrenze oder bei echter Ablehnung.
+4. **Nach einem Update lädt die Seite die neue Oberfläche frisch** (Service Worker zuerst aktualisieren, dann neu laden), sonst erscheint einmal noch der alte Stand.
+5. **Am Ende zwei Wege:** „Seite neu laden" und „Erneut versuchen". Stromverlust mitten drin braucht keine eigene Erkennung, man startet noch einmal.
+
 ---
 
 ## 13. Bekannte Inkonsistenzen (zu beheben)

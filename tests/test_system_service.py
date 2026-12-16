@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from core.services.system_service import (
+    UPDATE_ALREADY_RUNNING_ERROR,
     UPDATE_BRANCH,
     UPDATE_CHANNEL_ERROR,
     SystemService,
@@ -209,8 +210,8 @@ async def test_apply_update_exception_rollback_does_not_reinstall(
 
 
 @pytest.mark.asyncio
-async def test_concurrent_apply_is_serialised(svc: SystemService) -> None:
-    """Two concurrent apply_update calls must not run git in parallel."""
+async def test_concurrent_apply_second_call_is_refused(svc: SystemService) -> None:
+    """A second apply while one runs is refused at once and never touches git."""
     concurrent = 0
     peak = 0
     # Toggle old/new hashes per apply_update invocation (pre/post pull).
@@ -235,8 +236,21 @@ async def test_concurrent_apply_is_serialised(svc: SystemService) -> None:
     with patch("core.services.system_service.async_run", side_effect=fake_async_run):
         results = await asyncio.gather(svc.apply_update(), svc.apply_update())
 
-    assert all(r["success"] for r in results)
+    assert results[0]["success"] is True
+    assert results[1] == {"success": False, "error": UPDATE_ALREADY_RUNNING_ERROR}
     assert peak == 1, f"update calls must be serialised, saw {peak} concurrent subprocesses"
+
+
+@pytest.mark.asyncio
+async def test_apply_allowed_again_after_failure(svc: SystemService) -> None:
+    """A failed apply must not leave the 'already running' flag set."""
+    with patch(
+        "core.services.system_service.async_run",
+        side_effect=RuntimeError("boom"),
+    ):
+        with pytest.raises(RuntimeError):
+            await svc.apply_update()
+    assert svc._applying is False
 
 
 @pytest.mark.asyncio

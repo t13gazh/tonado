@@ -55,11 +55,15 @@ async function api(path, { method = 'POST', body, token } = {}) {
 let token = null;
 if (SEED && !WIZARD) {
   await api('/api/auth/pin', { body: { tier: 'parent', pin: PARENT_PIN } });
-  await api('/api/auth/pin', { body: { tier: 'expert', pin: EXPERT_PIN } });
   await api('/api/setup/complete', { body: {} });
   const login = await api('/api/auth/login', { body: { pin: PARENT_PIN } });
   token = login.json?.token ?? null;
   log.push('Anmeldung fuer Saat: ' + (token ? 'ok' : 'fehlgeschlagen'));
+  // Nach abgeschlossener Einrichtung verlangt das Setzen einer PIN eine
+  // Anmeldung. Ohne Token laeuft der Aufruf ins Leere, und der Expertenbereich
+  // (Kalibrierung) bleibt dem Netz verschlossen.
+  const expert = await api('/api/auth/pin', { body: { tier: 'expert', pin: EXPERT_PIN }, token });
+  log.push('Experten-PIN gesetzt -> ' + expert.status);
 
   // Ordner nimmt der Endpunkt als Formularfeld, nicht als JSON.
   for (const name of ['Hoerspiele', 'Kinderlieder']) {

@@ -549,6 +549,14 @@ export default {
 
 	// System (additional)
 	'system.connection_lost': 'Connection lost',
+	'system.busy_restart_title': 'The box is restarting',
+	'system.busy_restart_hint': 'This usually takes less than a minute. The connection drops briefly, which is normal.',
+	'system.busy_shutdown_title': 'The box is shutting down',
+	'system.busy_shutdown_hint': 'Wait until the light is off, then you can unplug it.',
+	'system.busy_back_title': 'The box is back',
+	'system.busy_lost_title': 'The box is not answering',
+	'system.busy_lost_hint': 'Unplug it briefly and plug it in again. If the page reloads afterwards, all is well.',
+	'system.busy_reload': 'Reload the page',
 	'system.mock_hardware': 'Simulated hardware (not a Raspberry Pi)',
 
 	// Buttons (GPIO)

@@ -7,6 +7,7 @@
 	import UpdateOverlay from '$lib/components/UpdateOverlay.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import GyroCalibration from '$lib/components/GyroCalibration.svelte';
+	import BusyOverlay from '$lib/components/BusyOverlay.svelte';
 	import { getAuthTier, touchSession } from '$lib/stores/auth.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
 
@@ -74,8 +75,15 @@
 		return false;
 	}
 
+	// What the full-screen waiting state currently says. `null` means the page
+	// is usable; anything else covers it, because the box is on its way out.
+	let busy = $state<{ title: string; hint: string; tone: 'busy' | 'done' | 'error'; action?: () => void; actionLabel?: string } | null>(null);
+
 	async function doPowerAction(action: 'restart' | 'reboot' | 'shutdown') {
 		powerAction = action;
+		busy = action === 'shutdown'
+			? { title: t('system.busy_shutdown_title'), hint: t('system.busy_shutdown_hint'), tone: 'busy' }
+			: { title: t('system.busy_restart_title'), hint: t('system.busy_restart_hint'), tone: 'busy' };
 		try {
 			if (action === 'restart') {
 				await systemApi.restart();
@@ -86,7 +94,9 @@
 			} else {
 				await systemApi.shutdown();
 				message = t('system.shutdown_ok');
-				return; // No reconnect on shutdown
+				// Nothing comes back from a shutdown, so the screen stays on its
+				// closing words instead of waiting for an answer that never comes.
+				return;
 			}
 		} catch {
 			// Request may fail if server dies before response — that's expected
@@ -95,10 +105,18 @@
 		// Wait for server to come back, then reload
 		const ok = await waitForServer();
 		if (ok) {
+			busy = { title: t('system.busy_back_title'), hint: '', tone: 'done' };
 			window.location.reload();
 		} else {
 			message = t('system.connection_lost');
 			powerAction = null;
+			busy = {
+				title: t('system.busy_lost_title'),
+				hint: t('system.busy_lost_hint'),
+				tone: 'error',
+				actionLabel: t('system.busy_reload'),
+				action: () => window.location.reload(),
+			};
 		}
 	}
 
@@ -707,5 +725,15 @@
 		toVersion={updatedToVersion || (updateStatus?.remote_version ?? '')}
 		onreload={reloadFresh}
 		onretry={retryUpdate}
+	/>
+{/if}
+
+{#if busy}
+	<BusyOverlay
+		title={busy.title}
+		hint={busy.hint}
+		tone={busy.tone}
+		actionLabel={busy.actionLabel ?? ''}
+		onAction={busy.action}
 	/>
 {/if}

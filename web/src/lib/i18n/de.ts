@@ -548,6 +548,14 @@ export default {
 
 	// System (additional)
 	'system.connection_lost': 'Verbindung verloren',
+	'system.busy_restart_title': 'Die Box startet neu',
+	'system.busy_restart_hint': 'Das dauert meist weniger als eine Minute. Die Verbindung bricht dabei kurz ab — das ist normal.',
+	'system.busy_shutdown_title': 'Die Box fährt herunter',
+	'system.busy_shutdown_hint': 'Warte, bis das Licht aus ist. Danach kannst du den Stecker ziehen.',
+	'system.busy_back_title': 'Die Box ist wieder da',
+	'system.busy_lost_title': 'Die Box meldet sich nicht zurück',
+	'system.busy_lost_hint': 'Zieh kurz den Stecker und steck ihn wieder ein. Lädt die Seite danach neu, ist alles in Ordnung.',
+	'system.busy_reload': 'Seite neu laden',
 	'system.mock_hardware': 'Simulierte Hardware (kein Raspberry Pi)',
 
 	// Buttons (GPIO)

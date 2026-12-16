@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.4.8-beta] — 2026-12-16
+
 ### Behoben
 
 - **Nach einem Update steht nicht mehr „Fehler: Verbindung verloren".** Der Dienst startet sich noch vor der Antwort auf `POST /api/system/update/apply` neu und schneidet die Anfrage ab; die Seite hielt das für einen Verbindungsfehler. Bricht die Anfrage jetzt ohne HTTP-Antwort ab (Status 0 oder 408), gilt das als erwarteter Neustart: die Seite wechselt in „Neustart läuft …", wartet auf die Zielversion und meldet dann „fertig". Dazu ein Hinweis, dass die Verbindung kurz abbricht und das normal ist. Ein Fehler erscheint nur noch bei echter Ablehnung (401/403/Serverfehler) oder wenn die Box nach der Zeitgrenze nicht zurückkommt. Am Gerät belegt: Box auf 0.4.6-beta zurückgesetzt, Update auf 0.4.7-beta per App ohne Fehlermeldung. Der größere Umbau (eigene Vollbild-Ansicht) bleibt im Backlog.

@@ -13,6 +13,9 @@
 	let authStatus = $state<AuthStatus | null>(null);
 	let allConfig = $state<Record<string, unknown>>({});
 	let error = $state('');
+	// A failed save is a blocking problem: the parent's change did not happen.
+	// Unlike `error` above it is not cleared on a timer, only by a save that works.
+	let saveError = $state('');
 	let errorTimer: ReturnType<typeof setTimeout> | null = null;
 
 	// PIN forms
@@ -121,9 +124,15 @@
 	async function saveSetting(key: string, value: unknown) {
 		try {
 			await config.set(key, value);
+			saveError = '';
 			addToast(t('settings.saved'), 'success');
 		} catch (e) {
-			addToast(e instanceof ApiError ? e.userMessage : t('error.save_failed'), 'error');
+			// A control showing a value the box does not have is worse than the
+			// error itself, so reload the real state instead of leaving it. The
+			// message stays until the next successful save — a toast that fades
+			// after a few seconds is not enough for a change that did not happen.
+			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
+			await loadAll();
 		}
 	}
 
@@ -147,6 +156,7 @@
 		wlanRescueEnabled = value;
 		try {
 			await config.set('wifi.auto_fallback_enabled', value);
+			saveError = '';
 			if (value) {
 				addToast(t('settings.saved'), 'success');
 			} else {
@@ -154,7 +164,7 @@
 			}
 		} catch (e) {
 			wlanRescueEnabled = prev;
-			addToast(e instanceof ApiError ? e.userMessage : t('error.save_failed'), 'error');
+			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
 		}
 	}
 
@@ -163,10 +173,11 @@
 		wlanRescueTimeoutSeconds = seconds;
 		try {
 			await config.set('wifi.fallback_timeout_seconds', seconds);
+			saveError = '';
 			addToast(t('settings.saved'), 'success');
 		} catch (e) {
 			wlanRescueTimeoutSeconds = prev;
-			addToast(e instanceof ApiError ? e.userMessage : t('error.save_failed'), 'error');
+			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
 		}
 	}
 
@@ -325,6 +336,12 @@
 	{#if error}
 		<div class="mb-3">
 			<InlineError message={error} />
+		</div>
+	{/if}
+
+	{#if saveError}
+		<div class="mb-3">
+			<InlineError message={saveError} />
 		</div>
 	{/if}
 

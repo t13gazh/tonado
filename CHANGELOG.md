@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.4.7-beta] — 2026-12-16
+
 ### Geändert
 
 - **Die Ansage der Adresse nach dem Einrichten ist halb so laut** (Pegel 0,7 auf 0,35). Am Gerät als zu laut gehört; die neue Stärke am Gerät noch nicht gehört.

@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.4.7-beta] — 2026-12-16
+
 ### Was du sonst merkst
 
 - Die Ansage der Adresse nach dem Einrichten ist leiser und hört auf, sobald du die Box mit dem Handy geöffnet hast.

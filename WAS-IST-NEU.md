@@ -10,6 +10,11 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Was du sonst merkst
+
+- Ein Update hat jetzt einen eigenen Bildschirm: Er zeigt, dass es vorangeht, und sagt, dass die Verbindung zwischendurch kurz abbricht. Währenddessen lässt sich nichts anderes antippen, und ein zweites Handy kann kein zweites Update starten. Danach lädt die App von selbst neu.
+- Die App bleibt nach einem Update nicht mehr leer, wenn du sie genau währenddessen geöffnet hattest.
+
 ## [0.4.8-beta] — 2026-12-16
 
 ### Was du sonst merkst

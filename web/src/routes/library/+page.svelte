@@ -5,6 +5,7 @@
 	import { isBackendOffline, isStorageCritical, isStorageLow, getHealth } from '$lib/stores/health.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
+	import OfflineState from '$lib/components/OfflineState.svelte';
 	import FolderTab from '$lib/components/library/FolderTab.svelte';
 	import RadioTab from '$lib/components/library/RadioTab.svelte';
 	import PodcastTab from '$lib/components/library/PodcastTab.svelte';
@@ -166,24 +167,32 @@
 	{#if tab === 'folders'}
 		{#if loadingFolders}
 			<div class="flex justify-center py-12"><Spinner /></div>
+		{:else if isBackendOffline() && folders.length === 0}
+			<OfflineState onRetry={loadFolders} />
 		{:else}
 			<FolderTab {folders} {onError} onReloadFolders={loadFolders} {playCircle} {chevron} />
 		{/if}
 	{:else if tab === 'radio'}
 		{#if loadingRadio}
 			<div class="flex justify-center py-12"><Spinner /></div>
+		{:else if isBackendOffline() && stations.length === 0}
+			<OfflineState onRetry={loadRadio} />
 		{:else}
 			<RadioTab {stations} {onError} onReloadRadio={loadRadio} {playCircle} {chevron} />
 		{/if}
 	{:else if tab === 'podcasts'}
 		{#if loadingPodcasts}
 			<div class="flex justify-center py-12"><Spinner /></div>
+		{:else if isBackendOffline() && podcasts.length === 0}
+			<OfflineState onRetry={loadPodcasts} />
 		{:else}
 			<PodcastTab {podcasts} {onError} onReloadPodcasts={loadPodcasts} {playCircle} {chevron} />
 		{/if}
 	{:else if tab === 'playlists'}
 		{#if loadingPlaylists}
 			<div class="flex justify-center py-12"><Spinner /></div>
+		{:else if isBackendOffline() && allPlaylists.length === 0}
+			<OfflineState onRetry={loadPlaylists} />
 		{:else}
 			<PlaylistTab {allPlaylists} {folders} {onError} onReloadPlaylists={loadPlaylists} {playCircle} {chevron} />
 		{/if}

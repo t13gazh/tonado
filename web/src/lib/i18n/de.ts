@@ -407,6 +407,8 @@ export default {
 
 	// Health / degraded state
 	'health.backend_offline': 'Tonado-Server nicht erreichbar. Wird die Box gerade gestartet?',
+	'health.offline_title': 'Die Box antwortet gerade nicht',
+	'health.offline_body': 'Deine Musik und deine Figuren sind nicht verloren. Meist startet die Box nur gerade neu.',
 	'health.mpd_disconnected': 'Musikserver nicht verbunden — Wiedergabe nicht möglich.',
 	'health.rfid_unavailable': 'Kein Kartenleser erkannt. Figuren und Karten können nicht gelesen werden.',
 	'health.gyro_unavailable': 'Kein Bewegungssensor erkannt.',

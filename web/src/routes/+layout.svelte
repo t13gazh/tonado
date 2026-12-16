@@ -3,7 +3,7 @@
 	import { t } from '$lib/i18n';
 	import { connectWebSocket, disconnectWebSocket, isConnected } from '$lib/stores/player.svelte';
 	import { setBrowserAudioElement } from '$lib/stores/browser-audio.svelte';
-	import { startHealthPolling, stopHealthPolling, isBackendOffline, isMpdConnected, isRfidAvailable, isGyroAvailable, isStorageCritical, isStorageLow, getHealth, getBattery } from '$lib/stores/health.svelte';
+	import { startHealthPolling, stopHealthPolling, refreshHealth, isBackendOffline, isMpdConnected, isRfidAvailable, isGyroAvailable, isStorageCritical, isStorageLow, getHealth, getBattery } from '$lib/stores/health.svelte';
 	import { startAuthPolling, stopAuthPolling } from '$lib/stores/auth.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import BatteryIndicator from '$lib/components/BatteryIndicator.svelte';
@@ -64,9 +64,16 @@
 <div class="relative flex flex-col h-dvh bg-surface pt-[var(--spacing-safe-top,0px)]">
 	<!-- Health warnings -->
 	{#if !isSetupRoute}
-		<div class="sticky top-0 z-20 flex flex-col gap-2 px-3 pt-2 bg-surface/95 backdrop-blur empty:hidden">
+		<!-- A screen reader hears nothing when a banner appears, so announce the
+		     region politely. -->
+		<div aria-live="polite" class="sticky top-0 z-20 flex flex-col gap-2 px-4 pt-2 bg-surface/95 backdrop-blur empty:hidden">
 			{#if isBackendOffline()}
-				<HealthBanner type="error" message={t('health.backend_offline')} />
+				<HealthBanner
+					type="error"
+					message={t('health.backend_offline')}
+					actionLabel={t('general.retry')}
+					onAction={refreshHealth}
+				/>
 			{:else}
 				{#if !isMpdConnected()}
 					<HealthBanner type="error" message={t('health.mpd_disconnected')} />

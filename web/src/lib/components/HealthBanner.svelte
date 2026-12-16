@@ -7,7 +7,19 @@
 <script lang="ts">
 	type BannerType = 'warning' | 'error' | 'info';
 
-	let { type = 'warning', message }: { type?: BannerType; message: string } = $props();
+	let {
+		type = 'warning',
+		message,
+		actionLabel,
+		onAction,
+	}: {
+		type?: BannerType;
+		message: string;
+		/** Optional way out of the problem. A banner that only states it leaves
+		 * the parent with nothing to do (UI_DESIGN_RULE_11: retry in place). */
+		actionLabel?: string;
+		onAction?: () => void;
+	} = $props();
 
 	const colors: Record<BannerType, string> = {
 		warning: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
@@ -26,7 +38,16 @@
 	<svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
 		<path stroke-linecap="round" stroke-linejoin="round" d={icons[type]} />
 	</svg>
-	<span>{message}</span>
+	<span class="flex-1">{message}</span>
+	{#if actionLabel && onAction}
+		<button
+			type="button"
+			onclick={onAction}
+			class="shrink-0 -my-1.5 min-h-11 px-2 inline-flex items-center rounded-lg font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-2"
+		>
+			{actionLabel}
+		</button>
+	{/if}
 </div>
 
 <style>

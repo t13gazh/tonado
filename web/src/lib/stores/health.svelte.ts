@@ -5,12 +5,17 @@
 
 import { systemApi, type SystemHealth } from '$lib/api';
 
-const POLL_INTERVAL = 30_000; // 30s
+const POLL_INTERVAL = 30_000; // 30s while everything is fine
+// While the box is away, 30s is far too slow in both directions: the warning
+// arrives late and, worse, it lingers long after the box is back. A reboot
+// takes well under a minute, so ask often until it answers again.
+const POLL_INTERVAL_OFFLINE = 3_000;
 
 let health = $state<SystemHealth | null>(null);
 let loading = $state(false);
 let backendReachable = $state(true);
-let pollTimer: ReturnType<typeof setInterval> | null = null;
+let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let polling = false;
 
 async function fetchHealth(): Promise<void> {
 	try {
@@ -26,24 +31,37 @@ async function fetchHealth(): Promise<void> {
 	}
 }
 
+/** Poll once, then schedule the next run at the pace the current state needs. */
+async function pollLoop(): Promise<void> {
+	await fetchHealth();
+	if (!polling) return;
+	pollTimer = setTimeout(pollLoop, backendReachable ? POLL_INTERVAL : POLL_INTERVAL_OFFLINE);
+}
+
 /** Start polling health status. Call once from layout. */
 export function startHealthPolling(): void {
-	if (pollTimer) return;
-	fetchHealth();
-	pollTimer = setInterval(fetchHealth, POLL_INTERVAL);
+	if (polling) return;
+	polling = true;
+	pollLoop();
 }
 
 /** Stop polling (cleanup). */
 export function stopHealthPolling(): void {
+	polling = false;
 	if (pollTimer) {
-		clearInterval(pollTimer);
+		clearTimeout(pollTimer);
 		pollTimer = null;
 	}
 }
 
-/** Force a refresh now. */
+/** Force a refresh now and restart the schedule from this moment. */
 export function refreshHealth(): void {
-	fetchHealth();
+	if (!polling) {
+		fetchHealth();
+		return;
+	}
+	if (pollTimer) clearTimeout(pollTimer);
+	pollLoop();
 }
 
 // Reactive getters

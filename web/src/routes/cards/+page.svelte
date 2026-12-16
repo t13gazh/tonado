@@ -5,6 +5,7 @@
 	import { onMount, tick } from 'svelte';
 	import ContentPicker from '$lib/components/ContentPicker.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
+	import OfflineState from '$lib/components/OfflineState.svelte';
 	import { isBackendOffline, isRfidAvailable } from '$lib/stores/health.svelte';
 
 	function trapFocus(node: HTMLElement) {
@@ -159,6 +160,13 @@
 		<div class="flex items-center justify-center py-20">
 			<Spinner />
 		</div>
+	{:else if isBackendOffline() && allCards.length === 0}
+		<!-- Checked before `error`: a load that failed because the box is away
+		     races the health check, so a stale error message must not win over
+		     the honest "the box is not answering". And it is not the empty
+		     state either -- the list is empty because nobody answered, not
+		     because the figures are gone. -->
+		<OfflineState onRetry={loadCards} />
 	{:else if error}
 		<div class="text-center py-20">
 			<p class="text-red-400 mb-2">{error}</p>

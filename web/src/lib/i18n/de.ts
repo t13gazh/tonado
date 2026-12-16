@@ -60,6 +60,9 @@ export default {
 
 	// Wizard
 	'wizard.title': 'Neue Figur einrichten',
+	'wizard.no_reader_title': 'Hier fehlt noch das Lesefeld',
+	'wizard.no_reader_body': 'Deine Box erkennt gerade kein Feld zum Auflegen. Sobald eines angeschlossen ist, kannst du hier Figuren einrichten.',
+	'wizard.back_to_cards': 'Zurück zu den Figuren',
 	'wizard.step_scan': 'Figur oder Karte auflegen',
 	'wizard.step_scan_desc': 'Lege die Figur oder Karte auf die Box.',
 	'wizard.scanning': 'Warte auf Figur oder Karte...',

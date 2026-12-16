@@ -60,6 +60,9 @@ export default {
 
 	// Wizard
 	'wizard.title': 'Set up new figure',
+	'wizard.no_reader_title': 'The reader is missing',
+	'wizard.no_reader_body': 'Your box cannot find a place to put figures on. Once a reader is connected you can set figures up here.',
+	'wizard.back_to_cards': 'Back to the figures',
 	'wizard.step_scan': 'Place figure or card',
 	'wizard.step_scan_desc': 'Place the figure or card on the box.',
 	'wizard.scanning': 'Waiting for figure or card...',

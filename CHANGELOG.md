@@ -9,6 +9,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Der Figuren-Assistent täuscht keine Arbeit mehr vor.** Ohne angeschlossenes Lesefeld zeigte er pulsierend „Warte auf Figur oder Karte …“, obwohl gar nichts lief — ohne Zeitgrenze, ohne Meldung, ohne Weiter-Knopf. Jetzt erklärt er, dass das Lesefeld fehlt, und bietet den Weg zurück zu den Figuren. Im Einrichtungs-Assistenten war dieser Fall schon richtig gebaut; hier fehlte er.
+
 - **Wenn die Box neu startet, behauptet die App nicht mehr, deine Sachen seien weg.** Bibliothek und Figuren zeigten in diesem Fall ihren Leerzustand — „Noch keine Inhalte vorhanden“, „Noch keine Figuren eingerichtet“ — und widersprachen damit dem Hinweis darüber. Jetzt steht dort „Die Box antwortet gerade nicht“ mit dem Zusatz, dass nichts verloren ist, und einem Knopf zum erneuten Versuchen. Der Hinweis oben am Bildschirm hat denselben Knopf bekommen.
 - **Der Hinweis kommt schneller und geht schneller wieder.** Die App fragte starr alle 30 Sekunden nach dem Zustand der Box; nach einem Neustart hing die Warnung entsprechend lange nach. Solange die Box nicht antwortet, fragt die App jetzt alle drei Sekunden und kehrt bei der ersten Antwort zum ruhigen Takt zurück. Im Browser gemessen: mit dem alten Takt verschwand der Hinweis nach 20 Sekunden, jetzt nach einer.
 

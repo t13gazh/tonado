@@ -90,7 +90,23 @@
 	</div>
 
 	<!-- Step: Scan -->
-	{#if step === 'scan'}
+	{#if step === 'scan' && !isRfidAvailable()}
+		<!-- Without a reader nothing is being scanned, so the page must not
+		     animate and claim to be waiting. The setup wizard already handles
+		     this case; here it was missing and the parent waited forever. -->
+		<div class="flex-1 flex flex-col items-center justify-center text-center gap-4">
+			<div>
+				<h2 class="text-lg font-semibold mb-1">{t('wizard.no_reader_title')}</h2>
+				<p class="text-sm text-text-muted max-w-xs mx-auto">{t('wizard.no_reader_body')}</p>
+			</div>
+			<a
+				href="/cards"
+				class="min-h-11 px-4 inline-flex items-center justify-center rounded-lg bg-surface-light hover:bg-surface-lighter text-text text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+			>
+				{t('wizard.back_to_cards')}
+			</a>
+		</div>
+	{:else if step === 'scan'}
 		<div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
 			<div class="w-32 h-32 rounded-2xl bg-surface-light flex items-center justify-center animate-pulse">
 				<svg class="w-16 h-16 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

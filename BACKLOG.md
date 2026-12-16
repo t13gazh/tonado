@@ -39,6 +39,16 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
   - Vorarbeit: Regeln für Fortschrittsanzeigen nachlesbar machen (Abschnitt in `docs/UI-GUIDELINES.md`, ggf. Skill unter `.claude/`), damit künftige Wartezustände (Update, Sicherung einspielen, Einrichtung neu starten, Herunterfahren) dasselbe Muster nutzen. Erst die Regeln schreiben, dann die Ansicht bauen.
   - Gleiches Muster prüfen für: Sicherung einspielen, Einrichtung neu starten, Herunterfahren/Neustart aus der App.
 
+**Gestaltung und Gesamterlebnis**
+
+- [ ] **UX-/UI-Audit und Design-System für das ganze Produkt.** Ausgangspunkt: [`docs/fuer-entwickler/UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md). Bausteine:
+  - UX-/UI-Review des Gesamtsystems: App, Einrichtungsassistent, Einstellungen, Update und Wartezustände, Ansagen und Töne der Box, LED. Maßstab bleibt die Leitlinie oben (nicht-technischer Elternteil).
+  - Lücken aufzeigen: fehlende Zustände (leer, lädt, Fehler, Neustart), uneinheitliche Muster, Stellen mit Fachjargon.
+  - Design-System: Farben, Abstände, Typografie, Zustände als feste Werte; wiederverwendbare Bausteine (Knöpfe, Zeilen, Hinweise, Wartezustand) statt Einzellösungen je Seite. Der falsch gestaltete Knopf am Ende von „Hardware neu einrichten" war ein Beispiel für so eine Einzellösung.
+  - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst).
+  - Gesamterlebnis optimieren: aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet.
+  - Reihenfolge: Audit zuerst, dann Regeln und Bausteine, dann Umbau. Der Update-Vollbild-Eintrag unter „Updates" nutzt dieselben Regeln für Fortschrittsanzeigen und sollte danach oder als erster Baustein darin entstehen.
+
 ## Danach
 
 - [ ] Box-Name frei wählbar (mDNS-Name)

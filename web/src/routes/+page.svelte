@@ -139,6 +139,10 @@
 			span.style.animation = 'none';
 			span.style.transform = '';
 			node.classList.remove('marquee-active');
+			// The scrolling title is driven by an inline style, which beats any
+			// CSS @media rule — so reduced motion has to be asked here. Without
+			// the scroll the title is simply cut off, which is the calm option.
+			if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 			requestAnimationFrame(() => {
 				const overflow = span.scrollWidth - node.clientWidth;
 				if (overflow > 5) {

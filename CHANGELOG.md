@@ -9,6 +9,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **„Bewegung reduzieren“ wirkt jetzt überall.** Wer am Handy eingestellt hat, dass sich weniger bewegen soll, sah trotzdem drehende, pulsierende und wandernde Elemente: Die Oberfläche hielt sich nur an neun von rund dreißig bewegten Stellen daran. Jetzt steht die Regel einmal zentral — Drehen, Blinken und Wandern hören auf, ein sanftes Pulsieren bleibt in langsamer Form erhalten, damit „es passiert gerade etwas“ noch lesbar ist. Der Lauftext für lange Titel wird eigens abgeschaltet, weil er per Programm gesetzt wird und sich einer Stilregel entzieht. Im Browser gemessen und mit entfernter Regel gegengeprüft.
+
 - **Der Figuren-Assistent täuscht keine Arbeit mehr vor.** Ohne angeschlossenes Lesefeld zeigte er pulsierend „Warte auf Figur oder Karte …“, obwohl gar nichts lief — ohne Zeitgrenze, ohne Meldung, ohne Weiter-Knopf. Jetzt erklärt er, dass das Lesefeld fehlt, und bietet den Weg zurück zu den Figuren. Im Einrichtungs-Assistenten war dieser Fall schon richtig gebaut; hier fehlte er.
 
 - **Wenn die Box neu startet, behauptet die App nicht mehr, deine Sachen seien weg.** Bibliothek und Figuren zeigten in diesem Fall ihren Leerzustand — „Noch keine Inhalte vorhanden“, „Noch keine Figuren eingerichtet“ — und widersprachen damit dem Hinweis darüber. Jetzt steht dort „Die Box antwortet gerade nicht“ mit dem Zusatz, dass nichts verloren ist, und einem Knopf zum erneuten Versuchen. Der Hinweis oben am Bildschirm hat denselben Knopf bekommen.

@@ -124,3 +124,40 @@ select:focus-visible {
 	opacity: 0.8;
 	transition: transform 0.1s ease, opacity 0.1s ease;
 }
+
+/* Reduced motion, once, for everything that moves.
+ *
+ * Tailwind does not switch its own animate-* utilities off for people who ask
+ * for less movement, and the app used them in 21 places (pulse, ping, spin)
+ * without a motion-reduce variant. Opting out one component at a time left
+ * nine of about thirty moving places covered; this covers the rest.
+ *
+ * Opacity is kept so that "something is happening" still reads, while
+ * scaling, spinning and travelling stop. Anything set through an inline
+ * style — the marquee is — cannot be reached from here and is handled in the
+ * component itself. */
+@media (prefers-reduced-motion: reduce) {
+	.animate-spin,
+	.animate-ping,
+	.animate-bounce {
+		animation: none;
+	}
+	.animate-pulse {
+		/* A slow, gentle fade is tolerable and keeps the "busy" meaning. */
+		animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+	}
+	.animate-indeterminate {
+		animation: none;
+		transform: translateX(0);
+		width: 100%;
+		opacity: 0.5;
+	}
+	.touch-active:active {
+		transform: none;
+	}
+	/* Catch-all for utility-level transitions on movement properties. */
+	.transition-transform,
+	.transition-all {
+		transition-property: opacity;
+	}
+}

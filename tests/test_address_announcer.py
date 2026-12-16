@@ -1,3 +1,4 @@
+import asyncio
 import io
 import wave
 from types import SimpleNamespace
@@ -65,3 +66,44 @@ async def test_music_is_paused_before_every_attempt(monkeypatch) -> None:
     # Nothing was heard, so the caller must not consider the address announced.
     assert await announcer.announce_address("10.0.0.7", pause) is False
     assert order == ["pause", "play"] * announcer.REPEATS
+
+
+@pytest.mark.asyncio
+async def test_stops_between_repeats_once_a_phone_connected(monkeypatch) -> None:
+    plays = 0
+
+    async def play(data, pause=None) -> bool:
+        nonlocal plays
+        plays += 1
+        announcer.listener_connected.set()  # the parent opens the app
+        return True
+
+    monkeypatch.setattr(announcer, "_play", play)
+    monkeypatch.setattr(announcer, "PAUSE_SECONDS", 0)
+
+    assert await announcer.announce_address("10.0.0.7") is True
+    assert plays == 1
+
+
+@pytest.mark.asyncio
+async def test_a_connection_cuts_the_running_announcement(monkeypatch) -> None:
+    started = asyncio.Event()
+    cancelled = False
+
+    async def play(data, pause=None) -> bool:
+        nonlocal cancelled
+        started.set()
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        return True
+
+    monkeypatch.setattr(announcer, "_play", play)
+    task = asyncio.create_task(announcer.announce_address("10.0.0.7"))
+    await started.wait()
+    announcer.listener_connected.set()
+
+    assert await asyncio.wait_for(task, 5) is True
+    assert cancelled

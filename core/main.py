@@ -610,6 +610,7 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         return
 
     await hub.connect(ws)
+    address_announcer.listener_connected.set()
     try:
         while True:
             # Keep connection alive, handle incoming messages if needed

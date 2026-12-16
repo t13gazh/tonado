@@ -42,7 +42,7 @@
 		<button
 			type="button"
 			onclick={() => goto('/')}
-			class="w-full max-w-sm py-3 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg font-medium transition-colors min-h-11 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+			class="w-full max-w-sm py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium transition-colors min-h-11 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
 		>
 			{t('setup.hardware_done_home')}
 		</button>

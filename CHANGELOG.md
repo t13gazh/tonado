@@ -7,6 +7,15 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Geändert
+
+- **Die Ansage der Adresse nach dem Einrichten ist halb so laut** (Pegel 0,7 auf 0,35). Am Gerät als zu laut gehört; die neue Stärke am Gerät noch nicht gehört.
+
+### Behoben
+
+- **Die Ansage der Adresse hört auf, sobald sich ein Handy mit der Box verbunden hat.** Sie wiederholte sich bisher viermal im Abstand von 10 Sekunden, auch wenn die App längst offen war. Jetzt endet sie, sobald sich ein Gerät per WebSocket verbindet, auch mitten im Satz (`listener_connected` in `address_announcer.py`, gesetzt vom `/ws`-Endpunkt). Mit Tests für Abbruch zwischen den Wiederholungen und mitten im Abspielen belegt, am Gerät noch nicht geprüft.
+- **„Zur Startseite" am Ende von „Hardware neu einrichten" sieht aus wie ein Hauptknopf.** Er war grau und wirkte deaktiviert, obwohl er der einzige nächste Schritt ist. Frontend gebaut, im Browser nicht angesehen.
+
 ## [0.4.6-beta] — 2026-12-15
 
 ### Geändert

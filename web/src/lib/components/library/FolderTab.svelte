@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import { library, player, ApiError, type MediaFolder, type MediaTrack } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
-	import { handleRadioKeydown } from '$lib/utils/radiogroup';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { isStorageCritical } from '$lib/stores/health.svelte';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
@@ -46,12 +46,6 @@
 	}
 
 	let sortMode = $state<SortMode>(loadSortMode());
-	// Refs for roving tabindex — focus moves between radios via Arrow keys.
-	let radioRefs = $state<Record<SortMode, HTMLButtonElement | null>>({
-		alpha: null,
-		recent: null,
-		duration: null,
-	});
 
 	function setSortMode(mode: SortMode): void {
 		sortMode = mode;
@@ -60,16 +54,6 @@
 		}
 	}
 
-	// Arrow-key navigation delegated to the shared radiogroup utility so behaviour
-	// stays aligned with the sibling sort controls (RadioTab, PlaylistTab, PodcastTab).
-	function onRadioKeydown(event: KeyboardEvent, current: SortMode): void {
-		handleRadioKeydown<SortMode>(event, {
-			options: VALID_SORT_MODES,
-			current,
-			onChange: setSortMode,
-			onFocus: (next) => radioRefs[next]?.focus(),
-		});
-	}
 
 	// Free-text search — owned by the page-level sticky SearchBar and shared
 	// across every library tab via `librarySearch`. Not persisted — resets on
@@ -374,22 +358,13 @@
 		Segmented control for sort mode. Radiogroup semantics so keyboard
 		and screen reader users understand "one of three". 44px tap target.
 	-->
-	<div role="radiogroup" aria-label={t('library.sort_label')} class="grid grid-cols-3 flex-1 rounded-lg bg-surface-light p-0.5">
-		{#each [{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'duration', label: t('library.sort_duration') }] as opt (opt.id)}
-			{@const active = sortMode === opt.id}
-			<button
-				bind:this={radioRefs[opt.id as SortMode]}
-				type="button"
-				role="radio"
-				aria-checked={active}
-				tabindex={active ? 0 : -1}
-				onclick={() => setSortMode(opt.id as SortMode)}
-				onkeydown={(e) => onRadioKeydown(e, opt.id as SortMode)}
-				class="min-h-11 px-3 rounded-md text-xs font-medium transition-colors text-center {active ? 'bg-primary text-white' : 'text-text-muted hover:text-text'}"
-			>
-				{opt.label}
-			</button>
-		{/each}
+		<div class="flex-1">
+		<Segmented
+			label={t('library.sort_label')}
+			value={sortMode}
+			onChange={setSortMode}
+			options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'duration', label: t('library.sort_duration') }]}
+		/>
 	</div>
 	{#if showNewFolder}
 		<button onclick={() => (showNewFolder = false)} class="text-sm text-text-muted">{t('content.close_form')}</button>

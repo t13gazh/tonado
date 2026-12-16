@@ -1,0 +1,72 @@
+<script lang="ts" generics="T extends string">
+	/**
+	 * A row of mutually exclusive choices -- sort order, sensitivity, interval.
+	 *
+	 * These never fitted the shared Button: they carry a selected state and a
+	 * radio role, and forcing them into a `variant` was what made the first
+	 * draft of the button component fit only a quarter of the real buttons.
+	 *
+	 * The keyboard behaviour was already shared (handleRadioKeydown); the
+	 * markup was not, so the same twenty-six lines stood in all four library
+	 * tabs and three more times in the settings. This is that markup, once.
+	 *
+	 * The nesting follows the rule that an inner radius is the outer one minus
+	 * the padding: rounded-lg (8 px) outside, p-0.5 (2 px), rounded-md (6 px)
+	 * inside.
+	 */
+	import { handleRadioKeydown } from '$lib/utils/radiogroup';
+
+	interface Option {
+		id: T;
+		label: string;
+	}
+
+	let {
+		options,
+		value,
+		onChange,
+		label,
+	}: {
+		options: readonly Option[];
+		value: T;
+		onChange: (next: T) => void;
+		/** Spoken name of the group — a screen reader otherwise announces bare choices. */
+		label: string;
+	} = $props();
+
+	let refs = $state<Record<string, HTMLButtonElement | null>>({});
+
+	function onKeydown(event: KeyboardEvent) {
+		handleRadioKeydown(event, {
+			options: options.map((o) => o.id),
+			current: value,
+			onChange,
+			onFocus: (next) => refs[next]?.focus(),
+		});
+	}
+</script>
+
+<div
+	role="radiogroup"
+	aria-label={label}
+	class="grid rounded-lg bg-surface-light p-0.5"
+	style="grid-template-columns: repeat({options.length}, minmax(0, 1fr));"
+>
+	{#each options as option (option.id)}
+		{@const active = option.id === value}
+		<button
+			bind:this={refs[option.id]}
+			type="button"
+			role="radio"
+			aria-checked={active}
+			tabindex={active ? 0 : -1}
+			onclick={() => onChange(option.id)}
+			onkeydown={onKeydown}
+			class="min-h-11 px-3 rounded-md text-xs font-medium transition-colors text-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {active
+				? 'bg-primary text-white'
+				: 'text-text-muted hover:text-text'}"
+		>
+			{option.label}
+		</button>
+	{/each}
+</div>

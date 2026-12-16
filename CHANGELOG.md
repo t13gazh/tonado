@@ -9,6 +9,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Die vier Sortierleisten der Bibliothek kommen aus einem Baustein.** Dasselbe Markup stand bisher viermal da (Ordner, Radio, Podcasts, Playlisten), die Tastaturbedienung war schon geteilt, die Darstellung nicht. Für die Bedienung ändert sich nichts — im Vergleich vorher/nachher sind alle Bedienelemente identisch geblieben, in Größe und Zustand.
+
 - **Neustart und Herunterfahren zeigen jetzt, was los ist.** Bisher drehte sich nur ein kleines Rad im Knopf, während die Box verschwand — die Seite sah weiter bedienbar aus, obwohl niemand mehr antwortete. Jetzt deckt ein Vollbild die Seite ab, sagt „Die Box startet neu", erklärt, dass die Verbindung kurz abbricht, und sperrt die Seite dahinter (auch für die Tastatur). Ist die Box zurück, lädt die Seite von selbst neu; kommt sie nicht zurück, steht dort, was zu tun ist, mit einem Knopf zum Neuladen. Beim Ausschalten bleibt der Hinweis stehen, bis das Licht aus ist — es kommt ja nichts mehr zurück. Im Browser mit abgeschnittener Box belegt.
 
 - **Die untere Navigation passt jetzt auf schmale Handys.** Die vier Einträge beanspruchten zusammen mehr Platz, als ein 390 Pixel breiter Bildschirm hat; die Reihe saß sichtbar außermittig und die Tippfläche des letzten Eintrags war beschnitten. Jetzt teilen sich die vier den Platz gleichmäßig (gemessen: vorher 81/103/89/121 Pixel breit, jetzt je 90), und die Tippflächen werden dabei sogar größer.

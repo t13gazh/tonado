@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import { streams, player, type RadioStation } from '$lib/api';
-	import { handleRadioKeydown } from '$lib/utils/radiogroup';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
 	import CoverArt from '$lib/components/CoverArt.svelte';
@@ -48,14 +48,6 @@
 		}
 	}
 
-	function onRadioKeydown(event: KeyboardEvent, current: SortMode): void {
-		handleRadioKeydown<SortMode>(event, {
-			options: VALID_SORT_MODES,
-			current,
-			onChange: setSortMode,
-			onFocus: (next) => radioRefs[next]?.focus(),
-		});
-	}
 
 	// Shared library search — sticky bar on the page feeds this via librarySearch.
 	const searchQuery = $derived(librarySearch.query);
@@ -156,22 +148,13 @@
 </script>
 
 <div class="flex items-center justify-between gap-2 mb-3">
-	<div role="radiogroup" aria-label={t('library.sort_label')} class="grid grid-cols-2 flex-1 rounded-lg bg-surface-light p-0.5">
-		{#each [{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }] as opt (opt.id)}
-			{@const active = sortMode === opt.id}
-			<button
-				bind:this={radioRefs[opt.id as SortMode]}
-				type="button"
-				role="radio"
-				aria-checked={active}
-				tabindex={active ? 0 : -1}
-				onclick={() => setSortMode(opt.id as SortMode)}
-				onkeydown={(e) => onRadioKeydown(e, opt.id as SortMode)}
-				class="min-h-11 px-3 rounded-md text-xs font-medium transition-colors text-center {active ? 'bg-primary text-white' : 'text-text-muted hover:text-text'}"
-			>
-				{opt.label}
-			</button>
-		{/each}
+		<div class="flex-1">
+		<Segmented
+			label={t('library.sort_label')}
+			value={sortMode}
+			onChange={setSortMode}
+			options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }]}
+		/>
 	</div>
 	{#if showAddStation}
 		<button onclick={() => { showAddStation = false; urlError = ''; }} class="text-sm text-text-muted">{t('content.close_form')}</button>

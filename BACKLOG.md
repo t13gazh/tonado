@@ -42,9 +42,22 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 **Gestaltung und Gesamterlebnis**
 
-- [ ] **UX-/UI-Audit und Design-System für das ganze Produkt.** Ausgangspunkt: [`docs/fuer-entwickler/UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md). Bausteine:
-  - UX-/UI-Review des Gesamtsystems: App, Einrichtungsassistent, Einstellungen, Update und Wartezustände, Ansagen und Töne der Box, LED. Maßstab bleibt die Leitlinie oben (nicht-technischer Elternteil).
-  - Lücken aufzeigen: fehlende Zustände (leer, lädt, Fehler, Neustart), uneinheitliche Muster, Stellen mit Fachjargon.
+- [x] **UX-/UI-Audit durchgeführt (2026-12-16).** Bericht: [`docs/fuer-entwickler/ux-audit-2026-12-16.md`](docs/fuer-entwickler/ux-audit-2026-12-16.md)
+  — sechs Prüfer gegen die belegten Regeln und 30 Screenshots der laufenden App. Kernzahl: 146 von 171 Knöpfen
+  bauen eine eigene Variante, in 99 verschiedenen Klassenketten. Die nächsten Schritte (Bausteine, Style-Guide,
+  Umbau) stehen dort mit Reihenfolge und eingesparten Dubletten.
+
+- [ ] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Heute antwortet sie nur bei schwachem Akku.
+  Neu: Quittungston wenn eine Figur erkannt wurde, tieferer Ablehnungston bei unbekannter Figur, Ton beim
+  Start („Box ist bereit“). Bewusst nicht dabei: WLAN weg, Update läuft, allgemeine Fehler — die bleiben
+  im Handy. Ohne Image auslieferbar. Vorlage: `warning_tone()` in `core/services/battery_service.py:46`
+  (Wellenform im Speicher, Lautstärke gekoppelt, 10 ms Ein-/Ausblenden gegen Knacken — das Knack-Problem am
+  I2S-Verstärker ist gelöst und darf nicht zurückkommen). Achtung: der Ton „bereit“ markiert den Start des
+  Tonado-Dienstes, nicht den Start der Box — die ersten 15 bis 40 Sekunden bleiben stumm. Sichtbare Rückmeldung
+  während des Hochfahrens braucht das Kernel-Overlay `gpio-led` (eigener Eintrag unter „Danach“, Image-Thema).
+
+- [ ] **Design-System und Umbau (aus dem Audit abgeleitet).** Ausgangspunkt: [`docs/fuer-entwickler/UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md). Bausteine:
+  - Erledigt durch den Bericht oben: Review des Gesamtsystems und die Lücken-Liste (fehlende Zustände, uneinheitliche Muster, Fachjargon).
   - Design-System: Farben, Abstände, Typografie, Zustände als feste Werte; wiederverwendbare Bausteine (Knöpfe, Zeilen, Hinweise, Wartezustand) statt Einzellösungen je Seite. Der falsch gestaltete Knopf am Ende von „Hardware neu einrichten" war ein Beispiel für so eine Einzellösung.
   - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst).
   - Gesamterlebnis optimieren: aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet.

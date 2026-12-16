@@ -6,6 +6,7 @@
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import BatteryIndicator from '$lib/components/BatteryIndicator.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -347,7 +348,8 @@
 
 	<!-- Login section -->
 	{#if authStatus && (authStatus.parent_pin_set || authStatus.expert_pin_set) && !authStatus.authenticated}
-		<div class="bg-surface-light rounded-xl p-4 mb-4">
+		<div class="mb-4">
+			<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
 			<!-- The placeholder used to be the only label, so the field lost its
 			     explanation the moment anyone typed, and a screen reader read an
@@ -371,6 +373,7 @@
 					<InlineError message={loginError} />
 				</div>
 			{/if}
+			</Card>
 		</div>
 	{/if}
 
@@ -383,7 +386,7 @@
 
 	<div class="flex flex-col gap-4">
 		<!-- Sleep timer (visible to everyone) -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.sleep_timer')}</h2>
 			{#if sleepActive}
 				<div class="flex items-center justify-between">
@@ -401,11 +404,11 @@
 					<button onclick={startSleep} class="ml-auto px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('settings.sleep_start')}</button>
 				</div>
 			{/if}
-		</div>
+		</Card>
 
 		{#if isParent}
 		<!-- Volume (parent+) -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.max_volume')}</h2>
 			<div class="flex items-center gap-3">
 				<input
@@ -429,10 +432,10 @@
 				/>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{startupVolume}</span>
 			</div>
-		</div>
+		</Card>
 
 		<!-- Card remove behavior (parent+) -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.card_remove')}</h2>
 			<div class="flex gap-2">
 				<button
@@ -448,10 +451,10 @@
 					{t('settings.card_remove_continue')}
 				</button>
 			</div>
-		</div>
+		</Card>
 
 		<!-- Gyro settings -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			{#if isGyroAvailable() === false}
 				<HealthBanner type="info" message={t('health.gyro_unavailable')} />
 			{:else}
@@ -478,11 +481,11 @@
 					</div>
 				{/if}
 			{/if}
-		</div>
+		</Card>
 
 		<!-- Battery (parent+, only with a battery board) -->
 		{#if battery}
-			<div class="bg-surface-light rounded-xl p-4">
+			<Card>
 				<div class="flex items-center justify-between mb-2">
 					<h2 class="text-sm font-semibold">{t('settings.battery')}</h2>
 					<span class="flex items-center gap-2 text-sm text-text-muted tabular-nums">
@@ -501,11 +504,11 @@
 						{batteryWarningSound ? t('settings.on') : t('settings.off')}
 					</button>
 				</div>
-			</div>
+			</Card>
 		{/if}
 
 		<!-- WiFi rescue (parent+) — auto-fallback AP mode -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			<div class="flex items-center justify-between mb-2">
 				<h2 class="text-sm font-semibold">{t('settings.wlan_rescue_title')}</h2>
 				<label class="relative inline-flex items-center cursor-pointer">
@@ -590,10 +593,10 @@
 					{/each}
 				</div>
 			{/if}
-		</div>
+		</Card>
 
 		<!-- PIN management: parent sees own PIN, expert sees both -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			{#if !canChangePin}
 				<p class="text-xs text-text-muted">{t('settings.login_required_pin')}</p>
 			{:else}
@@ -664,13 +667,13 @@
 			</div>
 			{/if}
 			{/if}
-		</div>
+		</Card>
 
 		{/if}
 
 		{#if isExpert}
 		<!-- Idle shutdown (expert) -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.idle_shutdown')}</h2>
 			<select
 				bind:value={idleMinutes}
@@ -682,9 +685,9 @@
 				<option value={30}>{t('settings.idle_minutes', { minutes: 30 })}</option>
 				<option value={60}>{t('settings.idle_minutes', { minutes: 60 })}</option>
 			</select>
-		</div>
+		</Card>
 		<!-- Expert mode toggle -->
-		<div class="bg-surface-light rounded-xl p-4">
+		<Card>
 			<div class="flex items-center justify-between">
 				<div>
 					<h2 class="text-sm font-semibold">{t('settings.expert_mode')}</h2>
@@ -697,9 +700,12 @@
 					{allConfig['wizard.expert_mode'] ? t('settings.on') : t('settings.off')}
 				</button>
 			</div>
-		</div>
+		</Card>
 
-		<!-- System link -->
+		<!-- System link.
+		     Kein <Card>: das hier ist ein Link auf eine Unterseite, keine Sektion.
+		     Es braucht Hover-Farbe und Anklickbarkeit, die eine Karte nicht
+		     mitbringen soll. -->
 		<a
 			href="/settings/system"
 			class="flex items-center justify-between bg-surface-light rounded-xl p-4 hover:bg-surface-lighter transition-colors"

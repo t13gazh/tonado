@@ -9,6 +9,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Die Abschnitte der Einstellungen kommen aus einem Baustein.** Dieselben drei Gestaltungsangaben standen in der App 24-mal, dazu zehn leicht abweichende Fassungen. Für die Bedienung ändert sich nichts; im Vergleich vorher/nachher ist kein Bedienelement verschwunden oder gewandert.
+
 - **Eingabefelder behalten ihre Beschriftung.** Bei PIN-Feldern und bei den Einschlafminuten stand die Erklärung nur als blasser Text *im* Feld — beim ersten Tippen war sie weg, und wer sich die Oberfläche vorlesen lässt, hörte ein Feld ohne Namen. Jetzt steht die Beschriftung dauerhaft daneben und ist mit dem Feld verknüpft. Fehlermeldungen beim Anmelden gehören jetzt sichtbar zum Feld, statt lose darunter zu stehen.
 
 - **Die vier Sortierleisten der Bibliothek kommen aus einem Baustein.** Dasselbe Markup stand bisher viermal da (Ordner, Radio, Podcasts, Playlisten), die Tastaturbedienung war schon geteilt, die Darstellung nicht. Für die Bedienung ändert sich nichts — im Vergleich vorher/nachher sind alle Bedienelemente identisch geblieben, in Größe und Zustand.

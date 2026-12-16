@@ -376,7 +376,11 @@ class SystemService(BaseService):
             return {"success": False, "error": "Kein Git-Repository"}
 
         if self._applying:
-            return {"success": False, "error": UPDATE_ALREADY_RUNNING_ERROR}
+            return {
+                "success": False,
+                "already_running": True,
+                "error": UPDATE_ALREADY_RUNNING_ERROR,
+            }
         self._applying = True
         try:
             async with self._update_lock:

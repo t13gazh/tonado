@@ -399,7 +399,7 @@ export default {
 	'system.update_retry': 'Try again',
 	'system.update_screen_title': 'Update in progress',
 	'system.update_screen_error_title': 'Update not completed',
-	'system.update_screen_hint': 'Keep the box plugged in and this page open. This takes a few minutes.',
+	'system.update_screen_hint': 'Keep the box plugged in and this page open. This usually takes one to three minutes.',
 	'auth.session_expired_title': 'You have been signed out',
 	'auth.session_expired_text': 'The app signs out after 5 minutes of inactivity for security. Please sign in again.',
 	'auth.session_expired_ok': 'OK',

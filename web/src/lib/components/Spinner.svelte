@@ -9,4 +9,4 @@
 	};
 </script>
 
-<div class="{sizes[size]} border-2 {variants[variant]} rounded-full animate-spin"></div>
+<div class="{sizes[size]} border-2 {variants[variant]} rounded-full animate-spin motion-reduce:animate-pulse"></div>

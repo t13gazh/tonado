@@ -469,7 +469,7 @@ export const systemApi = {
 	shutdown: () => request<void>('/system/shutdown', { method: 'POST' }),
 	reboot: () => request<void>('/system/reboot', { method: 'POST' }),
 	checkUpdate: () => request<{ available: boolean; improvements: number; changelog?: string; current_version?: string; remote_version?: string }>('/system/update/check'),
-	applyUpdate: () => request<{ success: boolean; output?: string; error?: string; old_version?: string; new_version?: string; files_changed?: number; new_commit_hash?: string; no_changes?: boolean }>('/system/update/apply', { method: 'POST' }),
+	applyUpdate: () => request<{ success: boolean; already_running?: boolean; output?: string; error?: string; old_version?: string; new_version?: string; files_changed?: number; new_commit_hash?: string; no_changes?: boolean }>('/system/update/apply', { method: 'POST' }),
 	// Gyro calibration
 	gyroRaw: () => request<{ raw: { x: number; y: number; z: number }; mapped: { x: number; y: number; z: number }; calibrated: boolean; axis_map: Record<string, unknown>; gesture: string | null }>('/system/gyro/raw'),
 	gyroCalibrateStart: () => request<{ status: string }>('/system/gyro/calibrate/start', { method: 'POST' }),

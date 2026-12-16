@@ -8,6 +8,7 @@
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import GyroCalibration from '$lib/components/GyroCalibration.svelte';
 	import { getAuthTier, touchSession } from '$lib/stores/auth.svelte';
+	import { addToast } from '$lib/stores/toast.svelte';
 
 	const isExpert = $derived(getAuthTier() === 'expert');
 
@@ -227,6 +228,13 @@
 		touchSession();
 		try {
 			const result = await systemApi.applyUpdate();
+			if (result.already_running) {
+				// Another device runs the update: a notice, not a failure.
+				updatePhase = 'idle';
+				updating = false;
+				addToast(result.error ?? '', 'info');
+				return;
+			}
 			if (!result.success) {
 				updatePhase = 'error';
 				updatePhaseError = result.error ?? t('system.connection_lost');
@@ -308,7 +316,8 @@
 					setTimeout(resolve, 6000);
 				});
 				await reg.update();
-				await taken;
+				// Nothing new on its way: reload at once instead of waiting.
+				if (reg.installing || reg.waiting) await taken;
 			}
 		} catch {
 			// No worker support or offline: a plain reload is the best we can do.

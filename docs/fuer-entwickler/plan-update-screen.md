@@ -32,10 +32,10 @@ Beim Update sieht man eine eigene Vollbild-Ansicht. Man kann währenddessen nich
 | 4 | Seite einbinden, Einstellungen währenddessen sperren (`inert`) | erledigt |
 | 5 | Nach Erfolg frisch neu laden (Service Worker liefert sonst die alte Oberfläche) | erledigt, im Browser nicht eigens belegt |
 | 6 | Texte de/en, Abschnitt in `UI-GUIDELINES.md` | erledigt |
-| 7 | Frontend-Check/Build, E2E (Playwright, gemockt) | E2E und svelte-check grün; Build offen |
-| 8 | Code-Review, UI-Review, Fixes | offen |
+| 7 | Frontend-Check/Build, E2E (Playwright, gemockt) | erledigt (Build in den Scratchpad, nicht ins Repo) |
+| 8 | Code-Review, UI-Review, Fixes | UI-Review erledigt und eingearbeitet (Overlay war durch `inert` auf `<main>` selbst bedienungslos, behoben); Code-Review läuft |
 | 9 | `CHANGELOG.md`, Backlog-Text anpassen | CHANGELOG erledigt, Backlog offen |
-| 10 | Test auf der Testbox (Box eine Version zurück, Oberfläche per tar, Tab offen lassen, Update auslösen) | offen |
+| 10 | Test auf der Testbox (Box eine Version zurück, Oberfläche per tar, Tab offen lassen, Update auslösen) | blockiert: SSH-Schlüssel der Box passt nicht zum bekannten (zwei Boxen als `tonado.local`?), Experten-PIN und Ansage des Dienst-Neustarts nötig |
 | 11 | Abschlussprüfung am Endstand | offen |
 
 ## Bekannte Grenzen

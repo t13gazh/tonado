@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { t } from '$lib/i18n';
 	import Spinner from '$lib/components/Spinner.svelte';
 
@@ -43,21 +43,40 @@
 
 	$effect(() => {
 		if (phase === 'error') return;
-		progress = Math.max(progress, FLOOR[phase]);
 		const ceiling = CEILING[phase];
+		untrack(() => (progress = Math.max(progress, FLOOR[phase])));
 		const timer = setInterval(() => {
-			progress = Math.max(progress, progress + (ceiling - progress) * 0.02);
+			progress += (ceiling - progress) * 0.02;
 		}, 500);
 		return () => clearInterval(timer);
 	});
 
 	let dialog: HTMLDivElement | undefined = $state();
 	onMount(() => {
-		// Keep keyboard focus out of the page behind the overlay.
-		const main = document.querySelector('main');
-		main?.setAttribute('inert', '');
+		// Make everything except the overlay and its ancestors inert (page,
+		// nav, banners). Inert on an ancestor would disable the overlay too,
+		// so walk up and mark each level's other children instead. The node
+		// stays where Svelte put it, so Svelte can remove it again.
+		if (!dialog) return;
+		const blocked: Element[] = [];
+		let node: Element = dialog;
+		while (node.parentElement) {
+			for (const sibling of Array.from(node.parentElement.children)) {
+				if (sibling !== node && !sibling.hasAttribute('inert')) {
+					sibling.setAttribute('inert', '');
+					blocked.push(sibling);
+				}
+			}
+			node = node.parentElement;
+		}
+		return () => blocked.forEach((el) => el.removeAttribute('inert'));
+	});
+
+	// Move focus to the dialog whenever the phase changes so a screen reader
+	// announces the new state (success, error) instead of staying silent.
+	$effect(() => {
+		void phase;
 		dialog?.focus();
-		return () => main?.removeAttribute('inert');
 	});
 </script>
 
@@ -78,7 +97,7 @@
 		</h2>
 	{:else if phase === 'error'}
 		<h2 id="update-overlay-title" class="text-lg font-bold">{t('system.update_screen_error_title')}</h2>
-		<p class="text-sm text-red-400 max-w-xs">{error}</p>
+		<p class="text-sm text-red-400 max-w-xs" role="alert">{error}</p>
 		<div class="w-full max-w-xs flex flex-col gap-3">
 			<button
 				onclick={onreload}

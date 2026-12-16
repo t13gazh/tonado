@@ -398,7 +398,7 @@ export default {
 	'system.update_retry': 'Erneut versuchen',
 	'system.update_screen_title': 'Update läuft',
 	'system.update_screen_error_title': 'Update nicht abgeschlossen',
-	'system.update_screen_hint': 'Lass die Box eingesteckt und diese Seite offen. Das dauert ein paar Minuten.',
+	'system.update_screen_hint': 'Lass die Box eingesteckt und diese Seite offen. Das dauert meist ein bis drei Minuten.',
 	'auth.session_expired_title': 'Du wurdest abgemeldet',
 	'auth.session_expired_text': 'Nach 5 Minuten ohne Bedienung meldet sich die App aus Sicherheitsgründen ab. Bitte melde dich erneut an.',
 	'auth.session_expired_ok': 'OK',

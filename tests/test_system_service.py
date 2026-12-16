@@ -237,7 +237,11 @@ async def test_concurrent_apply_second_call_is_refused(svc: SystemService) -> No
         results = await asyncio.gather(svc.apply_update(), svc.apply_update())
 
     assert results[0]["success"] is True
-    assert results[1] == {"success": False, "error": UPDATE_ALREADY_RUNNING_ERROR}
+    assert results[1] == {
+        "success": False,
+        "already_running": True,
+        "error": UPDATE_ALREADY_RUNNING_ERROR,
+    }
     assert peak == 1, f"update calls must be serialised, saw {peak} concurrent subprocesses"
 
 

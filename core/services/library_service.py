@@ -59,18 +59,18 @@ def validate_folder_name(name: str) -> str:
     Returns the trimmed name. Raises InvalidFolderName on any violation.
     """
     if not name:
-        raise InvalidFolderName("Folder name must not be empty")
+        raise InvalidFolderName("Bitte gib einen Namen ein.")
     trimmed = name.strip()
     if not trimmed:
-        raise InvalidFolderName("Folder name must not be empty")
+        raise InvalidFolderName("Bitte gib einen Namen ein.")
     if trimmed in (".", ".."):
-        raise InvalidFolderName("Folder name must not be '.' or '..'")
+        raise InvalidFolderName("Dieser Name geht nicht. Bitte wähle einen anderen.")
     if ".." in Path(trimmed).parts:
-        raise InvalidFolderName("Folder name must not contain '..'")
+        raise InvalidFolderName("Dieser Name geht nicht. Bitte wähle einen anderen.")
     if _FORBIDDEN_CHARS.search(trimmed):
-        raise InvalidFolderName("Folder name contains forbidden characters")
+        raise InvalidFolderName("Im Namen sind Zeichen, die nicht gehen. Buchstaben, Zahlen, Leerzeichen und Bindestriche sind sicher.")
     if trimmed.upper().split(".")[0] in _WINDOWS_RESERVED:
-        raise InvalidFolderName("Folder name is reserved")
+        raise InvalidFolderName("Dieser Name ist vom System belegt. Bitte wähle einen anderen.")
     return trimmed
 
 

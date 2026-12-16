@@ -40,6 +40,13 @@ function toApiError(err: unknown, status?: number): ApiError {
 	if (status === 404) return new ApiError(String(err), 404, t('error.not_found'));
 	if (status === 429) return new ApiError(String(err), 429, t('error.rate_limited'));
 	if (status !== undefined && status >= 500) return new ApiError(String(err), status, t('error.server'));
+	// Deliberate rejections (400/409/415/422): the backend's detail is written for
+	// parents and says more than a generic line ever could ("Diese Liste ist noch
+	// leer."). Anything else keeps the mapped message.
+	if (status !== undefined && [400, 409, 415, 422].includes(status)) {
+		const detail = err instanceof Error ? err.message.trim() : String(err).trim();
+		if (detail) return new ApiError(detail, status, detail);
+	}
 	// Generic
 	return new ApiError(String(err), status ?? 0, t('error.generic'));
 }

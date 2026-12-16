@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { setupApi, player, type HardwareAudioOutput } from '$lib/api';
+	import { ApiError, setupApi, player, type HardwareAudioOutput } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 
@@ -75,7 +75,7 @@
 
 			onAudioChange(output.device);
 		} catch (e) {
-			onError(e instanceof Error ? e.message : t('setup.audio_setup_failed'));
+			onError(e instanceof ApiError ? e.userMessage : t('setup.audio_setup_failed'));
 		}
 	}
 </script>

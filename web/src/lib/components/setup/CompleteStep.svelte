@@ -11,7 +11,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n';
-	import { setupApi, type HardwareDetection, type SystemInfoData, type WifiStatus } from '$lib/api';
+	import { ApiError, setupApi, type HardwareDetection, type SystemInfoData, type WifiStatus } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 	import QRCode from '$lib/components/setup/QRCode.svelte';
@@ -86,7 +86,7 @@
 			await setupApi.complete('offline');
 			offlineDone = true;
 		} catch (e) {
-			offlineError = e instanceof Error ? e.message : t('setup.complete_finish_failed');
+			offlineError = e instanceof ApiError ? e.userMessage : t('setup.complete_finish_failed');
 		} finally {
 			offlineFinishing = false;
 		}
@@ -186,7 +186,7 @@
 			watchForFailure(ssid);
 			status = 'switching';
 		} catch (e) {
-			testError = e instanceof Error ? e.message : t('setup.wifi_error');
+			testError = e instanceof ApiError ? e.userMessage : t('setup.wifi_error');
 			status = 'failed';
 		} finally {
 			starting = false;

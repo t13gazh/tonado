@@ -49,7 +49,7 @@ async def create_playlist(
     require_tier(request, AuthTier.PARENT, auth)
     name = req.name.strip()
     if not name:
-        raise HTTPException(400, "Name must not be empty")
+        raise HTTPException(400, "Bitte gib einen Namen ein.")
     try:
         p = await svc.create_playlist(name)
     except DuplicatePlaylistName:
@@ -72,7 +72,7 @@ async def rename_playlist(
     require_tier(request, AuthTier.PARENT, auth)
     new_name = req.name.strip()
     if not new_name:
-        raise HTTPException(400, "Name must not be empty")
+        raise HTTPException(400, "Bitte gib einen Namen ein.")
     try:
         renamed = await svc.rename_playlist(playlist_id, new_name)
     except DuplicatePlaylistName:
@@ -146,7 +146,7 @@ async def play_playlist(
     if p is None:
         raise HTTPException(404, "Playlist not found")
     if not p.items:
-        raise HTTPException(400, "Playlist is empty")
+        raise HTTPException(400, "Diese Liste ist noch leer.")
 
     # Collect all content paths and play as queue
     paths = [item.content_path for item in p.items]

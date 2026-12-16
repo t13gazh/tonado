@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Keine englischen Entwicklermeldungen mehr auf dem Bildschirm.** An acht Stellen zeigte die App den rohen Text aus dem Hintergrund statt der deutschen Fassung — Eltern lasen dann Sätze wie `kind must be 'folder' or 'track'` oder `Setup already completed. Use reset endpoint to re-run.`. Die Stellen nutzen jetzt die aufbereitete Meldung. Gleichzeitig sind die Meldungen, die eine bewusste Ablehnung begründen, auf Deutsch umgestellt und werden wieder im Wortlaut gezeigt, statt durch ein allgemeines „Etwas ist schiefgelaufen" ersetzt zu werden: Wer eine leere Liste abspielen will, liest jetzt „Diese Liste ist noch leer." Beim Umbenennen eines Ordners mit unerlaubten Zeichen kam bisher wörtlich „Folder name contains forbidden characters" an.
+- **Eine beschädigte Sicherung meldet sich verständlich.** Bisher erschien die Prüfliste des Programms im Klartext (`Invalid backup: playlists[0].items[2]: missing or empty 'content_path'`). Jetzt steht dort, dass die Datei beschädigt ist und eine andere gewählt werden soll; der technische Grund landet im Protokoll, wo er bei der Fehlersuche hilft.
+
 ## [0.4.9-beta] — 2026-12-16
 
 ### Hinzugefügt

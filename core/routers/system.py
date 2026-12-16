@@ -518,14 +518,14 @@ async def import_backup(
 ) -> dict:
     require_tier(request, AuthTier.EXPERT, auth)
     if not file.filename or not file.filename.endswith(".json"):
-        raise HTTPException(400, "Only JSON files allowed")
+        raise HTTPException(400, "Es werden nur Sicherungsdateien angenommen (Endung .json).")
 
     # Read at most max+1 so we can detect oversize without buffering a
     # hostile 500 MB upload into RAM on a low-end Pi.
     try:
         content = await file.read(_BACKUP_MAX_BYTES + 1)
     except Exception:
-        raise HTTPException(400, "Could not read backup file")
+        raise HTTPException(400, "Die Sicherungsdatei konnte nicht gelesen werden.")
 
     if len(content) > _BACKUP_MAX_BYTES:
         raise HTTPException(
@@ -536,15 +536,22 @@ async def import_backup(
     try:
         data = json.loads(content)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        raise HTTPException(400, "Invalid backup file")
+        raise HTTPException(400, "Das ist keine gültige Sicherungsdatei.")
 
     if "version" not in data:
-        raise HTTPException(400, "Not a valid Tonado backup")
+        raise HTTPException(400, "Diese Datei stammt nicht von Tonado.")
 
     try:
         counts = await svc.import_backup(data)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        # The validator names the offending field ("playlists[0].items[2]: ...").
+        # That belongs in the log, not on a parent's screen.
+        logger.warning("Backup rejected: %s", e)
+        raise HTTPException(
+            400,
+            "Diese Sicherung ist beschädigt und kann nicht eingespielt werden. "
+            "Bitte nimm eine andere Datei.",
+        )
     return {"status": "ok", "imported": counts}
 
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { t } from '$lib/i18n';
-	import { setupApi } from '$lib/api';
+	import { ApiError, setupApi } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 
@@ -20,7 +20,7 @@
 			await setupApi.complete('online');
 			done = true;
 		} catch (e) {
-			finishError = e instanceof Error ? e.message : t('setup.complete_finish_failed');
+			finishError = e instanceof ApiError ? e.userMessage : t('setup.complete_finish_failed');
 		} finally {
 			finishing = false;
 		}

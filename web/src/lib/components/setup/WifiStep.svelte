@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { setupApi, type WifiNetwork, type WifiScanSource, type WifiStatus } from '$lib/api';
+	import { ApiError, setupApi, type WifiNetwork, type WifiScanSource, type WifiStatus } from '$lib/api';
 	import { onMount, tick } from 'svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Icon from '$lib/components/Icon.svelte';
@@ -89,7 +89,7 @@
 		} catch (e) {
 			// A scan failure is NOT fatal — the manual SSID path still works.
 			scanFailed = true;
-			onError(e instanceof Error ? e.message : t('setup.wifi_scan_failed'));
+			onError(e instanceof ApiError ? e.userMessage : t('setup.wifi_scan_failed'));
 		} finally {
 			wifiScanning = false;
 		}

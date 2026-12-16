@@ -374,7 +374,11 @@ async def test_backup_import_malformed_schema(client):
     resp = await c.post("/api/system/restore", headers=headers,
                         files={"file": ("backup.json", bad_backup, "application/json")})
     assert resp.status_code == 400
-    assert "Invalid backup" in resp.json()["detail"]
+    # The parent gets a sentence they can act on; the field-level reason goes
+    # to the log instead (see restore_backup in core/routers/system.py).
+    detail = resp.json()["detail"]
+    assert "beschädigt" in detail
+    assert "playlists[" not in detail
 
 
 # --- Auth-Matrix ---
@@ -1355,6 +1359,10 @@ async def test_rename_folder_invalid_name(client, tmp_path: Path):
             headers=headers,
         )
         assert resp.status_code == 400, f"accepted bad name {bad!r}"
+        # The rejection reaches the parent verbatim, so it must be written for
+        # them -- not the validator's own English wording.
+        detail = resp.json()["detail"]
+        assert "Folder name" not in detail, f"developer wording shown: {detail!r}"
 
     # Empty/whitespace-only — pydantic rejects empty (422); whitespace trims to
     # empty which raises InvalidFolderName → 400.

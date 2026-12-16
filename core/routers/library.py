@@ -54,13 +54,13 @@ def _safe_path(folder_name: str, svc: LibraryService) -> str:
     """
     # Reject any path component that is ".."
     if ".." in Path(folder_name).parts:
-        raise HTTPException(400, "Invalid folder name")
+        raise HTTPException(400, "Diesen Ordner gibt es hier nicht.")
 
     # Resolve and verify the path stays within media_dir
     resolved = (svc.media_dir / folder_name).resolve()
     media_resolved = svc.media_dir.resolve()
     if not str(resolved).startswith(str(media_resolved)):
-        raise HTTPException(400, "Invalid folder name")
+        raise HTTPException(400, "Diesen Ordner gibt es hier nicht.")
 
     return folder_name
 
@@ -119,16 +119,16 @@ def _resolve_library_path(relative: str, svc: LibraryService) -> Path:
     Raises HTTPException 400 for traversal attempts or paths outside media_dir.
     """
     if not relative or ".." in Path(relative).parts:
-        raise HTTPException(400, "Invalid path")
+        raise HTTPException(400, "Das gibt es hier nicht.")
     # Reject absolute paths and null bytes.
     if "\x00" in relative or Path(relative).is_absolute():
-        raise HTTPException(400, "Invalid path")
+        raise HTTPException(400, "Das gibt es hier nicht.")
     resolved = (svc.media_dir / relative).resolve()
     media_resolved = svc.media_dir.resolve()
     try:
         resolved.relative_to(media_resolved)
     except ValueError:
-        raise HTTPException(400, "Invalid path")
+        raise HTTPException(400, "Das gibt es hier nicht.")
     return resolved
 
 
@@ -155,7 +155,7 @@ async def cover_by_path(
     For tracks: extracts embedded cover art from tags.
     """
     if kind not in ("folder", "track"):
-        raise HTTPException(400, "kind must be 'folder' or 'track'")
+        raise HTTPException(400, "Das gibt es hier nicht.")
 
     abs_path = _resolve_library_path(path, svc)
 
@@ -237,7 +237,7 @@ async def create_folder(
     # Sanitize folder name
     safe_name = name.strip().replace("/", "_").replace("\\", "_")
     if not safe_name:
-        raise HTTPException(400, "Invalid folder name")
+        raise HTTPException(400, "Diesen Ordner gibt es hier nicht.")
     folder = svc.create_folder(safe_name)
     return folder.to_dict()
 
@@ -433,11 +433,11 @@ async def upload_file(
     _safe_path(folder_name, svc)
 
     if not file.filename:
-        raise HTTPException(400, "No filename provided")
+        raise HTTPException(400, "Es wurde keine Datei ausgewählt.")
 
     safe_filename = _sanitize_filename(file.filename)
     if not safe_filename or safe_filename in (".", ".."):
-        raise HTTPException(400, "Invalid filename")
+        raise HTTPException(400, "Dieser Dateiname geht nicht.")
     target = svc.get_upload_path(folder_name, safe_filename)
 
     allowed = {".mp3", ".ogg", ".flac", ".wav", ".m4a", ".aac", ".opus",
@@ -467,7 +467,7 @@ async def upload_cover(
     _safe_path(folder_name, svc)
 
     if not file.filename:
-        raise HTTPException(400, "No filename provided")
+        raise HTTPException(400, "Es wurde keine Datei ausgewählt.")
 
     # Reuse the upload sanitiser — even though we write a fixed basename
     # (cover.<ext>), the suffix is derived from the user-controlled name

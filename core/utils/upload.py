@@ -29,7 +29,7 @@ async def stream_to_disk(
         HTTPException: On validation failure or write error.
     """
     if not file.filename:
-        raise HTTPException(400, "No filename provided")
+        raise HTTPException(400, "Es wurde keine Datei ausgewählt.")
 
     suffix = Path(file.filename).suffix.lower()
     if suffix not in allowed_extensions:

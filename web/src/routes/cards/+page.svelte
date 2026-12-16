@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import { cards, config, type CardMapping, type ContentType } from '$lib/api';
+	import { ApiError, cards, config, type CardMapping, type ContentType } from '$lib/api';
 	import { onMount, tick } from 'svelte';
 	import ContentPicker from '$lib/components/ContentPicker.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
@@ -72,7 +72,7 @@
 		try {
 			allCards = await cards.list();
 		} catch (e) {
-			if (!isBackendOffline()) error = e instanceof Error ? e.message : t('general.error');
+			if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('general.error');
 		} finally {
 			loading = false;
 		}

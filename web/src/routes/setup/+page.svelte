@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { setupApi, systemApi, config, buttonsApi, cards, type HardwareDetection, type WifiStatus, type SystemInfoData, type ContentType } from '$lib/api';
+	import { ApiError, setupApi, systemApi, config, buttonsApi, cards, type HardwareDetection, type WifiStatus, type SystemInfoData, type ContentType } from '$lib/api';
 	import { goto } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
@@ -170,7 +170,7 @@
 			hardware = hw;
 			sysInfo = info;
 		}
-		catch (e) { if (!backendDown) error = e instanceof Error ? e.message : t('setup.hardware_detect_failed'); }
+		catch (e) { if (!backendDown) error = e instanceof ApiError ? e.userMessage : t('setup.hardware_detect_failed'); }
 		finally { detectingHardware = false; }
 	}
 

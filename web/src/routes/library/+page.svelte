@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import { library, streams, playlistsApi, type MediaFolder, type RadioStation, type PodcastInfo, type PlaylistSummary } from '$lib/api';
+	import { ApiError, library, streams, playlistsApi, type MediaFolder, type RadioStation, type PodcastInfo, type PlaylistSummary } from '$lib/api';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { isBackendOffline, isStorageCritical, isStorageLow, getHealth } from '$lib/stores/health.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
@@ -40,7 +40,7 @@
 
 	onMount(() => { loadFolders(); loadRadio(); loadPodcasts(); loadPlaylists(); });
 
-	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof Error ? e.message : String(e); }
+	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : String(e); }
 	function onError(msg: string) { error = msg; }
 	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); } catch (e) { setError(e); } finally { loadingFolders = false; } }
 	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); } catch (e) { setError(e); } finally { loadingRadio = false; } }

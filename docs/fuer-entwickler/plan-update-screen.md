@@ -33,10 +33,10 @@ Beim Update sieht man eine eigene Vollbild-Ansicht. Man kann währenddessen nich
 | 5 | Nach Erfolg frisch neu laden (Service Worker liefert sonst die alte Oberfläche) | erledigt, im Browser nicht eigens belegt |
 | 6 | Texte de/en, Abschnitt in `UI-GUIDELINES.md` | erledigt |
 | 7 | Frontend-Check/Build, E2E (Playwright, gemockt) | erledigt (Build in den Scratchpad, nicht ins Repo) |
-| 8 | Code-Review, UI-Review, Fixes | UI-Review erledigt und eingearbeitet (Overlay war durch `inert` auf `<main>` selbst bedienungslos, behoben); Code-Review läuft |
-| 9 | `CHANGELOG.md`, Backlog-Text anpassen | CHANGELOG erledigt, Backlog offen |
+| 8 | Code-Review, UI-Review, Fixes | erledigt. Funde: Overlay war durch `inert` auf `<main>` selbst bedienungslos; der Versuch, es nach `<body>` zu verschieben, ließ es nach dem Update stehen. Jetzt `inert` auf allen Geschwistern der Vorfahrenkette. Zweitstart zeigt nur einen Hinweis. Bewusst nicht: Sperre über den Neustart hinaus (Sekundenfenster, könnte bei missglücktem Neustart jedes Update sperren) |
+| 9 | `CHANGELOG.md`, Backlog-Text anpassen | CHANGELOG erledigt; Backlog-Eintrag bleibt offen, bis die Box ihn bestätigt |
 | 10 | Test auf der Testbox (Box eine Version zurück, Oberfläche per tar, Tab offen lassen, Update auslösen) | blockiert: SSH-Schlüssel der Box passt nicht zum bekannten (zwei Boxen als `tonado.local`?), Experten-PIN und Ansage des Dienst-Neustarts nötig |
-| 11 | Abschlussprüfung am Endstand | offen |
+| 11 | Abschlussprüfung am Endstand | Backend-Tests, svelte-check, Browsertests (3 Szenarien), Umlaut-Prüfung am Endstand durchgelaufen; voller Backend-Lauf siehe Bericht |
 
 ## Bekannte Grenzen
 

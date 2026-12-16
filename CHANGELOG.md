@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Die Figuren-Seite nutzt den neuen gemeinsamen Knopf.** Bisher baute fast jede Stelle der App ihre eigene Knopf-Variante (gemessen: 146 von 171 in 99 verschiedenen Fassungen) — mit der Folge, dass 49 Knöpfe gar keine Rückmeldung beim Darüberfahren hatten und 15 beim Gesperrtsein zwar blass wurden, aber den Mauszeiger nicht änderten. Auf der Figuren-Seite kommen jetzt alle Knöpfe aus einem Baustein, der Mindestgröße, Rückmeldung, Sperrzustand und Tastatur-Fokus immer mitbringt. Sichtbar wird das an den Klickzielen: „Neue Figur", „Abbrechen", „Speichern" und „Figur löschen" sind von 36 bis 41 auf 44 Pixel Höhe gewachsen. Der ausgegraute „Neue Figur"-Knopf war bisher eine zweite, von Hand gepflegte Kopie des Knopfinhalts — die entfällt.
+
 ### Behoben
 
 - **„Bewegung reduzieren“ wirkt jetzt überall.** Wer am Handy eingestellt hat, dass sich weniger bewegen soll, sah trotzdem drehende, pulsierende und wandernde Elemente: Die Oberfläche hielt sich nur an neun von rund dreißig bewegten Stellen daran. Jetzt steht die Regel einmal zentral — Drehen, Blinken und Wandern hören auf, ein sanftes Pulsieren bleibt in langsamer Form erhalten, damit „es passiert gerade etwas“ noch lesbar ist. Der Lauftext für lange Titel wird eigens abgeschaltet, weil er per Programm gesetzt wird und sich einer Stilregel entzieht. Im Browser gemessen und mit entfernter Regel gegengeprüft.

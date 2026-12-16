@@ -6,6 +6,7 @@
 	import ContentPicker from '$lib/components/ContentPicker.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import OfflineState from '$lib/components/OfflineState.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import { isBackendOffline, isRfidAvailable } from '$lib/stores/health.svelte';
 
 	function trapFocus(node: HTMLElement) {
@@ -128,26 +129,14 @@
 	<!-- Header -->
 	<div class="flex items-center justify-between mb-4">
 		<h1 class="text-xl font-bold text-text">{t('card.title')}</h1>
-		{#if isRfidAvailable()}
-			<a
-				href="/cards/wizard"
-				class="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors"
-			>
-				<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-					<path d="M12 5v14M5 12h14"/>
-				</svg>
-				{t('card.add')}
-			</a>
-		{:else}
-			<span
-				class="flex items-center gap-2 px-4 py-2 bg-surface-lighter text-text-muted rounded-lg text-sm font-medium opacity-50 cursor-not-allowed"
-			>
-				<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-					<path d="M12 5v14M5 12h14"/>
-				</svg>
-				{t('card.add')}
-			</span>
-		{/if}
+		<!-- One call instead of a link and a greyed-out copy of its contents:
+		     a disabled link is rendered as a disabled button by the component. -->
+		<Button href="/cards/wizard" disabled={!isRfidAvailable()}>
+			<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+				<path d="M12 5v14M5 12h14"/>
+			</svg>
+			{t('card.add')}
+		</Button>
 	</div>
 
 	{#if isRfidAvailable() === false}
@@ -170,7 +159,7 @@
 	{:else if error}
 		<div class="text-center py-20">
 			<p class="text-red-400 mb-2">{error}</p>
-			<button onclick={loadCards} class="text-primary text-sm">{t('general.retry')}</button>
+			<Button variant="link" size="sm" onclick={loadCards}>{t('general.retry')}</Button>
 		</div>
 	{:else if allCards.length === 0}
 		<div class="text-center py-20 text-text-muted">
@@ -206,6 +195,10 @@
 					</div>
 
 					<!-- Actions -->
+					<!-- Not a <Button>: this one floats on top of the cover and needs a
+					     translucent, blurred surface no variant provides. It is the only
+					     control of its kind in the app, so a variant for it would be a
+					     variant with one user. Keep it by hand, and keep the 44 px. -->
 					<div class="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
 						<button
 							onclick={() => startEdit(card)}
@@ -262,32 +255,28 @@
 			</div>
 
 			<div class="flex gap-3 pt-4">
-				<button
-					onclick={() => (editingCard = null)}
-					class="flex-1 px-4 py-2.5 bg-surface border border-surface-lighter rounded-lg text-text-muted text-sm font-medium"
-				>
-					{t('general.cancel')}
-				</button>
-				<button
-					onclick={saveEdit}
-					disabled={!editName.trim() || !editContentPath.trim()}
-					class="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-light disabled:opacity-50 rounded-lg text-white text-sm font-medium transition-colors"
-				>
-					{t('general.save')}
-				</button>
+				<div class="flex-1">
+					<Button variant="secondary" full onclick={() => (editingCard = null)}>{t('general.cancel')}</Button>
+				</div>
+				<div class="flex-1">
+					<Button full onclick={saveEdit} disabled={!editName.trim() || !editContentPath.trim()}>
+						{t('general.save')}
+					</Button>
+				</div>
 			</div>
 
 			<!-- Danger zone: delete this card -->
 			<div class="mt-4 pt-4 border-t border-surface-lighter">
-				<button
+				<Button
+					variant="danger-soft"
+					full
 					onclick={() => { if (editingCard) { deletingCard = editingCard; editingCard = null; } }}
-					class="w-full px-4 py-2.5 bg-red-500/20 hover:bg-red-500/30 rounded-lg text-red-400 text-sm font-medium transition-colors inline-flex items-center justify-center gap-2"
 				>
 					<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 						<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/>
 					</svg>
 					{t('card.delete')}
-				</button>
+				</Button>
 			</div>
 		</div>
 	</div>
@@ -310,18 +299,12 @@
 			<p class="text-sm text-text-muted mb-4">{t('card.delete_confirm', { name: deletingCard.name })}</p>
 
 			<div class="flex gap-3">
-				<button
-					onclick={() => (deletingCard = null)}
-					class="flex-1 px-4 py-2.5 bg-surface border border-surface-lighter rounded-lg text-text-muted text-sm font-medium"
-				>
-					{t('general.cancel')}
-				</button>
-				<button
-					onclick={confirmDelete}
-					class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-lg text-white text-sm font-medium transition-colors"
-				>
-					{t('general.delete')}
-				</button>
+				<div class="flex-1">
+					<Button variant="secondary" full onclick={() => (deletingCard = null)}>{t('general.cancel')}</Button>
+				</div>
+				<div class="flex-1">
+					<Button variant="danger" full onclick={confirmDelete}>{t('general.delete')}</Button>
+				</div>
 			</div>
 		</div>
 	</div>

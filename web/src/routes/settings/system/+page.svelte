@@ -258,6 +258,15 @@
 			updating = false;
 			await pollForRestart(targetVersion);
 		} catch (e) {
+			// No HTTP answer at all (0 = unreachable, 408 = timeout): the service
+			// restarts itself before it can reply, which cuts this very request.
+			// Not an error: wait for the box to come back with the new version.
+			if (e instanceof ApiError && (e.status === 0 || e.status === 408)) {
+				updatePhase = 'restarting';
+				updating = false;
+				await pollForRestart(expectedVersion);
+				return;
+			}
 			updatePhase = 'error';
 			// The app logs out after 5 idle minutes; a retry then arrives
 			// without a token and is refused. That is not a lost connection.
@@ -515,6 +524,9 @@
 										{t('system.update_phase_verifying')}
 									{/if}
 								</p>
+								{#if updatePhase === 'restarting'}
+									<p class="text-xs text-text-muted text-center max-w-xs">{t('system.update_restart_hint')}</p>
+								{/if}
 								{#if updateStatus?.current_version && updateStatus?.remote_version}
 									<p class="text-xs text-text-muted">{updateStatus.current_version} → {updateStatus.remote_version}</p>
 								{/if}

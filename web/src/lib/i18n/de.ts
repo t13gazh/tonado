@@ -391,6 +391,7 @@ export default {
 	'system.update_error': 'Fehler: {error}',
 	'system.update_phase_applying': 'Wird installiert …',
 	'system.update_phase_restarting': 'Neustart läuft …',
+	'system.update_restart_hint': 'Die Verbindung bricht dabei kurz ab. Das ist normal, die Seite geht danach von selbst weiter.',
 	'system.update_phase_verifying': 'Wird geprüft …',
 	'system.update_no_changes': 'Box ist bereits aktuell (v{version})',
 	'system.update_timeout_hint': 'Die Box antwortet noch nicht. Lade die Seite neu — oder trenne kurz die Stromzufuhr.',

@@ -10,6 +10,10 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Was du sonst merkst
+
+- Nach einem Update zeigt die App keinen Fehler mehr, wenn die Box kurz neu startet. Sie sagt, dass die Verbindung kurz abbricht, und zeigt danach, dass das Update geklappt hat.
+
 ## [0.4.7-beta] — 2026-12-16
 
 ### Was du sonst merkst

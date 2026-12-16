@@ -392,6 +392,7 @@ export default {
 	'system.update_error': 'Error: {error}',
 	'system.update_phase_applying': 'Installing …',
 	'system.update_phase_restarting': 'Restarting …',
+	'system.update_restart_hint': 'The connection drops briefly. That is normal, this page continues by itself.',
 	'system.update_phase_verifying': 'Verifying …',
 	'system.update_no_changes': 'Already up to date (v{version})',
 	'system.update_timeout_hint': 'The box hasn\'t responded yet. Reload the page — or briefly disconnect power.',

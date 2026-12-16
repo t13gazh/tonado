@@ -10,6 +10,7 @@
 #   1. Junk-file guard  — staged 0-byte files in the repo root
 #   2. Private-sibling  — the internal repo's name must not land here
 #   3. Doc-consistency  — tools/check_docs.py, documentation against code
+#   4. Button guard     — no new hand-built buttons beside the shared one
 
 set -euo pipefail
 
@@ -167,5 +168,55 @@ if [[ "${SKIP_DOC_CHECK:-0}" != "1" ]]; then
   fi
 fi
 # --- /Doc-consistency guard ------------------------------------------------
+
+# --- Button guard ----------------------------------------------------------
+# Keeps the shared button from being rebuilt by hand. Measured before it
+# existed: 171 buttons, 146 with their own class chain, in 99 different
+# chains, 49 of them without any hover state. The project already had a
+# 548-line design guideline saying otherwise -- a document cannot hold a line,
+# a failing check can.
+#
+# It compares against tools/button-usage-baseline.json, so it does not demand
+# that everything be migrated at once: it fails only on a NEW hand-built
+# button, or a file that is not in the baseline at all. Migrating lowers a
+# number, which is always allowed:
+#   node tools/check-button-usage.mjs --update
+#
+# Bypass (rare, document why -- e.g. a one-off control no variant fits):
+#   SKIP_BUTTON_CHECK=1 git commit ...
+if [[ "${SKIP_BUTTON_CHECK:-0}" != "1" ]]; then
+  svelte_staged=0
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      web/build/*) ;;
+      web/src/*.svelte) svelte_staged=1 ;;
+    esac
+  done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+  if [[ $svelte_staged -eq 1 ]]; then
+    if ! command -v node >/dev/null 2>&1; then
+      echo "  Hinweis: kein node gefunden, Knopf-Pruefung uebersprungen." >&2
+    elif ! node tools/check-button-usage.mjs; then
+      {
+        echo
+        echo "  Tonado button guard"
+        echo "  -------------------"
+        echo "  Dieser Commit baut einen Knopf von Hand, statt den gemeinsamen"
+        echo "  Baustein zu nutzen (Befunde oben)."
+        echo
+        echo "    import Button from '\$lib/components/ui/Button.svelte';"
+        echo
+        echo "  Wurde stattdessen eine Stelle migriert, Baseline nachziehen:"
+        echo "    node tools/check-button-usage.mjs --update"
+        echo
+        echo "  Bypass (nur mit Grund):"
+        echo "    SKIP_BUTTON_CHECK=1 git commit ..."
+        echo
+      } >&2
+      exit 1
+    fi
+  fi
+fi
+# --- /Button guard ---------------------------------------------------------
 
 exit 0

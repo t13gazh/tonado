@@ -40,8 +40,10 @@ done
 
 echo
 echo "Tonado hooks installed:"
-echo "  pre-commit  junk files, internal repo name, documentation against code"
+echo "  pre-commit  junk files, internal repo name, documentation against code,"
+echo "              no new hand-built buttons beside the shared one"
 echo "  commit-msg  CHANGELOG entry for feat/fix, internal repo name"
 echo
 echo "Bypass (rare, with a reason):"
-echo "  SKIP_DOC_CHECK=1 / SKIP_JUNK_CHECK=1 / SKIP_PRIVATE_CHECK=1 git commit ..."
+echo "  SKIP_DOC_CHECK=1 / SKIP_JUNK_CHECK=1 / SKIP_PRIVATE_CHECK=1 /"
+echo "  SKIP_BUTTON_CHECK=1 git commit ..."

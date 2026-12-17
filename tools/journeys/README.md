@@ -33,6 +33,15 @@ curl -X POST http://127.0.0.1:8080/api/setup/complete -H "Content-Type: applicat
 `busy.mjs` stellt sich diese Vorbedingungen selbst her, inklusive Experten-PIN `9999` — sonst
 scheiterte er an einer fehlenden Anmeldung und sah aus wie ein Fehler im Produkt.
 
+`sheet.mjs` braucht eine **noch nicht eingerichtete** Box: Der Hilfe-Knopf sitzt im Assistenten, und
+`/setup` schickt eine fertige Box sofort auf die Startseite. Der Weg schließt die Einrichtung selbst
+ab, bevor er zur Bibliothek weitergeht — also eine frische Wegwerf-Datenbank je Lauf:
+
+```bash
+TONADO_DB_PATH=/tmp/blatt.db .venv/Scripts/uvicorn core.main:app --port 8080
+TONADO_APP=http://localhost:5204 node tools/journeys/sheet.mjs
+```
+
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.
 
 Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ablegen:

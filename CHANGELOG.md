@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Anmeldung und Hilfe liegen jetzt richtig obenauf.** Beide Flächen waren von Hand gebaut, und keine von ihnen legte die Seite dahinter still: Man konnte mit der Tabulatortaste hinter das Fenster wandern und dort Knöpfe bedienen. Nach dem Schließen der Anmeldung sprang die Tastatur-Auswahl an den Seitenanfang statt zurück zum Knopf, und wer einmal neben das Fenster getippt hatte, bei dem schloss Escape gar nichts mehr. Das übernimmt jetzt der Browser selbst.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

@@ -29,7 +29,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 **Updates**
 
 - [ ] Update absichern: Die Box zieht per `git pull` vom Zweig `release` (siehe `docs/fuer-entwickler/release-prozess.md`); noch offen sind signierte Tags bzw. eine Prüfsumme
-- [ ] Rollback, wenn die Box nach einem Update nicht startet
+- [ ] Rollback, wenn die Box nach einem Update nicht startet. **Vor dem 1.0-Image.** Ein Update, das beim Einspielen scheitert, geht schon heute zurück; nicht abgedeckt ist eine neue Version, die sauber eingespielt wird und dann nicht startet. Weg: letzte funktionierende Version merken und nach mehreren Fehlstarts dorthin zurückgehen (braucht eine Systemdatei)
 - [ ] Update per USB-Stick
 - [ ] **Update als eigene Vollbild-Ansicht mit echtem Fortschritt** (Befund beim Gerätetest 2026-12-15, 0.4.3 → 0.4.4). Heute läuft das Update als Zeile in den Systemeinstellungen. Gewünscht:
   - Eigene Vollbild-Ansicht, sobald das Update startet. Währenddessen lässt sich in den Einstellungen nichts anderes anklicken (kein Zurück in die Einstellungen, keine zweite Aktion).

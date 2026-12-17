@@ -72,6 +72,7 @@
 		});
 	}
 
+
 	function toggleMute() {
 		if (muted) {
 			muted = false;

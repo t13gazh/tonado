@@ -16,6 +16,13 @@
 	 * Two of the three also had no name at all: a heading stood above them,
 	 * which a screen reader does not connect to the control. `label` is
 	 * required here for that reason.
+	 *
+	 * Both `change` and `pointerup` report the settled value, on purpose.
+	 * `change` alone looked cleaner and measurably broke saving: a drag in a
+	 * headless browser produced no `change` at all and therefore no save. Two
+	 * paths into one callback means the caller can be asked twice for the same
+	 * value — whoever saves has to ignore a value that is already stored. The
+	 * settings page does that against the value it last confirmed.
 	 */
 	let {
 		value,
@@ -36,7 +43,7 @@
 		label: string;
 		/** Every move, while the finger is still down. */
 		onInput: (value: number) => void;
-		/** Let go, or the keyboard settled on a value — the moment to save. */
+		/** The value settled on something new — the moment to save. */
 		onCommit?: (value: number) => void;
 		/** Finger went down. The player uses it to stop following the box
 		 * while someone is dragging. */

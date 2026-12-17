@@ -160,12 +160,24 @@
 	 * notice is gone.
 	 */
 	async function saveSetting(key: string, value: unknown, restore?: () => void) {
+		// Nichts zu tun, wenn genau das schon gespeichert oder gerade unterwegs
+		// ist. Ein Schieberegler meldet den fertigen Wert zweimal — einmal als
+		// `change`, einmal beim Loslassen —, und ein Tipp, der den Wert gar
+		// nicht bewegt, meldete ihn ebenfalls. Gemessen: ein Zug schickte zwei
+		// Anfragen und zwei „Gespeichert", ein Tipp ohne Bewegung eine.
+		//
+		// Der Vermerk muss VOR dem Warten stehen: beide Meldungen kommen an,
+		// bevor die erste Antwort da ist. Bei einem Fehlschlag wird er wieder
+		// zurückgenommen, damit ein zweiter Versuch mit demselben Wert durchgeht.
+		const vorher = bestaetigt[key];
+		if (vorher === value) return;
+		bestaetigt[key] = value;
 		try {
 			await config.set(key, value);
-			bestaetigt[key] = value;
 			saveError = '';
 			addToast(t('settings.saved'), 'success');
 		} catch (e) {
+			bestaetigt[key] = vorher;
 			restore?.();
 			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
 			addToast(saveError, 'error');
@@ -448,6 +460,7 @@
 		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.max_volume')}</h2>
 			<div class="flex items-center gap-3">
+				<div class="flex-1">
 				<Slider
 					value={maxVolume}
 					min={10}
@@ -456,17 +469,20 @@
 					onInput={(v) => (maxVolume = v)}
 					onCommit={() => saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume))}
 				/>
+				</div>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{maxVolume}</span>
 			</div>
 
 			<h2 class="text-sm font-semibold mt-4 mb-3">{t('settings.startup_volume')}</h2>
 			<div class="flex items-center gap-3">
+				<div class="flex-1">
 				<Slider
 					value={startupVolume}
 					label={t('settings.startup_volume')}
 					onInput={(v) => (startupVolume = v)}
 					onCommit={() => saveSetting('player.startup_volume', startupVolume, () => (startupVolume = (bestaetigt['player.startup_volume'] as number) ?? startupVolume))}
 				/>
+				</div>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{startupVolume}</span>
 			</div>
 		</Card>

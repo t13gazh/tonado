@@ -177,11 +177,14 @@ select:focus-visible {
  * input, because a 2 px offset outline gets clipped by scrolling wrappers —
  * so this one has to say for itself that it has the focus, and it says it on
  * the thumb, which is the part that moves. */
+/* Innen die dunkle Flaeche als Trenner, aussen der helle Ring. Andersherum
+ * war der Ring unsichtbar: Die innere Farbe war die des Griffs selbst, die
+ * aeussere die des Hintergrunds. */
 .tonado-slider:focus-visible::-webkit-slider-thumb {
-	box-shadow: 0 0 0 3px var(--color-primary), 0 0 0 6px var(--color-surface);
+	box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 5px var(--color-primary-light);
 }
 .tonado-slider:focus-visible::-moz-range-thumb {
-	box-shadow: 0 0 0 3px var(--color-primary), 0 0 0 6px var(--color-surface);
+	box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 5px var(--color-primary-light);
 }
 
 /* Touch feedback for interactive elements */

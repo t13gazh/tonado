@@ -24,22 +24,46 @@ const pruefe = (n, ok, d) => {
 	if (!ok) fehler++;
 };
 
-async function api(pfad, koerper) {
+let token = '';
+async function api(pfad, koerper, methode = 'POST') {
+	const kopf = { 'Content-Type': 'application/json' };
+	if (token) kopf.Authorization = `Bearer ${token}`;
 	const res = await fetch(API + pfad, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
+		method: methode,
+		headers: kopf,
 		body: JSON.stringify(koerper ?? {}),
 	});
 	return { status: res.status, json: await res.json().catch(() => null) };
 }
 
-// Die Lautstärke-Regler liegen hinter der Eltern-Anmeldung.
+// Die Lautstärke-Regler liegen hinter der Eltern-Anmeldung — und das Setzen
+// eines Werts über die API erst recht: ohne Token antwortet sie mit 401, der
+// Wert bleibt stehen und die Messung misst den alten Zustand.
 await api('/api/auth/pin', { tier: 'parent', pin: '4711' });
 await api('/api/setup/complete', {});
+token = (await api('/api/auth/login', { pin: '4711' })).json?.token ?? '';
+
+// Ausgangswerte merken, um sie am Ende zurueckzusetzen.
+const startwerte = {};
+for (const schluessel of ['player.max_volume', 'player.startup_volume']) {
+	const res = await fetch(`${API}/api/config/${schluessel}`);
+	const json = await res.json().catch(() => null);
+	if (json && json.value !== undefined) startwerte[schluessel] = json.value;
+}
 
 const browser = await starteBrowser();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
+
+// Speichervorgänge mitzählen: Ein Regler meldet den fertigen Wert über zwei
+// Wege (`change` und Loslassen), und ein Tipp ohne Bewegung meldete ihn auch.
+// Gemessen waren das zwei Anfragen je Zug und eine je Tipp.
+let speichert = [];
+page.on('request', (r) => {
+	if (['POST', 'PUT'].includes(r.method()) && r.url().includes('/api/config')) {
+		speichert.push(r.url());
+	}
+});
 
 await page.goto(APP + '/settings', { waitUntil: 'load' });
 await warte(1800);
@@ -104,16 +128,57 @@ pruefe(
 
 // Der eigentliche Beweis: ganz oben in die Flaeche tippen und sehen, ob sich
 // etwas bewegt. Vorher waere dort nichts gewesen.
+// Erst einen bekannten Ausgangswert setzen, sonst haengt die Pruefung davon
+// ab, wo der Regler zufaellig stand: Landet der Tipp genau auf dem
+// gespeicherten Wert, aendert sich nichts und nichts wird geschickt — richtig,
+// aber als Messung wertlos.
+const gesetzt = await api('/api/config/', { key: 'player.startup_volume', value: 10 }, 'PUT');
+pruefe('Ausgangswert gesetzt', gesetzt.status < 300, `HTTP ${gesetzt.status}`);
+await page.reload({ waitUntil: 'load' });
+await regler.nth(1).waitFor({ state: 'visible', timeout: 15000 });
+await warte(1200);
+
 const oben = regler.nth(1);
 const obenBox = await oben.boundingBox();
+pruefe('der zweite Regler ist messbar', !!obenBox);
 const vorher = Number(await oben.inputValue());
+speichert = [];
 await page.mouse.click(obenBox.x + obenBox.width * 0.8, obenBox.y + 3);
-await warte(1200);
+await warte(1800);
 const nachher = Number(await oben.inputValue());
 pruefe(
 	'ein Tipp am oberen Rand bewegt den Regler',
 	nachher !== vorher,
 	`${vorher} -> ${nachher} (3 px unter der Oberkante)`,
+);
+pruefe(
+	'ein Zug speichert genau einmal',
+	speichert.length === 1,
+	`${speichert.length} Anfrage(n)`,
+);
+
+// Noch einmal dieselbe Stelle: Der Wert aendert sich nicht, also ist auch
+// nichts zu speichern.
+speichert = [];
+await page.mouse.click(obenBox.x + obenBox.width * 0.8, obenBox.y + 3);
+await warte(1500);
+pruefe(
+	'ein Tipp ohne Wertaenderung speichert nicht',
+	speichert.length === 0,
+	`${speichert.length} Anfrage(n)`,
+);
+
+// Die Zahlenspalte neben dem Regler behaelt ihre Breite.
+const spalte = await oben.evaluate((el) => {
+	let zeile = el.parentElement;
+	while (zeile && !zeile.querySelector('span')) zeile = zeile.parentElement;
+	const zahl = zeile?.querySelector('span');
+	return zahl ? Math.round(zahl.getBoundingClientRect().width) : 0;
+});
+pruefe(
+	'die Zahl daneben behaelt ihre 32 px',
+	spalte === 32,
+	`${spalte} px (ohne flex-1 am Regler waren es 28)`,
 );
 
 // --- Mit der Tastatur bedienbar, und es wird gespeichert ---
@@ -161,6 +226,12 @@ pruefe('die Seite laeuft nicht seitlich ueber', ueberlauf);
 
 const ziel = process.argv[2];
 if (ziel) await page.screenshot({ path: `${ziel}/slider.png` });
+
+// Die Ausgangswerte zuruecksetzen: Sonst wandert die Lautstaerke-Grenze mit
+// jedem Lauf weiter und die Pruefungen scheitern irgendwann am Anschlag.
+for (const [schluessel, wert] of Object.entries(startwerte)) {
+	await api('/api/config/', { key: schluessel, value: wert }, 'PUT');
+}
 
 await browser.close();
 console.log(fehler === 0 ? '\nalles gruen' : `\n${fehler} Pruefung(en) fehlgeschlagen`);

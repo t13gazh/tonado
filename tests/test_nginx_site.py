@@ -136,22 +136,33 @@ def _nginx_block() -> str:
     return text[start:end]
 
 
-@needs_bash
-@pytest.mark.parametrize("nginx_ok", [True, False], ids=["accepted", "refused"])
-def test_a_site_that_fails_nginx_t_is_put_back(tmp_path: Path, nginx_ok: bool) -> None:
-    """A box answering with the previous site beats one with no web server."""
+def _fake_box(tmp_path: Path, *, site_content: str, nginx_ok: bool = True):
+    """A stand-in for the three paths the section touches, plus nginx shims.
+
+    All three, not only the site file: the section skips itself when nginx is
+    absent, and on a workstation /etc/nginx is always absent. Redirecting only
+    the file would make every test below measure that skip and pass without
+    running anything — which is exactly what happened once.
+    """
     src = tmp_path / "src" / "nginx"
-    src.mkdir(parents=True)
+    src.mkdir(parents=True, exist_ok=True)
     (src / "tonado.conf").write_text("server { listen 80; }\n", encoding="utf-8")
-    site = tmp_path / "site.conf"
-    site.write_text("server { listen 80; # previous\n}\n", encoding="utf-8")
-    previous = site.read_text(encoding="utf-8")
+
+    available = tmp_path / "available"
+    available.mkdir(exist_ok=True)
+    enabled = tmp_path / "enabled"
+    enabled.mkdir(exist_ok=True)
+    site = available / "tonado"
+    link = enabled / "tonado"
+    if site_content:
+        site.write_text(site_content, encoding="utf-8")
+        link.write_text(site_content, encoding="utf-8")  # stands in for the link
 
     bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
+    bin_dir.mkdir(exist_ok=True)
     calls = tmp_path / "calls.log"
     (bin_dir / "nginx").write_text(
-        "#!/bin/bash\nexit %d\n" % (0 if nginx_ok else 1), encoding="utf-8"
+        f"#!/bin/bash\nexit {0 if nginx_ok else 1}\n", encoding="utf-8"
     )
     (bin_dir / "systemctl").write_text(
         f'#!/bin/bash\necho "systemctl $*" >> "{calls}"\n', encoding="utf-8"
@@ -159,80 +170,99 @@ def test_a_site_that_fails_nginx_t_is_put_back(tmp_path: Path, nginx_ok: bool) -
     for f in bin_dir.iterdir():
         f.chmod(0o755)
 
-    script = tmp_path / "block.sh"
     body = (
         _nginx_block()
         .replace(
-            "NGINX_SITE=/etc/nginx/sites-available/tonado",
-            f'NGINX_SITE="{site}"',
+            "NGINX_SITE=/etc/nginx/sites-available/tonado", f'NGINX_SITE="{site}"'
         )
+        .replace(
+            "NGINX_LINK=/etc/nginx/sites-enabled/tonado", f'NGINX_LINK="{link}"'
+        )
+        .replace("[ ! -d /etc/nginx/sites-available ]", f'[ ! -d "{available}" ]')
         .replace("-o root -g root ", "")  # no root here
     )
+    assert "/etc/nginx" not in body, "an absolute nginx path was left in the block"
+
+    script = tmp_path / "block.sh"
     script.write_text(
         f'#!/bin/bash\nset -euo pipefail\nSRC="{tmp_path}/src"\n'
         f'WORK_DIR="{tmp_path}"\nREF=release\n' + body,
         encoding="utf-8",
     )
 
-    result = subprocess.run(
-        [BASH, str(script)],
-        capture_output=True,
-        text=True,
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
-    )
-    assert result.returncode == 0, result.stderr
+    def run():
+        return subprocess.run(
+            [BASH, str(script)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
+        )
 
+    return {"run": run, "site": site, "link": link, "calls": calls}
+
+
+@needs_bash
+@pytest.mark.parametrize("nginx_ok", [True, False], ids=["accepted", "refused"])
+def test_a_site_that_fails_nginx_t_is_put_back(tmp_path: Path, nginx_ok: bool) -> None:
+    """A box answering with the previous site beats one with no web server."""
+    previous = "server { listen 80; # previous\n}\n"
+    box = _fake_box(tmp_path, site_content=previous, nginx_ok=nginx_ok)
+
+    result = box["run"]()
+
+    assert result.returncode == 0, result.stderr
     if nginx_ok:
-        assert site.read_text(encoding="utf-8") == "server { listen 80; }\n"
-        assert "reload nginx" in calls.read_text(encoding="utf-8")
+        assert box["site"].read_text(encoding="utf-8") == "server { listen 80; }\n"
+        assert "reload nginx" in box["calls"].read_text(encoding="utf-8")
     else:
-        assert site.read_text(encoding="utf-8") == previous, (
+        assert box["site"].read_text(encoding="utf-8") == previous, (
             "a site that nginx refuses was left in place"
         )
+        calls = box["calls"]
         assert not calls.exists() or "reload" not in calls.read_text(encoding="utf-8")
 
 
 @needs_bash
 def test_an_unchanged_site_is_not_reloaded(tmp_path: Path) -> None:
     """Reloading on every update would be noise, and the comparison is cheap."""
-    src = tmp_path / "src" / "nginx"
-    src.mkdir(parents=True)
-    content = "server { listen 80; }\n"
-    (src / "tonado.conf").write_text(content, encoding="utf-8")
-    site = tmp_path / "site.conf"
-    site.write_text(content, encoding="utf-8")
+    box = _fake_box(tmp_path, site_content="server { listen 80; }\n")
 
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    calls = tmp_path / "calls.log"
-    (bin_dir / "nginx").write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
-    (bin_dir / "systemctl").write_text(
-        f'#!/bin/bash\necho "systemctl $*" >> "{calls}"\n', encoding="utf-8"
-    )
-    for f in bin_dir.iterdir():
-        f.chmod(0o755)
-
-    script = tmp_path / "block.sh"
-    body = (
-        _nginx_block()
-        .replace(
-            "NGINX_SITE=/etc/nginx/sites-available/tonado",
-            f'NGINX_SITE="{site}"',
-        )
-        .replace("-o root -g root ", "")
-    )
-    script.write_text(
-        f'#!/bin/bash\nset -euo pipefail\nSRC="{tmp_path}/src"\n'
-        f'WORK_DIR="{tmp_path}"\nREF=release\n' + body,
-        encoding="utf-8",
-    )
-    result = subprocess.run(
-        [BASH, str(script)],
-        capture_output=True,
-        text=True,
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
-    )
+    result = box["run"]()
 
     assert result.returncode == 0, result.stderr
     assert "unchanged" in result.stdout
-    assert not calls.exists(), "an unchanged site still triggered a reload"
+    assert not box["calls"].exists(), "an unchanged site still triggered a reload"
+
+
+@needs_bash
+def test_a_site_nobody_enabled_is_enabled(tmp_path: Path) -> None:
+    """Without the link nginx never reads the file.
+
+    `nginx -t` would then test a configuration the candidate is not part of,
+    pass, and the rule would never reach the box while the script says OK.
+    """
+    box = _fake_box(tmp_path, site_content="server { listen 80; }\n")
+    box["link"].unlink()
+
+    result = box["run"]()
+
+    assert result.returncode == 0, result.stderr
+    assert box["link"].exists(), "the site was left disabled"
+    assert "unchanged" not in result.stdout, (
+        "an unlinked site counted as up to date"
+    )
+
+
+@needs_bash
+def test_a_box_without_nginx_is_not_left_half_updated(tmp_path: Path) -> None:
+    """`set -e` would end the run before daemon-reload, with the helpers and
+    units already replaced."""
+    box = _fake_box(tmp_path, site_content="")
+    import shutil as _shutil
+
+    _shutil.rmtree(tmp_path / "available")
+
+    result = box["run"]()
+
+    assert result.returncode == 0, result.stderr
+    assert "skipped" in result.stdout

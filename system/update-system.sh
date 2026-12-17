@@ -112,7 +112,13 @@ fi
 # correction to it only ever reached a box through a new image. It is read by
 # root, so it comes from this clone and never from the checkout.
 NGINX_SITE=/etc/nginx/sites-available/tonado
-if [ -f "$NGINX_SITE" ] && cmp -s "$SRC/nginx/tonado.conf" "$NGINX_SITE"; then
+NGINX_LINK=/etc/nginx/sites-enabled/tonado
+if [ ! -d /etc/nginx/sites-available ]; then
+    # No nginx on this box. Everything above is already installed, and
+    # `set -e` would end the run here, before daemon-reload.
+    echo "No nginx here — site skipped."
+elif [ -f "$NGINX_SITE" ] && [ -e "$NGINX_LINK" ] \
+     && cmp -s "$SRC/nginx/tonado.conf" "$NGINX_SITE"; then
     echo "nginx site unchanged."
 else
     NGINX_BACKUP="$WORK_DIR/nginx-site.previous"
@@ -120,6 +126,11 @@ else
         cp -p "$NGINX_SITE" "$NGINX_BACKUP"
     fi
     install -o root -g root -m 644 "$SRC/nginx/tonado.conf" "$NGINX_SITE"
+    # Without the link nginx never reads this file: `nginx -t` would then test
+    # a configuration the candidate is not part of, pass, and the new rule
+    # would never reach the box while this script reports success. Both
+    # install paths create the link; nothing kept it.
+    ln -sf "$NGINX_SITE" "$NGINX_LINK"
     # nginx -t reads the whole configuration, so the candidate has to be in
     # place to be testable. Put the previous one back if it does not hold —
     # a box that answers with the old site beats a box with no web server.

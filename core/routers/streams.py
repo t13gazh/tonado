@@ -4,6 +4,7 @@ import logging
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from core.dependencies import get_auth_service, get_stream_service, require_tier
@@ -14,6 +15,17 @@ from core.utils.url import SSRFError
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/streams", tags=["streams"])
+
+
+@router.get("/cover")
+async def stream_cover(
+    uri: str,
+    svc: StreamService = Depends(get_stream_service),
+) -> RedirectResponse:
+    url = await svc.cover_url(uri)
+    if not url:
+        raise HTTPException(404, "No cover")
+    return RedirectResponse(url)
 
 
 # --- Radio ---

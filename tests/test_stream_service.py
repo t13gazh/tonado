@@ -221,3 +221,18 @@ async def test_list_episodes_returns_image_url(
     episodes = await stream_service.list_episodes(podcast.id)
     assert len(episodes) == 1
     assert episodes[0].image_url == "https://example.com/cover.jpg"
+
+
+@pytest.mark.asyncio
+async def test_cover_url_prefers_episode_image_then_show_logo(stream_service: StreamService) -> None:
+    db = stream_service._db
+    podcast = await stream_service.add_podcast("Cover Pod", "http://example.com/cover.xml")
+    await db.execute("UPDATE podcasts SET logo_url = 'http://img/show.png' WHERE id = ?", (podcast.id,))
+    await db.executemany(
+        "INSERT INTO podcast_episodes (podcast_id, title, audio_url, image_url) VALUES (?, ?, ?, ?)",
+        [(podcast.id, "a", "http://a.mp3", "http://img/a.png"), (podcast.id, "b", "http://b.mp3", None)],
+    )
+
+    assert await stream_service.cover_url("http://a.mp3") == "http://img/a.png"
+    assert await stream_service.cover_url("http://b.mp3") == "http://img/show.png"
+    assert await stream_service.cover_url("http://unknown.mp3") is None

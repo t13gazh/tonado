@@ -27,8 +27,10 @@
 	const coverSrc = $derived.by(() => {
 		if (!hasTrack) return undefined;
 		const uri = playerState.current_uri;
-		if (!uri || playerState.is_stream) return undefined;
-		if (uri.startsWith('http://') || uri.startsWith('https://')) return undefined;
+		if (!uri) return undefined;
+		if (uri.startsWith('http://') || uri.startsWith('https://')) {
+			return `/api/streams/cover?uri=${encodeURIComponent(uri)}`;
+		}
 		return library.coverUrl(uri, 'track');
 	});
 	const coverTitle = $derived(trackInfo.title || playerState.current_album || 'Tonado');

@@ -242,6 +242,19 @@ class StreamService(BaseService):
         await self._db.commit()
         return cursor.rowcount > 0
 
+    async def cover_url(self, uri: str) -> str | None:
+        """Artwork for a playing stream: episode image, show logo or station logo."""
+        cursor = await self._db.execute(
+            "SELECT COALESCE(e.image_url, p.logo_url) FROM podcast_episodes e "
+            "JOIN podcasts p ON p.id = e.podcast_id WHERE e.audio_url = ? "
+            "UNION ALL SELECT logo_url FROM radio_stations WHERE url = ?",
+            (uri, uri),
+        )
+        for row in await cursor.fetchall():
+            if row[0]:
+                return row[0]
+        return None
+
     # --- Podcasts ---
 
     async def list_podcasts(self) -> list[Podcast]:

@@ -81,13 +81,14 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 
 ## Status
 
-**Beta (v0.5.0).** Entwickelt und getestet auf dem Raspberry Pi 3B+. Minimum ist der Pi 3B. Das flashbare Image ist auf echter Hardware bis in den Einrichtungs-Assistenten geprüft; der Durchlauf mit Eltern, die nicht technisch sind, steht noch aus. Modelle, Zahlen und Messwerte: [Hardware-Anleitung](docs/fuer-bastler/hardware.md#kompatibilität). Was als Nächstes kommt: [Backlog](BACKLOG.md). Was sich geändert hat: [Changelog](CHANGELOG.md).
+**Beta (v0.5.0).** Entwickelt und getestet auf dem Raspberry Pi 3B+. Minimum ist der Pi 3B. Flashen, Ersteinrichtung und Update sind auf echter Hardware mehrfach durchlaufen (zuletzt im Dezember 2026); der Durchlauf mit Eltern, die nicht technisch sind, steht noch aus. Modelle, Zahlen und Messwerte: [Hardware-Anleitung](docs/fuer-bastler/hardware.md#kompatibilität). Was als Nächstes kommt: [Backlog](BACKLOG.md). Was sich geändert hat: [Changelog](CHANGELOG.md).
 
 **Bekannte Einschränkungen:**
 
-- Die Setup-Seite öffnet sich auf Android nicht von selbst — dort `http://192.168.4.1` im Browser aufrufen.
+- Die Setup-Seite öffnet sich auf Android nicht von selbst — dort `http://192.168.4.1` im Browser aufrufen. Die Box sagt ihre Adresse nach dem Einrichten zusätzlich über den Lautsprecher an.
 - Radio und Podcasts starteten auf der Image-Installation nicht (gemessen am 29.10.2026, Schreibrechte am Podcast-Verzeichnis). Die Ursache ist behoben; der Nachweis auf einer frisch bespielten Karte fehlt noch. Eigene Musik und Figuren waren nie betroffen.
-- Weg „ohne Internet", Kartenleser, Audio, Gyro, Update und Stromausfall sind im Image noch nicht auf echter Hardware geprüft.
+- Weg „ohne Internet", Kartenleser, Audio, Gyro und Stromausfall sind im Image noch nicht auf echter Hardware geprüft.
+- Startet die Box nach einem Update nicht mehr, gibt es noch keinen automatischen Rückweg auf die vorige Version.
 
 ## Dokumentation
 

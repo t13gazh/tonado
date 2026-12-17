@@ -4,48 +4,44 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 **Leitlinie:** So einfach wie möglich. Kein überladenes UI. Jede Entscheidung misst sich an der Frage: „Würde ein nicht-technischer Elternteil das hinbekommen?"
 
-## Als Nächstes
+## Als Nächstes — die Welle bis zur Veröffentlichung
 
-**Das Image auf echter Hardware absichern**
+**Festgelegt am 2026-12-17 (PO).** Ziel ist ein Beta-Image, das man guten Gewissens veröffentlichen kann; weiterentwickelt wird danach über den Zweig `release`, ohne neues Image. Die letzten Durchläufe (Flashen → Ersteinrichtung → Update) liefen am Gerät rund durch, das Erlebnis trägt.
 
-- [ ] Kompletter Durchlauf des flashbaren Images auf dem Pi 3B+ — Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall
-- [ ] Radio und Podcasts auf der Image-Installation: Ursache behoben (Schreibrechte am Podcast-Ordner), auf einer frisch bespielten Karte noch nicht nachgewiesen
-- [ ] Android zeigt im Einrichtungs-WLAN keine Meldung „Im WLAN anmelden“ (am Gerät bestätigt, 2026-12-17). Die Seite ist nur über die von Hand eingegebene Adresse erreichbar. Zu prüfen: was die Box auf die Verbindungsprüfung von Android antwortet (HTTP, Port 80), ob die private Adresse des Einrichtungs-WLANs der Grund ist (Vermutung, unbelegt) und ob die DHCP-Option 114 hilft (ab Android 11, braucht HTTPS). Image-Thema
-- [ ] Eine Datenbank an einem Ort (Image-Box und Script-Installation weichen heute ab)
-- [ ] Einrichtungs-Assistent: Notfall-Passwort kopierbar, Sicherung einspielen mit Rückfrage, Herunterfahren abbrechbar, Notch-Abstand
-- [ ] Einrichtungs-Assistent in eigener Vollbild-Ansicht statt innerhalb der Einstellungen (Befund 2026-12-15). Wer ihn über „Einrichtung neu starten" öffnet, soll ohne Einstellungs-Navigation durch die Schritte gehen und nicht nebenbei woanders hin klicken können. Gehört zusammen mit dem Update-Vollbild: eine gemeinsame Vollbild-Hülle für Abläufe, die nicht unterbrochen werden sollen
+Die Reihenfolge ist bewusst so gewählt: zuerst, was einen fremden Nutzer am Reinkommen hindert, dann, was ihn nach einem misslungenen Update rettet, und zum Schluss der teure Hardware-Durchlauf — als Abnahme auf genau dem Stand, der ins Image geht. Wer früher prüft, prüft einen Stand, den es danach nicht mehr gibt.
 
-**Funktionen**
+**1. Android zeigt im Einrichtungs-WLAN keine Meldung „Im WLAN anmelden" — erst messen, dann bauen**
 
-- [ ] Sprachaufnahme direkt in der App (Figur auflegen → aufnehmen)
-- [ ] Akku-Betrieb (PiSugar 3): gebaut. Am Gerät belegt (2026-12-10): Ausschalten per Taste samt Abschalten des Boards, Einschalten per Druck, Weiterlauf beim Ziehen des Netzteils. Offen: der Warnton selbst wurde noch nie ausgelöst (der Tonweg über den HifiBerry ist geprüft, mit einem eigenen Testton), Herunterfahren bei leerem Akku, Laden bei lauter Musik, Gyro auf 0x69
-- [ ] **Temperaturüberwachung mit Schutzabschaltung.** Heute gibt es nur die Anzeige „CPU-Temperatur" auf der Systemseite (liest `thermal_zone0` beim Öffnen der Seite); niemand überwacht den Wert, nichts reagiert darauf. Gewünscht: Der Dienst misst im Hintergrund (Takt grob 30 s, wie die Akku-Abfrage). Bei dauerhaft zu hoher Temperatur kommt zuerst eine Warnung (Ton/LED-Muster wie beim Akku, in der App sichtbar) und, wenn sie weiter steigt, ein sauberes Herunterfahren über denselben Weg wie bei leerem Akku (`shutdown()` sichert die Hörposition). Offene Punkte vor dem Bau: Schwellen für den Pi 3B+ gegen die Hersteller-Doku prüfen (die Firmware drosselt die CPU selbst, schaltet aber nicht ab); Messung im geschlossenen Gehäuse bei lauter Musik und Laden (Gehäuse ist eng, Akku und Verstärker erwärmen sich mit); ob das PiSugar eine eigene Akkutemperatur meldet (der Akku ist das größere Risiko als die CPU); Wiederanlauf-Schutz, damit die Box nach dem Abschalten nicht sofort neu startet und gleich wieder abschaltet; Einstellung für Eltern nur als Hinweis, die Schwelle selbst nicht änderbar
-- [ ] Gyro-Funktion für Kippen vor/zurück frei umschaltbar (Lautstärke ↔ Play/Pause/Stop), unabhängig vom Verhalten beim Abnehmen. Heute hängt die Zuordnung an „Figur abnehmen: pausiert / spielt weiter"
-- [ ] Box-Name änderbar machen, oder die Box sucht beim Start im LAN nach anderen Boxen und benennt sich selbst eindeutig um (z. B. `tonado-2`). Heute heißen alle Boxen `tonado`, bei zwei Boxen im selben Netz ist `tonado.local` mehrdeutig (Befund 2026-12-15, zwei Boxen am selben Router)
-- [ ] Offline-Schalter in der App
-- [ ] WLAN in den Einstellungen wechseln
-- [ ] Dateien von der Box herunterladen
+Am Gerät bestätigt (2026-12-17): Die Einrichtungsseite ist nur über die von Hand eingegebene Adresse erreichbar. Wichtig dabei — **der naheliegende Fix ist längst gebaut:** Die pi-gen-Stufe `03-tonado-config` beantwortet `/generate_204` und `/gen_204` mit einem 302 auf das Portal, dnsmasq löst jeden Namen auf `192.168.4.1` auf, Windows (`connecttest.txt`, `ncsi.txt`) und Apple (`hotspot-detect.html`) sind ebenfalls bedient. Android tut trotzdem nichts. Die Vermutung „die private Adresse ist der Grund" ist damit eine von mehreren und unbelegt.
 
-**Updates**
+- Erster Schritt ist eine Messung, kein Umbau: Handy ins Einrichtungs-WLAN, danach das nginx-Zugriffsprotokoll lesen. Dann steht fest, **welche** Adresse das Handy anfragt und was es zurückbekommt.
+- Zweiter Verdacht, den dieselbe Messung mitprüft: Android fragt parallel über HTTPS. Auf Port 443 hört niemand, und „Verbindung abgelehnt" wertet Android möglicherweise anders als eine Zeitüberschreitung.
+- DHCP-Option 114 (ab Android 11) verlangt HTTPS — also ein Zertifikat, dem ein fremdes Handy im Einrichtungs-WLAN nicht traut. Kein naheliegender Weg.
+- **Zeitbudget: ein Abend.** Kommt dabei keine Ursache heraus, bleibt die Umgehung der Normalfall und wird als solcher behandelt: Die Box sagt die Adresse über den Lautsprecher an (das ist der Weg, der gar kein Netz braucht), und die Flash-Anleitung nennt sie. Beides steht bereits.
 
-- [ ] Update absichern: Die Box zieht per `git pull` vom Zweig `release` (siehe `docs/fuer-entwickler/release-prozess.md`); noch offen sind signierte Tags bzw. eine Prüfsumme
-- [ ] Rollback, wenn die Box nach einem Update nicht startet. **Vor dem 1.0-Image.** Ein Update, das beim Einspielen scheitert, geht schon heute zurück; nicht abgedeckt ist eine neue Version, die sauber eingespielt wird und dann nicht startet. Weg: letzte funktionierende Version merken und nach mehreren Fehlstarts dorthin zurückgehen (braucht eine Systemdatei)
-- [ ] Update per USB-Stick
-- [ ] **Update als eigene Vollbild-Ansicht mit echtem Fortschritt** (Befund beim Gerätetest 2026-12-15, 0.4.3 → 0.4.4). Heute läuft das Update als Zeile in den Systemeinstellungen. Gewünscht:
-  - Eigene Vollbild-Ansicht, sobald das Update startet. Währenddessen lässt sich in den Einstellungen nichts anderes anklicken (kein Zurück in die Einstellungen, keine zweite Aktion).
-  - Fortschritt, den man sieht: echt, wo er sich messen lässt (Schritte wie Holen, Einspielen, Systemdateien, Neustart), sonst gefühlt (gestufte Anzeige mit ehrlichen Zwischenzielen). Ein Spinner allein zeigt nur, dass etwas passiert, nicht wie weit. Kein Fortschrittsbalken, der lügt.
-  - Am Ende ein klarer Hinweis, falls die Box neu startet: Die Verbindung bricht dabei ab und stellt sich von selbst wieder her, die Seite lädt dann neu. Heute steht nach dem Update in der Zeile „Verbindung fehlgeschlagen", weil der Neustart die Abfrage abschneidet; das wirkt wie ein Fehler.
-  - Gerätetest 2026-12-16 (0.4.6 → 0.4.7, Pi 3B+, ohne Hardware): Das Update lief durch, die Box stand danach auf 0.4.7 und der Dienst lief. Trotzdem gab es keinen Hinweis auf den Neustart, und die Update-Zeile zeigte „Fehler: Verbindung verloren". Es war nur ein Neustart des Dienstes `tonado`, kein Neustart des Geräts (`last -x`: letzter Boot 30 Minuten vorher). Die Abbruch-Meldung erscheint also schon beim kurzen Dienst-Neustart, nicht erst beim Geräte-Neustart. Die Zeile „1 Update" ist dagegen richtig: gezählt werden die Stichpunkte der Notizen, 0.4.7 hat einen.
-  - Der Neustart-Abbruch darf nie als Fehler erscheinen, solange ein Neustart erwartet wird. Die Seite wartet auf die Rückkehr der Box (Abfrage mit Zeitgrenze) und meldet erst danach „fertig" oder, nach der Zeitgrenze, was zu tun ist.
-  - Vorarbeit: Regeln für Fortschrittsanzeigen nachlesbar machen (Abschnitt in `docs/fuer-entwickler/UI-GUIDELINES.md`, ggf. Skill unter `.claude/`), damit künftige Wartezustände (Update, Sicherung einspielen, Einrichtung neu starten, Herunterfahren) dasselbe Muster nutzen. Erst die Regeln schreiben, dann die Ansicht bauen.
-  - Gleiches Muster prüfen für: Sicherung einspielen, Einrichtung neu starten, Herunterfahren/Neustart aus der App.
+**2. Webserver liefert fehlende Dateien unter `/_app/` als Fehler 404 statt der Startseite**
 
-**Gestaltung und Gesamterlebnis**
+`location /_app/ { try_files $uri =404; }`. Heute bekommt ein Gerät, das mitten in einem Update eine Datei anfragt, die Startseite mit Status 200 als Skript geliefert. Der Service Worker speichert das seit 0.4.9 nicht mehr, die Ursache bleibt. Die Zeile gehört an drei Stellen: `system/install.sh`, die pi-gen-Stufe `03-tonado-config` und den Update-Weg für Systemdateien. Image-Thema, kein Hotfix.
 
-- [x] **UX-/UI-Audit durchgeführt (2026-12-16).** Bericht: [`docs/fuer-entwickler/ux-audit-2026-12-16.md`](docs/fuer-entwickler/ux-audit-2026-12-16.md)
-  — sechs Prüfer gegen die belegten Regeln und 30 Screenshots der laufenden App. Kernzahl: 146 von 171 Knöpfen
-  bauen eine eigene Variante, in 99 verschiedenen Klassenketten. Die nächsten Schritte (Bausteine, Style-Guide,
-  Umbau) stehen dort mit Reihenfolge und eingesparten Dubletten.
+**3. Rollback, wenn die Box nach einem Update nicht mehr startet**
+
+**Abgegrenzter Fall (PO 2026-12-17):** Gemeint ist der Fall, dass ein Update sauber eingespielt wird und der Dienst danach nicht mehr hochkommt. Ein Update, das schon beim Einspielen scheitert, geht bereits heute zurück. Eine Box, die gar nicht mehr durchbootet, ist ein anderes Thema (Watchdog) und steht unter „Technische Schulden" — hier nicht mitbauen.
+
+Weg: letzte funktionierende Version merken und nach mehreren Fehlstarts dorthin zurückgehen. Braucht eine Systemdatei, also Image-Thema. **Vor dem 1.0-Image.**
+
+**4. Eine Datenbank an einem Ort — Beifang von Punkt 3**
+
+Vollständig verglichen am 2026-12-17: Programm und Musik liegen auf beiden Installationswegen schon am selben Ort (`/opt/tonado` beziehungsweise `/home/<user>/tonado/media`). Nur die Datenbank weicht ab — Image `/opt/tonado/config/tonado.db`, Script-Weg `/home/<user>/tonado/config/tonado.db`, und zwar in genau einer Zeile (`system/install.sh:16`).
+
+Da beide existierenden Boxen aus dem Image stammen und niemand per Script installiert hat (PO 2026-12-17), entfällt jeder Kompatibilitätspfad: Zeile ändern, Doku durchsehen, fertig. Kein Byte zieht um. Im selben Zug `core/settings.py` geradeziehen — dort hängen `data_dir` und `media_dir` am Home-Verzeichnis des Dienst-Benutzers, `db_path` an einem absoluten Pfad. Zwei Wurzeln in einer Klasse sind der Grund, warum das überhaupt auseinanderlaufen konnte.
+
+Nebenbefund derselben Prüfung: `system/tonado.service:16` verdrahtet `/home/pi/tonado/media` hart auf den Benutzer „pi". Die Flash-Anleitung sagt beim Imager „Einstellungen: Nein", damit heißt der Benutzer immer pi und es passt. Wer dort doch einen eigenen Namen setzt, bekommt ein Medienverzeichnis, das dem Dienst nicht gehört. In der Beta harmlos, vor einer breiten Veröffentlichung eine Zeile wert.
+
+**5. Kompletter Durchlauf des flashbaren Images auf dem Pi 3B+ — die Abnahme**
+
+Auf dem Stand, der wirklich ins Image geht, also nach 1 bis 4. Umfang: Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall. Dazu gehört der Nachweis für Radio und Podcasts auf einer frisch bespielten Karte — die Ursache (Schreibrechte am Podcast-Ordner) ist behoben, der Beleg auf einer neuen Karte fehlt.
+
+## Funktionen
 
 - [ ] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Heute antwortet sie nur bei schwachem Akku.
   Neu: Quittungston wenn eine Figur erkannt wurde, tieferer Ablehnungston bei unbekannter Figur, Ton beim
@@ -55,17 +51,42 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
   I2S-Verstärker ist gelöst und darf nicht zurückkommen). Achtung: der Ton „bereit“ markiert den Start des
   Tonado-Dienstes, nicht den Start der Box — die ersten 15 bis 40 Sekunden bleiben stumm. Sichtbare Rückmeldung
   während des Hochfahrens braucht das Kernel-Overlay `gpio-led` (eigener Eintrag unter „Danach“, Image-Thema).
+  Deckt auch den früher getrennt geführten Punkt „Startup-Sound" ab.
+- [ ] Akku-Betrieb (PiSugar 3): gebaut. Am Gerät belegt (2026-12-10): Ausschalten per Taste samt Abschalten des Boards, Einschalten per Druck, Weiterlauf beim Ziehen des Netzteils. Offen: der Warnton selbst wurde noch nie ausgelöst (der Tonweg über den HifiBerry ist geprüft, mit einem eigenen Testton), Herunterfahren bei leerem Akku, Laden bei lauter Musik, Gyro auf 0x69
+- [ ] Einrichtungs-Assistent in eigener Vollbild-Ansicht statt innerhalb der Einstellungen (Befund 2026-12-15). Wer ihn über „Einrichtung neu starten" öffnet, soll ohne Einstellungs-Navigation durch die Schritte gehen und nicht nebenbei woanders hin klicken können. Die Vollbild-Hülle für Abläufe, die nicht unterbrochen werden sollen, gibt es seit 0.4.9 (Update) und 0.5.0 (Neustart/Herunterfahren) — hier wiederverwenden, nicht neu bauen
+- [ ] Einrichtungs-Assistent, Kleinteile (jedes für sich, unterschiedlich groß):
+  - Sicherung einspielen mit Rückfrage
+  - Notch-Abstand
+  - Notfall-Passwort kopierbar. In den Einstellungen gibt es den Kopier-Knopf schon (`web/src/routes/settings/+page.svelte:222`); im Assistenten ist es ein Eingabefeld mit Sichtbar-Umschalter
+  - ~~Herunterfahren abbrechbar~~ — zurückgestellt: widerspricht dem Vollbild-Halt aus 0.5.0, der bewusst stehen bleibt, bis das Licht aus ist. Erst klären, was gewollt ist
+- [ ] **Temperaturüberwachung mit Schutzabschaltung.** Heute gibt es nur die Anzeige „CPU-Temperatur" auf der Systemseite (liest `thermal_zone0` beim Öffnen der Seite); niemand überwacht den Wert, nichts reagiert darauf. Gewünscht: Der Dienst misst im Hintergrund (Takt grob 30 s, wie die Akku-Abfrage). Bei dauerhaft zu hoher Temperatur kommt zuerst eine Warnung (Ton/LED-Muster wie beim Akku, in der App sichtbar) und, wenn sie weiter steigt, ein sauberes Herunterfahren über denselben Weg wie bei leerem Akku (`shutdown()` sichert die Hörposition).
+  **Zuerst messen, dann bauen:** Die Firmware drosselt die CPU bereits selbst und schaltet nur nicht ab; das größere Risiko ist der Akku im engen Gehäuse, nicht die CPU. Eine Box, die sich mitten im Hörspiel von allein ausschaltet, ist für ein Kind schlimmer als eine gedrosselte. Offene Punkte: Messung im geschlossenen Gehäuse bei lauter Musik und Laden; ob das PiSugar eine eigene Akkutemperatur meldet; Schwellen für den Pi 3B+ gegen die Hersteller-Doku; Wiederanlauf-Schutz, damit die Box nach dem Abschalten nicht sofort neu startet und gleich wieder abschaltet; Einstellung für Eltern nur als Hinweis, die Schwelle selbst nicht änderbar
+- [ ] Box-Name: entweder änderbar machen, oder die Box sucht beim Start im LAN nach anderen Boxen und benennt sich selbst eindeutig um (z. B. `tonado-2`). Heute heißen alle Boxen `tonado`, bei zwei Boxen im selben Netz ist `tonado.local` mehrdeutig (Befund 2026-12-15, zwei Boxen am selben Router). Schließt den früher getrennt geführten Punkt „Box-Name frei wählbar (mDNS-Name)" ein
+- [ ] WLAN in den Einstellungen wechseln (Entscheidung steht: Variante A, Single-Radio — der AP stoppt, die Box verbindet sich, bei Fehler kommt der AP zurück)
+- [ ] Sprachaufnahme direkt in der App (Figur auflegen → aufnehmen). **Blocker, vor jeder Planung zu klären:** Mikrofonzugriff im Browser (`getUserMedia`) gibt es nur im sicheren Kontext — HTTPS oder `localhost`. Die Box läuft auf HTTP, am Handy ist beides nicht gegeben. Gegenprobe am Handy ist eine Minute Arbeit. Die Alternative „Aufnahme per Mikrofon an der Box" steht unter „Noch ungeklärt"
+- [ ] Offline-Schalter in der App. **Nicht definiert:** WLAN aus? Nur Streams aus? Nur die Abfragen nach außen? Drei verschiedene Bauaufträge — erst entscheiden
+- [ ] Dateien von der Box herunterladen. **Zweck unklar** und überschneidet sich mit „Vollbackup inklusive Musik" unter „Danach": einzelne Titel retten oder alles sichern sind verschiedene Dinge
 
-- [ ] **Design-System und Umbau (aus dem Audit abgeleitet).** Ausgangspunkt: [`docs/fuer-entwickler/UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md). Bausteine:
-  - Erledigt durch den Bericht oben: Review des Gesamtsystems und die Lücken-Liste (fehlende Zustände, uneinheitliche Muster, Fachjargon).
-  - Design-System: Farben, Abstände, Typografie, Zustände als feste Werte; wiederverwendbare Bausteine (Knöpfe, Zeilen, Hinweise, Wartezustand) statt Einzellösungen je Seite. Der falsch gestaltete Knopf am Ende von „Hardware neu einrichten" war ein Beispiel für so eine Einzellösung.
-  - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst).
-  - Gesamterlebnis optimieren: aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet.
-  - Reihenfolge: Audit zuerst, dann Regeln und Bausteine, dann Umbau. Der Update-Vollbild-Eintrag unter „Updates" nutzt dieselben Regeln für Fortschrittsanzeigen und sollte danach oder als erster Baustein darin entstehen.
+## Updates
+
+- [ ] Update-Vollbild **am echten Gerät nachweisen.** Gebaut und im Browser mit gemockter Box geprüft (0.4.8: der Neustart-Abbruch gilt nicht mehr als Fehler; 0.4.9: eigene Vollbild-Ansicht, gesperrte Seite dahinter, Scheinfortschritt mit Untergrenzen, abgewiesener Zweitstart). Auf der echten Box noch nicht gesehen
+- [ ] Gleiches Wartezustands-Muster für **Sicherung einspielen**. Neustart und Herunterfahren haben es seit 0.5.0; die Regeln dafür stehen in [`UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md)
+- [ ] Update per USB-Stick
+- [ ] Signierte Tags oder eine Prüfsumme für den Update-Weg. **Nutzen vorher klären:** Die Box zieht per `git pull` über HTTPS von GitHub (siehe [`release-prozess.md`](docs/fuer-entwickler/release-prozess.md)). Wogegen eine Signatur dann schützt, deren Schlüssel auf demselben Rechner liegt, ist offen
+
+## Gestaltung und Gesamterlebnis
+
+- [ ] **Design-System: Umbau läuft.** Grundlage sind der [UX-/UI-Audit vom 2026-12-16](docs/fuer-entwickler/ux-audit-2026-12-16.md) (sechs Prüfer, 30 Screenshots, Kernzahl: 146 von 171 Knöpfen bauten eine eigene Variante in 99 Klassenketten) und der [Plan](docs/fuer-entwickler/plan-design-system.md). Stand nach 0.5.0: Farb-Tokens, `Button`, `Segmented`, `Card`, Fokus- und Bewegungsregeln stehen und sind in [`UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md) festgehalten; Figuren-Seite und Einstellungen sind migriert.
+  Restweg:
+  - Die übrigen Seiten datei-vollständig migrieren (halb migriert ist schlimmer als gar nicht — dann leben zwei Knopf-Systeme nebeneinander)
+  - Prüfnetz-Abdeckung über 80 % halten, bevor weiter migriert wird (gemessen: in allen bisherigen Aufnahmen zusammen nur 45 von 183 Bedienelementen sichtbar)
+  - Farb- und Schriftentscheidung: wartet auf den PO. Die Bausteine nehmen Tokens entgegen, die Werte sind davon unabhängig
+  - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst)
+  - Aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet
 
 ## Danach
 
-- [ ] Box-Name frei wählbar (mDNS-Name)
+- [ ] Diagnose-Rückkanal: Protokoll oder Diagnose-Paket, das jemand mitschicken kann, wenn eine fremde Box Probleme macht. Zurückgestellt am 2026-12-17: Es gibt nur zwei Boxen, beide eigene — es gibt noch niemanden, von dem etwas zurückkommen könnte
 - [ ] Farbthema der App
 - [ ] Radio- und Podcast-Katalog öffentlich-rechtlicher Sender
 - [ ] Kategorien und Tags, Filter und Sortierung in der Bibliothek
@@ -73,9 +94,8 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 - [ ] Gleicher Inhalt auf mehreren Figuren
 - [ ] Vollbackup inklusive Musik
 - [ ] Englisch und weitere Sprachen
-- [ ] Gesten frei belegbar, Klopfen als Alternative zum Kippen
+- [ ] **Gesten frei belegbar**, Klopfen als Alternative zum Kippen. Schließt den früher getrennt geführten Punkt ein, Kippen vor/zurück zwischen Lautstärke und Play/Pause/Stop umschaltbar zu machen: Heute hängt die Zuordnung an „Figur abnehmen: pausiert / spielt weiter". Entweder man baut die Zuordnungs-Oberfläche einmal, oder gar nicht
 - [ ] Kindersicherung für die physischen Tasten, Lautstärke-Schritte einstellbar
-- [ ] Startup-Sound (Status-LED und Ein/Aus-Taster mit Haltezeit sind gebaut)
 - [ ] LED-Muster beim Hochfahren. Heute leuchtet die LED ab dem Einschalten dauerhaft (Firmware, `gpio=23=op,dh`), Tonado übernimmt den Pin erst nach etwa 15 bis 40 s; „startet noch" und „bereit" sehen gleich aus. Vorschlag: Herzschlag (kurz-kurz-Pause) beim Booten, Dauerlicht bei bereit; die anderen Muster (gleichmäßig langsam = Akku schwach, gleichmäßig schnell = Herunterfahren) bleiben unterscheidbar. Weg: Kernel-Overlay `gpio-led` mit Trigger, der Kernel blinkt ab etwa 4 s ohne Userspace und beim Halt über Tonados Ende hinaus (dann entfällt auch die 3-s-Wartezeit in `system_service.py`). Voraussetzungen: Tonado steuert die LED über `/sys/class/leds/` statt `gpiod` (Dateien gehören root, braucht udev-Regel), Parameter des Overlays gegen die Doku prüfen. Image-Thema, kein Hotfix. Ein zweites kurzes Drücken beim Hochfahren schadet nicht (am 2026-12-15 geprüft, ein Durchgang); langes Drücken beim Hochfahren ungeprüft.
 - [ ] Eltern-Dashboard (was wurde wie lange gehört)
 - [ ] Migration von Phoniebox
@@ -90,13 +110,10 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 ## Technische Schulden
 
-- [ ] Webserver (nginx) soll für fehlende Dateien unter `/_app/` einen Fehler 404 liefern statt der Startseite mit 200 (`location /_app/ { try_files $uri =404; }`). Heute zeigt ein Gerät, das mitten in einem Update eine Datei anfragt, die Startseite als Skript; der Service Worker speichert das seit 0.4.9 nicht mehr, die eigentliche Ursache bleibt. Die Zeile gehört an drei Stellen: `system/install.sh`, die pi-gen-Stufe `03-tonado-config` und der Update-Weg für Systemdateien. Image-Thema, kein Hotfix.
-- [ ] Vor dem nächsten Release: `update-system.sh` soll sich nach dem Aktualisieren einmal selbst neu starten (mit Schleifenschutz). Sonst kommen neue Dienste wie `tonado-audio` erst beim übernächsten Update an; für diesen Wechsel hilft nur ein zweiter Lauf oder ein Hinweis in den Release-Notizen (Review 2026-12-12).
-- [ ] Testton im Audio-Schritt über MPD statt über `aplay` abspielen. Heute greift `POST /api/setup/test-audio` direkt auf die Karte zu und scheitert mit „Device or resource busy", solange MPD sie hält (am Pi 3B+ gesehen, 2026-12-11). Der zweite Versuch klappt, weil MPD inzwischen pausiert hat — für Eltern sieht das nach einem defekten Ausgang aus.
-- [ ] Hardware-Watchdog mit systemd-Anbindung
+- [ ] Testton im Audio-Schritt über MPD statt über `aplay` abspielen. Heute greift `POST /api/setup/test-audio` direkt auf die Karte zu (`core/routers/setup.py:439`) und scheitert mit „Device or resource busy", solange MPD sie hält (am Pi 3B+ gesehen, 2026-12-11). Der zweite Versuch klappt, weil MPD inzwischen pausiert hat — für Eltern sieht das nach einem defekten Ausgang aus.
+- [ ] Hardware-Watchdog mit systemd-Anbindung. Deckt den Fall ab, dass die Box gar nicht mehr durchbootet — abgegrenzt vom Rollback in der Welle oben, der den Fall „Dienst startet nach dem Update nicht" behandelt
 - [ ] Eigene Eingabe-Schicht für Gesten, Tasten und Karten
 - [ ] Ein zentrales Verzeichnis aller Konfigurationsschlüssel
 - [ ] Öffentliche und vollständige Systeminfo als getrennte Antwort-Typen
-- [ ] Gemeinsames Komponenten-Set für die Oberfläche
 - [ ] README: Preise und Gesamtkosten neu ermitteln (die Angaben stammen noch aus der Zeit mit dem Pi Zero W)
-- [ ] Hardware-Angaben in der Bastler-Anleitung von einem Bastler mit echtem Aufbau gegenprüfen lassen
+- [ ] Hardware-Angaben in der Bastler-Anleitung von einem Bastler mit echtem Aufbau gegenprüfen lassen. Kein Entwicklungs-Task — braucht einen echten Menschen mit Aufbau, gehört als Aufruf nach außen

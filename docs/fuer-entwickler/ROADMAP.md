@@ -100,9 +100,21 @@
 - **Flashbares Pi-Image (pi-gen)**: `tonado-*.img.xz` für arm64 (Pi 3B/3B+/4/5), per Raspberry Pi Imager flashbar, kein SSH/Terminal nötig. CI-Build aus `v*`-Tag, signiert (SHA256 + cosign keyless). ✅ erledigt (headless-Boot auf echter Hardware noch im Field-Test, bis dahin bleibt der SSH-Install-Pfad die erprobte Route)
 - **Setup-Wizard-Umbau (Single-Radio / Offline-first)**: Boot-Scan-Cache statt Live-Scan + manuelles SSID-Feld (CYW43455 kann nicht zugleich AP halten und scannen); Online-Abschluss schaltet um statt zu überlappen: der Setup-AP wird gestoppt, die Heim-WLAN-Verbindung versucht und bei Fehlschlag der Setup-AP wieder aufgespannt (`POST /api/setup/wifi/switch`) — ein Radio kann nicht gleichzeitig AP halten und sich verbinden (am Pi 3B+ gemessen, UAT 2026-10-29). Nach Erfolg findet das Handy die Box nicht von selbst wieder; der Wizard zeigt nach 45 s eine Hinweisseite mit QR-Code und `tonado.local`; neue Gabelung „Mit Heim-WLAN verbinden" vs. „Ohne Internet nutzen" mit permanentem Recovery-AP; Audio-Overlay schreibt `config.txt` + Auto-Reboot am Setup-Ende. ✅ erledigt
 
+## Meilenstein 1.7: Veröffentlichungsreife Beta (Reihenfolge festgelegt 2026-12-17)
+
+> Ziel ist ein Image, das man guten Gewissens veröffentlichen kann. Weiterentwickelt wird danach über den Zweig `release`, ohne neues Image — der Weg dafür steht (siehe [`release-prozess.md`](release-prozess.md)).
+
+Begründung der Reihenfolge: zuerst, was einen fremden Nutzer am Reinkommen hindert, dann, was ihn nach einem misslungenen Update rettet, und zum Schluss der teure Hardware-Durchlauf — als Abnahme auf genau dem Stand, der ins Image geht. Wer früher prüft, prüft einen Stand, den es danach nicht mehr gibt. Einzelheiten und Befunde je Punkt im [Backlog](../../BACKLOG.md).
+
+1. **Android-Einstieg ins Einrichtungs-WLAN** — erst messen (nginx-Zugriffsprotokoll), dann entscheiden. Die Standard-Antworten auf die Verbindungsprüfungen von Android, Windows und Apple sind bereits gebaut und greifen bei Android trotzdem nicht.
+2. **Webserver liefert fehlende Dateien unter `/_app/` als 404** statt der Startseite. An drei Stellen: `install.sh`, pi-gen-Stufe `03-tonado-config`, Update-Weg für Systemdateien.
+3. **Rollback, wenn der Dienst nach einem Update nicht mehr startet.** Abgegrenzt vom Fall „Box bootet gar nicht mehr" (Watchdog, Technische Schulden).
+4. **Eine Datenbank an einem Ort** — Beifang von Punkt 3, eine Zeile in `install.sh` plus `core/settings.py` geradeziehen.
+5. **Kompletter Durchlauf auf echter Hardware** als Abnahme: Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall, Radio und Podcasts auf frisch bespielter Karte.
+
 ## Aktueller Stand (Dezember 2026)
 
-Letzter Tag: **`v0.4.1-beta`** (2026-06-11). Darauf liegt eine **ungetaggte Dezember-Welle** auf `main` — Lizenzwechsel auf GPL-3.0, zwei geschlossene Sicherheitslücken (Werksreset ohne Auth, umgehbare PIN-Sperre), die WLAN-/Setup-AP-Fixes und zwei Doku-Audits; nachzulesen im Abschnitt „Unreleased" des [CHANGELOG](../../CHANGELOG.md). Dazu gehört der optionale Akku-Betrieb (PiSugar 3), am Pi 3B+ teilweise erprobt.
+Letzte Version: **`v0.5.0-beta`** (2026-12-17). Seit `v0.4.1-beta` (2026-06-11) sind der Lizenzwechsel auf GPL-3.0, zwei geschlossene Sicherheitslücken (Werksreset ohne Auth, umgehbare PIN-Sperre), die WLAN-/Setup-AP-Fixes, der optionale Akku-Betrieb (PiSugar 3, am Pi 3B+ teilweise erprobt), die Gesten-Kalibrierung, der eigene Update-Zweig samt Vollbild-Ansicht und die erste Hälfte des Design-System-Umbaus dazugekommen; nachzulesen im [CHANGELOG](../../CHANGELOG.md). Flashen, Ersteinrichtung und Update sind am Gerät mehrfach durchlaufen.
 
 Die Häkchen in den Meilensteinen 1 bis 1.6 beziehen sich darauf, dass die jeweilige Funktion **gebaut** ist, nicht darauf, dass alles daran erledigt wäre. Offen und im [Backlog](../../BACKLOG.md) geführt:
 

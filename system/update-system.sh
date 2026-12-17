@@ -30,8 +30,8 @@ REF="release"
 
 LIB_DIR="/usr/local/lib/tonado"
 UNIT_DIR="/etc/systemd/system"
-HELPERS=(setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh)
-UNITS=(firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service tonado-audio.service)
+HELPERS=(setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh rollback.sh)
+UNITS=(firstrun.service imager-wifi-probe.service tonado.service tonado-ap.service tonado-audio.service tonado-rollback.service)
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "ERROR: update-system.sh must run as root." >&2

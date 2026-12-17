@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Die Box kommt von einem missratenen Update allein wieder zurück.** Lief ein Update sauber durch und startete das Programm danach trotzdem nicht mehr, versuchte die Box es bisher endlos weiter — ohne Bildschirm, ohne App, ohne Weg zurück. Jetzt merkt sie sich vor jedem Update, welche Fassung zuletzt lief, und kehrt nach mehreren vergeblichen Startversuchen von selbst dorthin zurück. Dauert rund zwei bis drei Minuten, danach ist die Box wieder erreichbar. Nicht gemeint: eine Box, die gar nicht erst anspringt — das bleibt ein eigenes Thema.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

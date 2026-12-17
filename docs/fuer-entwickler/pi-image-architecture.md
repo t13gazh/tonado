@@ -423,6 +423,61 @@ Konsequenzen je Zielgruppe:
 
 Jetzt liegen die privilegierten Helfer root-eigen in `/usr/local/lib/tonado/`, die Units sind echte Kopien statt Symlinks in den Checkout, und `/opt` gehört root. Nach einem Update, das `system/` berührt, erneuert `system/update-system.sh` (als root, eigener Shallow-Clone vom offiziellen Remote) diese Artefakte. Maßgeblich ist der Stand in `system/`, `scripts/pi-gen-stage/` und den Tests in `tests/test_system_integrity_boundary.py`.
 
+### 7.6 Rückfall, wenn eine neue Fassung nicht startet
+
+**Status: gebaut, auf dem Gerät noch nicht geprüft (2026-12-17).**
+
+Bis hierher war ein Update abgesichert, solange es *beim Einspielen* scheiterte:
+`SystemService._rollback` setzt den Checkout zurück, wenn `pip` fehlschlägt oder
+etwas Unerwartetes passiert. Nicht abgedeckt war der Fall danach — das Update
+läuft sauber durch, der Dienst startet neu, und die neue Fassung kommt nicht
+hoch. Dann bleibt niemand mehr übrig, der zurückrollen könnte: Die App *ist*
+die neue Fassung.
+
+Der Weg besteht aus drei Teilen:
+
+1. **Die App benennt das Ziel, bevor sie sich verabschiedet.** Direkt vor dem
+   Neustart schreibt sie den bis dahin laufenden Commit nach
+   `/opt/tonado/.update-pending`. Hat die neue Fassung
+   `UPDATE_CONFIRM_SECONDS` (120 s) lang bedient, löscht sie die Datei wieder —
+   das ist die Aussage „diese Fassung läuft".
+2. **systemd merkt, dass es nicht weitergeht.** `tonado.service` bekommt ein
+   Startlimit (5 Starts in 300 s) und `OnFailure=tonado-rollback.service`. Das
+   Limit muss breiter sein als die Versuche, die es fangen soll: Mit
+   `RestartSec=5` braucht ein Absturz beim Import ~7 s je Versuch, einer beim
+   Hochfahren der Dienste ~25 s. Mit den systemd-Vorgaben (5 Starts in 10 s)
+   wird das Limit nie erreicht — die Box drehte sich bisher ewig im Kreis.
+3. **Ein root-eigener Helfer setzt zurück.** `rollback.sh` liest den Marker,
+   prüft ihn streng (40 Hex-Zeichen, Commit existiert, ist Vorfahr von HEAD),
+   setzt den Checkout per `git reset --hard` zurück — als Eigentümer des
+   Checkouts, nie als root — installiert die Abhängigkeiten neu, falls
+   `pyproject.toml` sich geändert hatte, und startet den Dienst wieder.
+
+Warum `OnFailure` zum richtigen Zeitpunkt feuert und nicht bei jedem Absturz:
+systemd unterdrückt `OnFailure`, solange noch ein automatischer Neustart
+aussteht (`UNIT_NOTIFY_WILL_AUTO_RESTART` in `src/core/unit.c`, geprüft gegen
+v252 — die Fassung in Bookworm). Der Helfer läuft also genau einmal, nämlich
+wenn systemd aufgibt.
+
+Zwei bewusste Entscheidungen:
+
+- **Ohne Marker wird nichts zurückgenommen**, der Dienst aber trotzdem wieder
+  gestartet und der Zähler geleert. Sonst bliebe eine Box tot, die das Limit
+  aus einem anderen Grund gerissen hat — fünf Neustarts von Hand in fünf
+  Minuten zählen ebenfalls mit. Damit ist das Limit eine Bremsschwelle, keine
+  Falle.
+- **Kein sudoers-Eintrag.** Nur systemd startet den Helfer; der Dienst-Benutzer
+  kann ihn nicht auslösen. Der Marker liegt zwar in dessen Besitz, taugt aber
+  nur dazu, einen bereits vorhandenen Vorfahr-Commit auszuwählen.
+
+Nicht abgedeckt und so gewollt: eine Fassung, die startet und erst nach Minuten
+stirbt (das Startlimit wird dann nicht erreicht, die Box ist zwischendurch
+bedienbar und kann über die App zurückgesetzt werden), sowie eine Box, die gar
+nicht erst durchbootet — das ist der Watchdog, siehe `BACKLOG.md`.
+
+Offen fürs Gerät: dass `OnFailure` auf echtem Bookworm so auslöst wie
+beschrieben, und ein Durchlauf mit einer absichtlich kaputten Fassung.
+
 ## 8. Rollout-Plan
 
 ### 8.1 Reihenfolge

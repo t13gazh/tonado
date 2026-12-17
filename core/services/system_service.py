@@ -5,6 +5,7 @@ and watchdog configuration.
 """
 
 import asyncio
+import contextlib
 import logging
 import platform
 import re
@@ -111,6 +112,20 @@ SYSTEM_UPDATE_SCRIPT = "/usr/local/lib/tonado/update-system.sh"
 # system/update-system.sh names the same branch (a test keeps them equal).
 UPDATE_BRANCH = "release"
 
+# Marker inside the checkout naming the commit that ran before an update. It
+# is written just before the restart and removed once the new version has
+# served for UPDATE_CONFIRM_SECONDS. tonado-rollback.service reads it when
+# systemd gives up restarting the service and puts that commit back — the
+# answer to "the update installed fine but the box never came up again".
+UPDATE_PENDING_FILE = ".update-pending"
+
+# How long a fresh version has to stay up before it counts as working. Long
+# enough to cover start-up on a Pi 3B (~20 s) with room to spare, and short
+# enough that it is reached before the systemd start limit window (300 s)
+# could expire — otherwise a version that dies a minute in would both mark
+# itself good and keep crashing.
+UPDATE_CONFIRM_SECONDS = 120.0
+
 # systemd stops Tonado ~1.5 s after the halt command, taking the blinking LED
 # with it. The command is scheduled (not awaited) this long after the call,
 # so HTTP answers and callers are not held up.
@@ -169,6 +184,10 @@ class SystemService(BaseService):
         # True while an apply runs. check_update shares the lock, so
         # `locked()` alone cannot tell a running apply from a running check.
         self._applying = False
+        # Runs once per start: clears the pending-update marker after the
+        # grace period, which is what tells the rollback helper that this
+        # version works.
+        self._confirm_task: asyncio.Task | None = None
         # Set by the battery service: its board has to switch itself off.
         self.before_poweroff: Callable[[], Awaitable[None]] | None = None
         # Set in main: persist what a halt would otherwise lose, above all the
@@ -180,6 +199,59 @@ class SystemService(BaseService):
         # Set in main: the status LED starts blinking the moment a halt or
         # reboot is requested, before saving, so a button press is answered at once.
         self.on_halting: Callable[[bool], None] | None = None
+
+    async def start(self) -> None:
+        """Arm the confirmation that this version can actually run."""
+        if self._confirm_task is None:
+            self._confirm_task = asyncio.create_task(self._confirm_version())
+
+    async def stop(self) -> None:
+        if self._confirm_task is not None:
+            self._confirm_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._confirm_task
+            self._confirm_task = None
+
+    @property
+    def _pending_marker(self) -> Path:
+        return self._install_dir / UPDATE_PENDING_FILE
+
+    def _mark_update_pending(self, previous_hash: str) -> None:
+        """Note which commit to return to if the new one cannot start.
+
+        Written before the restart, because after it this process is gone.
+        A failure here is logged and does not abort the update: the box would
+        then behave exactly as it did before this safety net existed.
+        """
+        try:
+            self._pending_marker.write_text(
+                previous_hash + "\n", encoding="utf-8"
+            )
+        except OSError:
+            logger.exception(
+                "Update: could not write %s — a failed start will not roll back",
+                self._pending_marker,
+            )
+
+    async def _confirm_version(self) -> None:
+        """Remove the pending marker once this version has served a while.
+
+        While the marker exists, a service that stops coming up is treated as
+        the update's fault. Deleting it is the statement "this version runs".
+        """
+        await asyncio.sleep(UPDATE_CONFIRM_SECONDS)
+        marker = self._pending_marker
+        if not marker.exists():
+            return
+        try:
+            marker.unlink()
+            logger.info(
+                "Update confirmed: this version served for %.0f s, "
+                "the rollback marker is gone",
+                UPDATE_CONFIRM_SECONDS,
+            )
+        except OSError:
+            logger.exception("Could not remove %s", marker)
 
     async def get_info(self) -> SystemInfo:
         """Gather system information."""
@@ -522,6 +594,11 @@ class SystemService(BaseService):
                 new_version,
                 new_hash,
             )
+
+            # Name the commit to return to before handing control to the
+            # new code: if it cannot start, this process is no longer around
+            # to decide anything. tonado-rollback.service takes over from here.
+            self._mark_update_pending(current_hash)
 
             # Restart service (fire-and-forget). The new commit hash lets
             # the client poll /api/system/info and confirm the restart

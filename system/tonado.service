@@ -3,6 +3,23 @@ Description=Tonado Music Box
 After=network.target mpd.service
 Wants=mpd.service
 
+# A version that cannot start must not leave the box dead. systemd suppresses
+# OnFailure= while it is still retrying, so the rollback runs exactly once:
+# when the retrying stops, which is when this rate limit is reached.
+#
+# The window has to be wider than the retries it is meant to catch. With
+# RestartSec=5 a crash during import takes ~7 s per attempt and a crash during
+# service start-up ~25 s, so five attempts need up to ~125 s. The systemd
+# default (5 starts in 10 s) is never reached with RestartSec=5 — the box
+# would retry for ever, which is the behaviour this replaces.
+#
+# Manual starts count towards the limit too, so five restarts in five minutes
+# trip it as well. rollback.sh handles that: with no pending update it simply
+# clears the counter and starts the service again.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+OnFailure=tonado-rollback.service
+
 [Service]
 Type=simple
 # Set to your Pi user (default: pi)

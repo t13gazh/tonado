@@ -74,3 +74,6 @@ UAT-LOG.md
 
 # Local dev hook (not part of the repo)
 scripts/hooks/claude-doc-reminder.sh
+
+# Written on a box after an update, read by tonado-rollback.service.
+.update-pending

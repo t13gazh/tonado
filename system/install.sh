@@ -278,6 +278,12 @@ cat > /etc/systemd/system/tonado.service <<SERVICE
 Description=Tonado Music Box
 After=network.target mpd.service
 Wants=mpd.service
+# Rollback when a new version cannot start. Must stay identical to the keys in
+# system/tonado.service (a test compares both) — see that file for why the
+# window is 300 s and why manual restarts counting is harmless.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+OnFailure=tonado-rollback.service
 
 [Service]
 Type=simple
@@ -301,7 +307,7 @@ SERVICE
 # a root shell — one appended line would do. /usr/local/lib/tonado is
 # root-owned; update-system.sh refreshes it after an app update.
 install -d -o root -g root -m 755 /usr/local/lib/tonado
-for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh; do
+for helper in setup-ap.sh apply-audio-overlay.sh firstrun.sh imager-wifi-probe.sh update-system.sh audio-keepalive.sh rollback.sh; do
     if [ ! -f "$TONADO_DIR/system/$helper" ]; then
         echo "FEHLER: $TONADO_DIR/system/$helper fehlt, Installation abgebrochen." >&2
         exit 1
@@ -345,6 +351,8 @@ fi
 systemctl daemon-reload
 systemctl enable tonado.service
 install -o root -g root -m 644 "$TONADO_DIR/system/tonado-audio.service" /etc/systemd/system/tonado-audio.service
+# Not enabled: tonado.service's OnFailure= is the only thing that starts it.
+install -o root -g root -m 644 "$TONADO_DIR/system/tonado-rollback.service" /etc/systemd/system/tonado-rollback.service
 systemctl daemon-reload
 systemctl enable tonado-audio.service
 # MPD was restarted above, before the mixer existed: once more after it.

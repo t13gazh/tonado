@@ -24,6 +24,7 @@ ROOT_HELPERS = [
     "imager-wifi-probe.sh",
     "update-system.sh",
     "audio-keepalive.sh",
+    "rollback.sh",
 ]
 UNITS = [
     "tonado.service",
@@ -31,6 +32,7 @@ UNITS = [
     "firstrun.service",
     "imager-wifi-probe.service",
     "tonado-audio.service",
+    "tonado-rollback.service",
 ]
 
 

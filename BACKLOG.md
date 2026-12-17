@@ -29,6 +29,8 @@ Am Gerät bestätigt (2026-12-17): Die Einrichtungsseite ist nur über die von H
 
 Weg: letzte funktionierende Version merken und nach mehreren Fehlstarts dorthin zurückgehen. Braucht eine Systemdatei, also Image-Thema. **Vor dem 1.0-Image.**
 
+**Gebaut auf `feat/update-rollback` (2026-12-17), noch nicht gemergt.** Drei Teile: Die App schreibt vor dem Neustart den bisherigen Commit nach `/opt/tonado/.update-pending` und löscht ihn nach 120 s Betrieb wieder; `tonado.service` bekommt ein Startlimit (5 Starts in 300 s) und `OnFailure=tonado-rollback.service`; `system/rollback.sh` setzt den Checkout zurück und startet den Dienst wieder. Belegt: 755 Tests grün, davon 19 neue — das Skript läuft dabei echt gegen ein Wegwerf-Repo. **Offen fürs Gerät:** dass `OnFailure` auf Bookworm so auslöst wie beschrieben, und ein Durchlauf mit absichtlich kaputter Fassung. Begründung und Grenzen: `docs/fuer-entwickler/pi-image-architecture.md`, Abschnitt 7.6.
+
 **4. Eine Datenbank an einem Ort — Beifang von Punkt 3**
 
 Vollständig verglichen am 2026-12-17: Programm und Musik liegen auf beiden Installationswegen schon am selben Ort (`/opt/tonado` beziehungsweise `/home/<user>/tonado/media`). Nur die Datenbank weicht ab — Image `/opt/tonado/config/tonado.db`, Script-Weg `/home/<user>/tonado/config/tonado.db`, und zwar in genau einer Zeile (`system/install.sh:16`).

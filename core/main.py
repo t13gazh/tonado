@@ -246,6 +246,8 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         timer_service.start(),
         setup_wizard.start(),
         battery_service.start(),
+        # Starts the clock that confirms a freshly updated version can run.
+        system_service.start(),
     )
 
     # The first-boot setup AP is owned by systemd (tonado-ap.service →

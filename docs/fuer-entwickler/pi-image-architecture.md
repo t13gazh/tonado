@@ -466,9 +466,14 @@ Zwei bewusste Entscheidungen:
   aus einem anderen Grund gerissen hat — fünf Neustarts von Hand in fünf
   Minuten zählen ebenfalls mit. Damit ist das Limit eine Bremsschwelle, keine
   Falle.
-- **Kein sudoers-Eintrag.** Nur systemd startet den Helfer; der Dienst-Benutzer
-  kann ihn nicht auslösen. Der Marker liegt zwar in dessen Besitz, taugt aber
-  nur dazu, einen bereits vorhandenen Vorfahr-Commit auszuwählen.
+- **Kein sudoers-Eintrag für den Helfer.** Auslösen kann ihn der
+  Dienst-Benutzer trotzdem: Er darf `systemctl restart tonado.service`, und
+  Starts von Hand zählen gegen das Limit — fünf davon im Fenster feuern
+  `OnFailure` ebenfalls. Das ist in Ordnung, weil er dadurch nichts gewinnt.
+  Der Marker liegt in seinem Besitz, taugt aber nur dazu, einen bereits
+  vorhandenen Vorfahr-Commit auszuwählen, und jeder `git`- und `pip`-Aufruf
+  läuft per `runuser` als Eigentümer des Checkouts, nie als root. Beides kann
+  dieser Benutzer ohnehin selbst (Sicherheitsreview 2026-12-17).
 
 Nicht abgedeckt und so gewollt: eine Fassung, die startet und erst nach Minuten
 stirbt (das Startlimit wird dann nicht erreicht, die Box ist zwischendurch

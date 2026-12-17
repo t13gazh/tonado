@@ -9,8 +9,13 @@
 #     app (SystemService._rollback), no system file involved
 #   - a box that does not boot at all → a watchdog problem, out of scope
 #
-# Who calls it: systemd, via tonado.service's OnFailure=. Nothing else. There
-# is no sudoers grant for it, so the service user cannot trigger it.
+# Who calls it: systemd, via tonado.service's OnFailure=. There is no sudoers
+# grant for this file, but the service user does hold one for
+# `systemctl restart tonado.service`, and manual starts count towards the start
+# limit — five of them inside the window fire OnFailure as well. That is
+# deliberate and gains nothing: the worst this script will then do is reset
+# that user's own checkout to an ancestor commit and restart its own service,
+# both of which it can already do directly.
 #
 # Why OnFailure fires at the right moment: systemd suppresses OnFailure while
 # an auto-restart is still pending (src/core/unit.c, UNIT_NOTIFY_WILL_AUTO_RESTART).

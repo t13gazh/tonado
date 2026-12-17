@@ -25,10 +25,9 @@
  * HardwareDoneStep (2), the session dialog (1). Those have no net -- change
  * them by hand and check them by hand.
  */
-import { chromium } from 'file:///C:/Users/herrkraft/Repos/lightcraft/node_modules/playwright-core/index.mjs';
+import { starteBrowser } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const EXE = 'C:/Users/herrkraft/AppData/Local/ms-playwright/chromium-1208/chrome-win64/chrome.exe';
 const APP = 'http://localhost:5199';
 const API = 'http://127.0.0.1:8080';
 const OUT = process.argv[2];
@@ -90,7 +89,7 @@ if (SEED && !WIZARD) {
 }
 
 // --- Browser ---------------------------------------------------------------
-const browser = await chromium.launch({ executablePath: EXE, headless: false });
+const browser = await starteBrowser();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 let page = await ctx.newPage();
 

@@ -26,6 +26,14 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Der Lade-Kreisel steht nicht mehr still.** Die neue Regel für „Bewegung reduzieren" war zu scharf: Sie hat auch den Kreisel angehalten, der anzeigt, dass gerade etwas lädt. Wer die Einstellung nutzt, sah einen reglosen Kreis und kein Zeichen, dass etwas passiert. Jetzt pulsiert er langsam.
+- **„Erneut versuchen" startet keine zusätzliche Dauerabfrage mehr.** Jeder Klick darauf legte bisher eine weitere Abfrageschleife an, die parallel weiterlief — fünf Klicks bei startender Box bedeuteten fünf Abfragen alle drei Sekunden gegen einen Pi, der gerade hochfährt.
+- **Eine misslungene Einstellung wird jetzt auch dann zurückgesetzt, wenn die Box weg ist.** Bisher holte die App dafür den gesamten Stand neu — was genau im häufigsten Fall scheitert, nämlich wenn die Box nicht antwortet. Dann blieb der Regler doch auf dem falschen Wert. Jetzt merkt sich die App den zuletzt bestätigten Wert und stellt ihn zurück.
+- **Der Figuren-Assistent prüft das Lesefeld nicht mehr zu früh.** Wer die Seite direkt aufrief, sah „Hier fehlt noch das Lesefeld", obwohl eines angeschlossen war, weil der Zustand der Box noch gar nicht geladen war. Jetzt wartet die Seite sichtbar auf die Antwort und startet den Scan, sobald das Lesefeld bekannt ist.
+- **Vorgelesene Hinweise sagen wieder, was passiert ist.** Der Hinweis war als „Meldung schließen" beschriftet, und diese Beschriftung ersetzte den eigentlichen Text — wer sich die Oberfläche vorlesen lässt, hörte „Meldung schließen" statt „Gespeichert".
+- **Technische Fehlertexte der Einstellungen bleiben im Protokoll.** Sätze wie `expected integer in [0, 100]` konnten seit der letzten Änderung auf dem Bildschirm landen. Jetzt steht dort ein verständlicher Satz; der genaue Grund wird protokolliert.
+- **Das Rütteln am PIN-Feld und das Einfahren des Anmelde-Fensters beachten „Bewegung reduzieren".**
+
 - **„Bewegung reduzieren“ wirkt jetzt überall.** Wer am Handy eingestellt hat, dass sich weniger bewegen soll, sah trotzdem drehende, pulsierende und wandernde Elemente: Die Oberfläche hielt sich nur an neun von rund dreißig bewegten Stellen daran. Jetzt steht die Regel einmal zentral — Drehen, Blinken und Wandern hören auf, ein sanftes Pulsieren bleibt in langsamer Form erhalten, damit „es passiert gerade etwas“ noch lesbar ist. Der Lauftext für lange Titel wird eigens abgeschaltet, weil er per Programm gesetzt wird und sich einer Stilregel entzieht. Im Browser gemessen und mit entfernter Regel gegengeprüft.
 
 - **Der Figuren-Assistent täuscht keine Arbeit mehr vor.** Ohne angeschlossenes Lesefeld zeigte er pulsierend „Warte auf Figur oder Karte …“, obwohl gar nichts lief — ohne Zeitgrenze, ohne Meldung, ohne Weiter-Knopf. Jetzt erklärt er, dass das Lesefeld fehlt, und bietet den Weg zurück zu den Figuren. Im Einrichtungs-Assistenten war dieser Fall schon richtig gebaut; hier fehlte er.

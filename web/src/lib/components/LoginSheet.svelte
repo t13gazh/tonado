@@ -133,4 +133,14 @@
 	:global(.animate-shake) {
 		animation: shake 0.4s ease-in-out;
 	}
+	/* These two live here rather than in app.css because the keyframes do.
+	 * The shake is the one animation in the app that jerks sideways, which is
+	 * exactly what someone with vestibular sensitivity switched movement off
+	 * for -- the red border already says the PIN was wrong. */
+	@media (prefers-reduced-motion: reduce) {
+		:global(.animate-slide-up),
+		:global(.animate-shake) {
+			animation: none;
+		}
+	}
 </style>

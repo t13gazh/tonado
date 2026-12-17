@@ -16,6 +16,12 @@ let loading = $state(false);
 let backendReachable = $state(true);
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let polling = false;
+// Every start, stop or manual refresh raises this. A loop that is in the
+// middle of an await -- up to 15 s when the box is gone -- checks it before
+// scheduling the next run, so it retires instead of running on beside the new
+// one. Without it, each tap on "retry" against an absent box left another
+// three-second loop hammering a Pi that is still booting.
+let generation = 0;
 
 async function fetchHealth(): Promise<void> {
 	try {
@@ -32,22 +38,24 @@ async function fetchHealth(): Promise<void> {
 }
 
 /** Poll once, then schedule the next run at the pace the current state needs. */
-async function pollLoop(): Promise<void> {
+async function pollLoop(meine: number): Promise<void> {
 	await fetchHealth();
-	if (!polling) return;
-	pollTimer = setTimeout(pollLoop, backendReachable ? POLL_INTERVAL : POLL_INTERVAL_OFFLINE);
+	if (!polling || meine !== generation) return;
+	pollTimer = setTimeout(() => pollLoop(meine), backendReachable ? POLL_INTERVAL : POLL_INTERVAL_OFFLINE);
 }
 
 /** Start polling health status. Call once from layout. */
 export function startHealthPolling(): void {
 	if (polling) return;
 	polling = true;
-	pollLoop();
+	generation += 1;
+	pollLoop(generation);
 }
 
 /** Stop polling (cleanup). */
 export function stopHealthPolling(): void {
 	polling = false;
+	generation += 1;
 	if (pollTimer) {
 		clearTimeout(pollTimer);
 		pollTimer = null;
@@ -60,8 +68,12 @@ export function refreshHealth(): void {
 		fetchHealth();
 		return;
 	}
-	if (pollTimer) clearTimeout(pollTimer);
-	pollLoop();
+	if (pollTimer) {
+		clearTimeout(pollTimer);
+		pollTimer = null;
+	}
+	generation += 1;
+	pollLoop(generation);
 }
 
 // Reactive getters

@@ -22,7 +22,7 @@
 	{#each getToasts() as toast (toast.id)}
 		<button
 			type="button"
-			aria-label={t('general.dismiss')}
+			title={t('general.dismiss')}
 			class="px-4 py-2 text-sm rounded-xl shadow-lg transition-opacity duration-200 animate-toast-in pointer-events-auto text-left focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 {colorMap[toast.type]}"
 			onclick={() => removeToast(toast.id)}
 			onpointerenter={() => pauseToast(toast.id)}
@@ -31,6 +31,10 @@
 			onblur={() => resumeToast(toast.id)}
 		>
 			{toast.message}
+			<!-- The accessible name must stay the message itself: an aria-label
+			     here replaced it, so a screen reader announced "dismiss" where
+			     the parent needed to hear "saved". The hint is additional. -->
+			<span class="sr-only"> — {t('general.dismiss')}</span>
 		</button>
 	{/each}
 </div>

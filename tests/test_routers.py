@@ -1060,7 +1060,11 @@ async def test_config_whitelist_rejects_unknown_key(client):
         headers=headers,
     )
     assert resp.status_code == 400
-    assert "not writeable" in resp.json()["detail"].lower()
+    # The rejection reaches the parent verbatim (the app shows a 400's detail),
+    # so it must not carry the validator's wording or the key name.
+    detail = resp.json()["detail"]
+    assert "not writeable" not in detail.lower()
+    assert "player.mpd_host" not in detail
 
 
 @pytest.mark.asyncio
@@ -1723,7 +1727,10 @@ async def test_config_delete_rejects_non_whitelisted_keys(client):
     # Non-whitelisted backend key — parent token must NOT be able to delete it
     resp = await c.delete("/api/config/audio.device", headers=headers)
     assert resp.status_code == 400
-    assert "not writeable" in resp.json()["detail"].lower()
+    # Same reasoning as the PUT case: the detail is shown to the parent.
+    detail = resp.json()["detail"]
+    assert "not writeable" not in detail.lower()
+    assert "audio.device" not in detail
 
 
 @pytest.mark.asyncio

@@ -30,10 +30,13 @@ export function handleRadioKeydown<T extends string>(
 ): boolean {
 	const navKeys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
 	if (!navKeys.includes(event.key)) return false;
-	event.preventDefault();
 
+	// Check first, swallow second. The other order ate the arrow key and then
+	// did nothing, so an unknown current value left the group feeling broken
+	// rather than simply unchanged.
 	const idx = opts.options.indexOf(opts.current);
 	if (idx === -1) return false;
+	event.preventDefault();
 
 	const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
 	const delta = forward ? 1 : -1;

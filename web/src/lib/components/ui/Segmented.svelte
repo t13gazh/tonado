@@ -36,6 +36,11 @@
 
 	let refs = $state<Record<string, HTMLButtonElement | null>>({});
 
+	// If the stored value matches no option -- an old config value, a state not
+	// loaded yet -- no button would carry tabindex 0 and the whole group would
+	// drop out of the keyboard order. The first option then stands in.
+	const bekannt = $derived(options.some((o) => o.id === value));
+
 	function onKeydown(event: KeyboardEvent) {
 		handleRadioKeydown(event, {
 			options: options.map((o) => o.id),
@@ -52,14 +57,15 @@
 	class="grid rounded-lg bg-surface-light p-0.5"
 	style="grid-template-columns: repeat({options.length}, minmax(0, 1fr));"
 >
-	{#each options as option (option.id)}
+	{#each options as option, index (option.id)}
 		{@const active = option.id === value}
+		{@const erreichbar = active || (!bekannt && index === 0)}
 		<button
 			bind:this={refs[option.id]}
 			type="button"
 			role="radio"
 			aria-checked={active}
-			tabindex={active ? 0 : -1}
+			tabindex={erreichbar ? 0 : -1}
 			onclick={() => onChange(option.id)}
 			onkeydown={onKeydown}
 			class="min-h-11 px-3 rounded-md text-xs font-medium transition-colors text-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {active

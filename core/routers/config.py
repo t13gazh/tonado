@@ -1,5 +1,6 @@
 """Config API routes."""
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -9,6 +10,8 @@ from core.schemas.config import ConfigSetRequest, ConfigValueResponse
 from core.schemas.config_whitelist import PUBLIC_CONFIG_WHITELIST, validate_public_config
 from core.services.auth_service import AuthService, AuthTier
 from core.services.config_service import ConfigService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/config", tags=["config"])
 
@@ -52,7 +55,11 @@ async def set_value(
     try:
         normalised = validate_public_config(req.key, req.value)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        # These read "expected integer in [0, 100]": a contract error between
+        # app and box, not something a parent chose or can fix. Since the app
+        # shows a 400's detail verbatim, the technical reason goes to the log.
+        logger.warning("Rejected config %s=%r: %s", req.key, req.value, e)
+        raise HTTPException(400, "Diese Einstellung konnte nicht gespeichert werden.")
     await svc.set(req.key, normalised)
     return {"status": "ok", "key": req.key, "value": normalised}
 
@@ -70,7 +77,8 @@ async def delete_value(
     # Same whitelist as PUT — otherwise a parent token could delete
     # backend-owned keys like audio.device or setup.step and brick the box.
     if key not in PUBLIC_CONFIG_WHITELIST:
-        raise HTTPException(400, f"config key '{key}' is not writeable via API")
+        logger.warning("Rejected delete of config key %r: not writeable via API", key)
+        raise HTTPException(400, "Diese Einstellung kann nicht gelöscht werden.")
     deleted = await svc.delete(key)
     if not deleted:
         raise HTTPException(404, "Setting not found")

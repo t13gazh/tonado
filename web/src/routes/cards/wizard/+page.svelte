@@ -7,7 +7,8 @@
 	import { createCardScan } from '$lib/card-scan.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
-	import { isRfidAvailable } from '$lib/stores/health.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
+	import { isRfidAvailable, isHealthLoaded } from '$lib/stores/health.svelte';
 
 	type Step = 'scan' | 'content' | 'done';
 
@@ -44,7 +45,14 @@
 			const cfg = await config.getAll();
 			expertMode = cfg['wizard.expert_mode'] === true;
 		} catch {}
-		if (isRfidAvailable()) {
+	});
+
+	// Whether a reader exists is only known once the first health answer is in,
+	// and that can land after onMount -- opening this page directly used to
+	// leave it on the scan screen with nothing scanning, which is the bug this
+	// page was fixed for. Starting the scan reactively covers both orders.
+	$effect(() => {
+		if (step === 'scan' && isRfidAvailable() && !scan.scanning && !scan.error) {
 			scan.startScan(false);
 		}
 	});
@@ -90,7 +98,14 @@
 	</div>
 
 	<!-- Step: Scan -->
-	{#if step === 'scan' && !isRfidAvailable()}
+	{#if step === 'scan' && !isHealthLoaded()}
+		<!-- The reader state is not known yet. Saying "no reader" here would be
+		     a guess, and guessing wrong is what sent people to a dead end. -->
+		<div class="flex-1 flex flex-col items-center justify-center gap-4">
+			<Spinner size="lg" />
+			<p class="text-sm text-text-muted">{t('general.loading')}</p>
+		</div>
+	{:else if step === 'scan' && !isRfidAvailable()}
 		<!-- Without a reader nothing is being scanned, so the page must not
 		     animate and claim to be waiting. The setup wizard already handles
 		     this case; here it was missing and the parent waited forever. -->

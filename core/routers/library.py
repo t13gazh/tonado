@@ -237,7 +237,7 @@ async def create_folder(
     # Sanitize folder name
     safe_name = name.strip().replace("/", "_").replace("\\", "_")
     if not safe_name:
-        raise HTTPException(400, "Diesen Ordner gibt es hier nicht.")
+        raise HTTPException(400, "Bitte gib einen Namen ein.")
     folder = svc.create_folder(safe_name)
     return folder.to_dict()
 

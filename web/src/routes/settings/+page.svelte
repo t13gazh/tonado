@@ -17,6 +17,9 @@
 	// A failed save is a blocking problem: the parent's change did not happen.
 	// Unlike `error` above it is not cleared on a timer, only by a save that works.
 	let saveError = $state('');
+	// The last value the box confirmed, per key. A failed save puts the control
+	// back to this instead of leaving it on a value nobody stored.
+	const bestaetigt: Record<string, unknown> = {};
 	let errorTimer: ReturnType<typeof setTimeout> | null = null;
 
 	// PIN forms
@@ -82,6 +85,13 @@
 			batteryWarningSound = (allConfig['battery.warning_sound'] as boolean) ?? false;
 			wlanRescueEnabled = (allConfig['wifi.auto_fallback_enabled'] as boolean) ?? true;
 			wlanRescueTimeoutSeconds = (allConfig['wifi.fallback_timeout_seconds'] as number) ?? 300;
+			for (const key of [
+				'player.max_volume', 'player.startup_volume', 'system.idle_shutdown_minutes',
+				'card.remove_pauses', 'gyro.enabled', 'gyro.sensitivity',
+				'battery.warning_sound', 'wizard.expert_mode',
+			]) {
+				bestaetigt[key] = allConfig[key];
+			}
 
 			// Credentials + QR are only reachable with a PARENT token
 			if (authStatus?.authenticated) {
@@ -122,18 +132,27 @@
 		loadAll();
 	}
 
-	async function saveSetting(key: string, value: unknown) {
+	/**
+	 * Saves one setting and puts the control back when it fails.
+	 *
+	 * `restore` hands back the value the box still has. Reloading everything
+	 * instead looked tidier but failed in the very case that matters: a save
+	 * usually fails because the box is gone, and then the reload fails too,
+	 * leaving the control showing a value nobody ever stored. The two WiFi
+	 * handlers below had it right from the start.
+	 *
+	 * The message stays until a save works — a hint that fades after a few
+	 * seconds is not enough for a change that did not happen.
+	 */
+	async function saveSetting(key: string, value: unknown, restore?: () => void) {
 		try {
 			await config.set(key, value);
+			bestaetigt[key] = value;
 			saveError = '';
 			addToast(t('settings.saved'), 'success');
 		} catch (e) {
-			// A control showing a value the box does not have is worse than the
-			// error itself, so reload the real state instead of leaving it. The
-			// message stays until the next successful save — a toast that fades
-			// after a few seconds is not enough for a change that did not happen.
+			restore?.();
 			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
-			await loadAll();
 		}
 	}
 
@@ -413,7 +432,7 @@
 			<div class="flex items-center gap-3">
 				<input
 					type="range" min="10" max="100" bind:value={maxVolume}
-					onchange={() => saveSetting('player.max_volume', maxVolume)}
+					onchange={() => saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume))}
 					class="flex-1 h-2 bg-surface-lighter rounded-full appearance-none cursor-pointer
 						[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
 						[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
@@ -425,7 +444,7 @@
 			<div class="flex items-center gap-3">
 				<input
 					type="range" min="0" max="100" bind:value={startupVolume}
-					onchange={() => saveSetting('player.startup_volume', startupVolume)}
+					onchange={() => saveSetting('player.startup_volume', startupVolume, () => (startupVolume = (bestaetigt['player.startup_volume'] as number) ?? startupVolume))}
 					class="flex-1 h-2 bg-surface-lighter rounded-full appearance-none cursor-pointer
 						[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
 						[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
@@ -439,13 +458,13 @@
 			<h2 class="text-sm font-semibold mb-3">{t('settings.card_remove')}</h2>
 			<div class="flex gap-2">
 				<button
-					onclick={() => { cardRemovePauses = true; saveSetting('card.remove_pauses', true); }}
+					onclick={() => { const prev = cardRemovePauses; cardRemovePauses = true; saveSetting('card.remove_pauses', true, () => (cardRemovePauses = prev)); }}
 					class="flex-1 px-3 py-2 rounded-lg text-sm transition-colors {cardRemovePauses ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
 				>
 					{t('settings.card_remove_pause')}
 				</button>
 				<button
-					onclick={() => { cardRemovePauses = false; saveSetting('card.remove_pauses', false); }}
+					onclick={() => { const prev = cardRemovePauses; cardRemovePauses = false; saveSetting('card.remove_pauses', false, () => (cardRemovePauses = prev)); }}
 					class="flex-1 px-3 py-2 rounded-lg text-sm transition-colors {!cardRemovePauses ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
 				>
 					{t('settings.card_remove_continue')}
@@ -461,7 +480,7 @@
 				<div class="flex items-center justify-between mb-3">
 					<h2 class="text-sm font-semibold">{t('settings.gyro')}</h2>
 					<button
-						onclick={() => { gyroEnabled = !gyroEnabled; saveSetting('gyro.enabled', gyroEnabled); }}
+						onclick={() => { const prev = gyroEnabled; gyroEnabled = !gyroEnabled; saveSetting('gyro.enabled', gyroEnabled, () => (gyroEnabled = prev)); }}
 						class="px-3 py-1 rounded-full text-xs font-medium transition-colors {gyroEnabled ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
 					>
 						{gyroEnabled ? t('settings.on') : t('settings.off')}
@@ -472,7 +491,7 @@
 						{#each ['gentle', 'normal', 'wild'] as level}
 							{@const label = level === 'gentle' ? t('settings.gyro_gentle') : level === 'normal' ? t('settings.gyro_normal') : t('settings.gyro_wild')}
 							<button
-								onclick={() => { gyroSensitivity = level; saveSetting('gyro.sensitivity', level); }}
+								onclick={() => { const prev = gyroSensitivity; gyroSensitivity = level; saveSetting('gyro.sensitivity', level, () => (gyroSensitivity = prev)); }}
 								class="flex-1 px-3 py-2 rounded-lg text-sm transition-colors {gyroSensitivity === level ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
 							>
 								{label}
@@ -496,7 +515,7 @@
 				<div class="flex items-center justify-between gap-3">
 					<p class="text-xs text-text-muted">{t('settings.battery_warning_desc')}</p>
 					<button
-						onclick={() => { batteryWarningSound = !batteryWarningSound; saveSetting('battery.warning_sound', batteryWarningSound); }}
+						onclick={() => { const prev = batteryWarningSound; batteryWarningSound = !batteryWarningSound; saveSetting('battery.warning_sound', batteryWarningSound, () => (batteryWarningSound = prev)); }}
 						aria-pressed={batteryWarningSound}
 						aria-label={t('settings.battery_warning_sound')}
 						class="px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors {batteryWarningSound ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
@@ -677,7 +696,7 @@
 			<h2 class="text-sm font-semibold mb-3">{t('settings.idle_shutdown')}</h2>
 			<select
 				bind:value={idleMinutes}
-				onchange={() => saveSetting('system.idle_shutdown_minutes', idleMinutes)}
+				onchange={() => saveSetting('system.idle_shutdown_minutes', idleMinutes, () => (idleMinutes = (bestaetigt['system.idle_shutdown_minutes'] as number) ?? idleMinutes))}
 				class="w-full px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 			>
 				<option value={0}>{t('settings.idle_off')}</option>
@@ -694,7 +713,7 @@
 					<p class="text-xs text-text-muted mt-0.5">{t('settings.expert_mode_desc')}</p>
 				</div>
 				<button
-					onclick={() => { const v = !(allConfig['wizard.expert_mode'] ?? false); allConfig['wizard.expert_mode'] = v; saveSetting('wizard.expert_mode', v); }}
+					onclick={() => { const prev = allConfig['wizard.expert_mode'] ?? false; const v = !prev; allConfig['wizard.expert_mode'] = v; saveSetting('wizard.expert_mode', v, () => (allConfig['wizard.expert_mode'] = prev)); }}
 					class="px-3 py-1 rounded-full text-xs font-medium transition-colors {allConfig['wizard.expert_mode'] ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
 				>
 					{allConfig['wizard.expert_mode'] ? t('settings.on') : t('settings.off')}

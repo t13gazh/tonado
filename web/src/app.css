@@ -137,13 +137,17 @@ select:focus-visible {
  * style — the marquee is — cannot be reached from here and is handled in the
  * component itself. */
 @media (prefers-reduced-motion: reduce) {
-	.animate-spin,
 	.animate-ping,
 	.animate-bounce {
 		animation: none;
 	}
+	.animate-spin,
 	.animate-pulse {
-		/* A slow, gentle fade is tolerable and keeps the "busy" meaning. */
+		/* A slow, gentle fade is tolerable and keeps the "busy" meaning. A
+		 * spinner that stops dead says "nothing is happening", which is worse
+		 * than a little movement -- and it is what Spinner.svelte asks for with
+		 * motion-reduce:animate-pulse. This rule is not in Tailwind's layer, so
+		 * it would otherwise beat that utility and freeze every loading state. */
 		animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 	}
 	.animate-indeterminate {

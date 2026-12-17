@@ -1,6 +1,5 @@
-import { chromium } from 'file:///C:/Users/herrkraft/Repos/lightcraft/node_modules/playwright-core/index.mjs';
+import { starteBrowser } from './browser.mjs';
 
-const EXE = 'C:/Users/herrkraft/AppData/Local/ms-playwright/chromium-1208/chrome-win64/chrome.exe';
 const SHOTS = process.argv[2];
 const APP = 'http://localhost:5199';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,7 +29,7 @@ function cssFor(theme) {
   return ':root, html, body {\n' + body + '\n}';
 }
 
-const browser = await chromium.launch({ executablePath: EXE, headless: false });
+const browser = await starteBrowser();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const page = await ctx.newPage();
 

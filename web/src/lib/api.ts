@@ -155,7 +155,9 @@ async function request<T>(path: string, options?: RequestInit & { timeoutMs?: nu
 		let detail = res.statusText;
 		try {
 			const body = await res.json();
-			if (body.detail) detail = body.detail;
+			// FastAPI answers a validation error with a LIST of objects. Passing
+			// that on unchanged printed "[object Object]" at the parent.
+			if (typeof body.detail === 'string') detail = body.detail;
 		} catch { /* no JSON body */ }
 		throw toApiError(new Error(detail), res.status);
 	}

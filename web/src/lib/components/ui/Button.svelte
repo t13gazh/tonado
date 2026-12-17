@@ -41,6 +41,7 @@
 		children,
 		// Swallowed on purpose: see the note about the back door above.
 		class: _ignoredClass = undefined,
+		style: _ignoredStyle = undefined,
 		...rest
 	}: {
 		variant?: Variant;
@@ -52,6 +53,8 @@
 		onclick?: (event: MouseEvent) => void;
 		children: Snippet;
 		class?: never;
+		/** Like `class`: an inline style would beat the shared appearance. */
+		style?: never;
 		[key: string]: unknown;
 	} = $props();
 
@@ -95,7 +98,7 @@
 </script>
 
 {#if asLink}
-	<a {...rest} {href} class={classes}>{@render children()}</a>
+	<a {...rest} {href} {onclick} class={classes}>{@render children()}</a>
 {:else}
 	<button {...rest} {type} {disabled} {onclick} class={classes}>{@render children()}</button>
 {/if}

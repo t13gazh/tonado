@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Die drei Lautstärke-Regler lassen sich endlich treffen.** Sie waren acht Pixel hoch — ein Fünftel dessen, was ein Finger braucht —, weil bei einem Schieberegler der sichtbare Balken das Element selbst ist. Jetzt ist die Fläche 44 Pixel hoch, der Balken sieht aber unverändert aus. Nachgemessen im Browser: Ein Tipp drei Pixel unter der Oberkante bewegt den Regler, vorher war dort nichts.
+- **Zwei der Regler hatten gar keinen Namen.** Die Überschrift darüber gehörte nicht zum Bedienelement, wer sich die Oberfläche vorlesen lässt, hörte „Schieberegler" ohne zu erfahren, wofür. Jetzt heißen sie „Maximale Lautstärke" und „Lautstärke beim Start".
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

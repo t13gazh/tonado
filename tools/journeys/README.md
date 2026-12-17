@@ -33,6 +33,10 @@ curl -X POST http://127.0.0.1:8080/api/setup/complete -H "Content-Type: applicat
 `busy.mjs` stellt sich diese Vorbedingungen selbst her, inklusive Experten-PIN `9999` — sonst
 scheiterte er an einer fehlenden Anmeldung und sah aus wie ein Fehler im Produkt.
 
+`slider.mjs` meldet sich selbst an (Eltern-PIN `4711`) und misst die Trefferfläche, indem er
+**klickt** statt rechnet: `getComputedStyle` am Pseudo-Element liefert in Chromium die Werte des
+Host-Elements, eine Messung der Balkenhöhe wäre also wertlos.
+
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.
 
 Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ablegen:

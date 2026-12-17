@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Slider from '$lib/components/ui/Slider.svelte';
 	import { t } from '$lib/i18n';
 	import { config, authApi, setupApi, type AuthStatus, ApiError } from '$lib/api';
 	import { onMount } from 'svelte';
@@ -447,24 +448,24 @@
 		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.max_volume')}</h2>
 			<div class="flex items-center gap-3">
-				<input
-					type="range" min="10" max="100" bind:value={maxVolume}
-					onchange={() => saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume))}
-					class="flex-1 h-2 bg-surface-lighter rounded-full appearance-none cursor-pointer
-						[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
-						[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+				<Slider
+					value={maxVolume}
+					min={10}
+					max={100}
+					label={t('settings.max_volume')}
+					onInput={(v) => (maxVolume = v)}
+					onCommit={() => saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume))}
 				/>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{maxVolume}</span>
 			</div>
 
 			<h2 class="text-sm font-semibold mt-4 mb-3">{t('settings.startup_volume')}</h2>
 			<div class="flex items-center gap-3">
-				<input
-					type="range" min="0" max="100" bind:value={startupVolume}
-					onchange={() => saveSetting('player.startup_volume', startupVolume, () => (startupVolume = (bestaetigt['player.startup_volume'] as number) ?? startupVolume))}
-					class="flex-1 h-2 bg-surface-lighter rounded-full appearance-none cursor-pointer
-						[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
-						[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+				<Slider
+					value={startupVolume}
+					label={t('settings.startup_volume')}
+					onInput={(v) => (startupVolume = v)}
+					onCommit={() => saveSetting('player.startup_volume', startupVolume, () => (startupVolume = (bestaetigt['player.startup_volume'] as number) ?? startupVolume))}
 				/>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{startupVolume}</span>
 			</div>

@@ -33,6 +33,10 @@ curl -X POST http://127.0.0.1:8080/api/setup/complete -H "Content-Type: applicat
 `busy.mjs` stellt sich diese Vorbedingungen selbst her, inklusive Experten-PIN `9999` — sonst
 scheiterte er an einer fehlenden Anmeldung und sah aus wie ein Fehler im Produkt.
 
+`confirm-dialog.mjs` meldet sich selbst an (Eltern-PIN `4711`) und legt sich einen eigenen
+Prüfsender an — ohne Anmeldung fängt `requireAuth` den Klick auf „Löschen" ab, und der Weg sieht
+aus, als fehle der Dialog.
+
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.
 
 Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ablegen:

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import { systemApi, setupApi, config, ApiError, type SystemInfoData, type HardwareStatus, type SystemHealth } from '$lib/api';
 	import { onMount, onDestroy } from 'svelte';
@@ -383,7 +384,14 @@
 
 		// Restoring overwrites every figure assignment and setting there is.
 		// It used to happen the instant a file was picked, with no way back.
-		if (!confirm(t('system.backup_import_confirm'))) return;
+		const ok = await askConfirm({
+			title: t('system.backup_import_title'),
+			body: t('system.backup_import_confirm'),
+			confirmLabel: t('system.backup_import'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (!ok) return;
 
 		try {
 			const result = await systemApi.importBackup(file);

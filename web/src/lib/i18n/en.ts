@@ -672,6 +672,13 @@ export default {
 	'help.hardware_incomplete.body_3': 'If a component stays missing for good, it may not be fitted or may be faulty. Wiring details are in the **builder guide** under the hardware section on GitHub.',
 
 	// General
+	'library.confirm_delete_folder_title': 'Delete the folder “{name}”?',
+	'library.confirm_delete_folder_body': 'The music in it is removed from the box. Figures pointing at it will play nothing afterwards.',
+	'library.confirm_delete_playlist_title': 'Delete the playlist “{name}”?',
+	'library.confirm_delete_playlist_body': 'The music itself stays on the box, only the compilation goes.',
+	'library.confirm_delete_station_title': 'Delete the station “{name}”?',
+	'library.confirm_delete_podcast_title': 'Delete the podcast “{name}”?',
+	'system.backup_import_title': 'Restore this backup?',
 	'general.loading': 'Loading...',
 	'general.error': 'Error',
 	'general.confirm_delete': 'Really delete?',

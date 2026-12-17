@@ -671,6 +671,13 @@ export default {
 	'help.hardware_incomplete.body_3': 'Wenn eine Komponente dauerhaft fehlt, ist sie vielleicht gar nicht verbaut oder defekt. Details und Verkabelung stehen in der **Bastler-Anleitung** im Hardware-Abschnitt auf GitHub.',
 
 	// General
+	'library.confirm_delete_folder_title': 'Ordner „{name}“ löschen?',
+	'library.confirm_delete_folder_body': 'Die Musik darin wird von der Box entfernt. Figuren, die darauf zeigen, spielen danach nichts mehr.',
+	'library.confirm_delete_playlist_title': 'Playlist „{name}“ löschen?',
+	'library.confirm_delete_playlist_body': 'Die Musik selbst bleibt auf der Box, nur die Zusammenstellung verschwindet.',
+	'library.confirm_delete_station_title': 'Sender „{name}“ löschen?',
+	'library.confirm_delete_podcast_title': 'Podcast „{name}“ löschen?',
+	'system.backup_import_title': 'Sicherung wiederherstellen?',
 	'general.loading': 'Laden...',
 	'general.error': 'Fehler',
 	'general.confirm_delete': 'Wirklich löschen?',

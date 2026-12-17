@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Vor dem Löschen fragt die Box in ihrer eigenen Sprache.** Bisher kam das graue Fenster des Browsers — mit der Internetadresse im Kopf, mit „OK" als Antwort, und in einer App auf dem Startbildschirm sah es aus wie eine Warnung von irgendetwas anderem. Jetzt steht dort, *was* gelöscht wird („Sender „Die Maus" löschen?"), der Knopf heißt „Löschen" statt „OK", und er ist rot. Betrifft Ordner, Playlisten, Sender, Podcasts und das Einspielen einer Sicherung.
+- **Beim Einspielen einer Sicherung ist „Abbrechen" die Voreinstellung.** Der Finger liegt nicht mehr auf dem Knopf, der alle Figuren-Zuordnungen und Einstellungen überschreibt.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

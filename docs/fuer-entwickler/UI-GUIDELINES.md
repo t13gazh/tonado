@@ -71,16 +71,22 @@ nicht vorher. Wer nicht sieht, dass es etwas gibt, sucht es nicht.
 
 Die Bausteine liegen unter `web/src/lib/components/`. `ui/` enthält die, die überall gelten.
 
-> **Diese Tabelle ist das Ziel, nicht der Ist-Zustand.** Stand 2026-12-17 nutzen drei Dateien den
-> gemeinsamen Knopf, vier die Segmentleiste, eine die Karte. `tools/button-usage-baseline.json`
-> friert **101 von Hand gebaute Flächen in 22 Dateien** ein: Sie dürfen bleiben, aber nicht mehr
-> werden. Wer eine Datei anfasst, migriert sie ganz oder gar nicht — halb migriert ist schlechter
-> als unangetastet, weil dann zwei Systeme nebeneinander leben.
+> **Diese Tabelle ist das Ziel, nicht der Ist-Zustand.** Stand 2026-12-17 sind zwei Seiten
+> vollständig migriert (Einstellungen, Figuren), dazu die vier Bibliotheks-Reiter bei der
+> Sortierleiste. `tools/button-usage-baseline.json` friert **37 von Hand gebaute Knöpfe in 15
+> Dateien** ein: Sie dürfen bleiben, aber nicht mehr werden. Wer eine Datei anfasst, migriert sie
+> ganz oder gar nicht — halb migriert ist schlechter als unangetastet, weil dann zwei Systeme
+> nebeneinander leben.
+>
+> Die größten offenen Posten: `routes/setup/+page.svelte` (Einrichtungs-Assistent),
+> `routes/+page.svelte` (Player), `lib/components/GyroCalibration.svelte`, `ContentPicker.svelte`.
 
 | Wofür | Baustein | Nicht dafür |
 |---|---|---|
 | Jeder Knopf und jeder knopfförmige Link | `ui/Button.svelte` | Umschalter, anklickbare Listenzeilen |
-| Eine Reihe sich ausschließender Wahlmöglichkeiten | `ui/Segmented.svelte` | Zwei-Zustands-Schalter (siehe Lücken) |
+| Eine Reihe sich ausschließender Wahlmöglichkeiten | `ui/Segmented.svelte` | An/Aus — dafür `ui/Toggle.svelte` |
+| An oder aus | `ui/Toggle.svelte` | Mehr als zwei Zustände |
+| Ein Abschnitt auf einer Seite | `ui/Card.svelte` | Anklickbare Navigationszeilen |
 | Fehler am Feld | `InlineError.svelte` | Allgemeine Hinweise ohne Feldbezug |
 | Hinweis über der Seite, auch mit Aktion | `HealthBanner.svelte` | Feldfehler |
 | Kurze Rückmeldung nach einer Aktion | `addToast` aus `stores/toast.svelte.ts` | Alles Blockierende |
@@ -186,8 +192,6 @@ zu prüfen: Gyro-Kalibrierung, Anmelde-Blatt, Update-Ansicht, Hardware-Abschluss
 Diese Dinge sind **nicht** gelöst. Wer sie anfasst, baut sie bitte als Baustein, nicht als
 Einzellösung.
 
-- **Zwei-Zustands-Schalter** („An/Aus"-Pillen in den Einstellungen) haben keinen Baustein. Sie sind
-  keine `Segmented`, weil sie kein Radiogroup sind, und kein `Button`, weil sie einen Zustand tragen.
 - **Karte/Abschnitt** (`bg-surface-light rounded-xl p-4`) steht 24-mal da, plus 10 Abwandlungen.
 - **Leerzustand** steht 10-mal da, in drei Höhen.
 - **Bottom-Sheet** ist fünfmal von Hand gebaut, in vier Breiten. Nur `HelpSheet` führt den Fokus

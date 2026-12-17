@@ -61,10 +61,12 @@
 			.replace(/`([^`]+)`/g, '$1');
 	}
 
-	async function waitForServer(timeout = 90_000): Promise<boolean> {
+	async function waitForServer(timeout = 180_000): Promise<boolean> {
 		const start = Date.now();
 		// The box keeps answering for a few seconds after accepting the command,
 		// so an answer only means "back" once it has been silent in between.
+		// Two misses in a row: a single lost request is not a box that went away.
+		let misses = 0;
 		let wentDown = false;
 		while (Date.now() - start < timeout) {
 			let up = false;
@@ -73,8 +75,9 @@
 			} catch {
 				// Not reachable
 			}
-			if (!up) wentDown = true;
-			else if (wentDown) return true;
+			misses = up ? 0 : misses + 1;
+			if (misses >= 2) wentDown = true;
+			else if (up && wentDown) return true;
 			await new Promise((r) => setTimeout(r, wentDown ? 2000 : 500));
 		}
 		return false;

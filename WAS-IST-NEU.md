@@ -10,6 +10,15 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Was du sonst merkst
+
+- In der Bibliothek haben die Reiter jetzt Symbole, und die Sortierung ist ein kleiner Knopf rechts.
+- Podcast-Folgen zeigen beim Abspielen ihr Bild, wenn eines hinterlegt ist.
+- Beim Neustarten erscheint ein eigener Bildschirm, und die App lädt von selbst neu, sobald die Box wieder da ist.
+- Antwortet die Box gerade nicht, sagt die App das, statt leere Listen zu zeigen.
+- Lässt sich eine Einstellung nicht speichern, springt sie auf den alten Wert zurück und du siehst, warum.
+- Viele Knöpfe sind größer und leichter zu treffen. Fehlermeldungen sind auf Deutsch und sagen, was nicht geklappt hat.
+
 ## [0.4.9-beta] — 2026-12-16
 
 ### Was du sonst merkst

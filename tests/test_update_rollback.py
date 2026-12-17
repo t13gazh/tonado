@@ -346,3 +346,73 @@ def test_the_script_refuses_arguments() -> None:
     assert 'if [ "$#" -ne 0 ]; then' in script
     # It must never run git as root in a directory the service user owns.
     assert "runuser -u" in script
+
+
+# --------------------------------------------------------------------------
+# What the review of 2026-12-17 found: the net must not fail on its own errors
+# --------------------------------------------------------------------------
+
+
+@needs_bash
+def test_an_oversized_marker_still_restarts_the_service(fake_box) -> None:
+    """The marker is written by the service user, so its size is input too.
+
+    Measured before the fix: a pipe into `head -c` died of SIGPIPE with exit
+    141 and not one systemctl call — the box stayed dead, which is the single
+    state this feature exists to prevent.
+    """
+    repo = fake_box["repo"]
+    (repo / ".update-pending").write_text("a" * 2_000_000, encoding="utf-8")
+
+    result = _run(fake_box)
+
+    assert result.returncode == 0, f"rc={result.returncode}: {result.stderr}"
+    calls = Path(fake_box["calls"]).read_text(encoding="utf-8")
+    assert "start tonado.service" in calls, "box left dead by an oversized marker"
+
+
+@needs_bash
+def test_the_service_restarts_even_when_the_script_itself_fails(
+    fake_box, tmp_path: Path
+) -> None:
+    """Any unexpected non-zero under `set -e` used to skip the restart.
+
+    Stand-in for the class: whatever breaks — an unreadable checkout, a damaged
+    git index — the box must still be told to come back up.
+    """
+    broken_stat = tmp_path / "bin" / "stat"
+    broken_stat.write_text("#!/bin/bash\nexit 1\n", encoding="utf-8")
+    repo = fake_box["repo"]
+    (repo / ".update-pending").write_text(fake_box["old"] + "\n", encoding="utf-8")
+
+    _run(fake_box)
+
+    calls = Path(fake_box["calls"]).read_text(encoding="utf-8")
+    assert "start tonado.service" in calls, "box left dead by a failing helper"
+
+
+@pytest.mark.asyncio
+async def test_writing_a_marker_re_arms_the_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An update whose restart never happens must withdraw its own marker.
+
+    The restart is fire-and-forget and its result is never read. On a mock box
+    it does not happen at all. Without re-arming, the marker would stay and the
+    next start-limit hit — for any reason — would roll back a healthy box.
+    """
+    async def no_wait(seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(asyncio, "sleep", no_wait)
+    svc = SystemService(install_dir=tmp_path)
+    await svc.start()
+    first = svc._confirm_task
+    assert first is not None
+    await first  # the grace period of this process is over
+
+    svc._mark_update_pending("e" * 40)
+    assert svc._confirm_task is not first, "the clock was not re-armed"
+    assert svc._confirm_task is not None
+    await svc._confirm_task
+    assert not (tmp_path / UPDATE_PENDING_FILE).exists()

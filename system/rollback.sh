@@ -23,6 +23,14 @@
 # means the update is the prime suspect; no marker means the failure has
 # another cause and there is nothing to undo.
 #
+# What it does NOT undo: the root-owned helpers and systemd units, which
+# _refresh_system_files() may already have replaced during the same update.
+# Restoring those would mean reading them from the checkout, which is exactly
+# the integrity boundary this project keeps (see 7.5 of the architecture doc),
+# so if a new unit is what breaks the start, the app rolls back and the system
+# side stays new. The marker is removed either way, so the next failure only
+# restarts — there is no rollback loop.
+#
 # Deployed to /usr/local/lib/tonado/rollback.sh (root:root 0755) by
 # install.sh, the pi-gen finalize stage and update-system.sh.
 #
@@ -46,29 +54,35 @@ if [ "$#" -ne 0 ]; then
     exit 1
 fi
 
-# Bring the service back up and clear the start counter, whatever we decide
-# below. Without this, a box that tripped the limit for an unrelated reason
-# (five manual restarts in five minutes also count) would stay dead until
-# someone pulls the plug — worse than the endless retrying it replaces.
+# Bring the service back up and clear the start counter, whatever happens
+# below. On a trap, because every single line after this point can fail under
+# `set -e` — a broken git index, an unreadable checkout — and a safety net
+# that leaves the box dead on its own errors is worse than no net at all.
+# It also covers the case of a limit tripped for an unrelated reason (five
+# manual restarts in five minutes count too): nothing to undo, but the box
+# comes back.
 rearm() {
     systemctl reset-failed "$UNIT" 2>/dev/null || true
     # --no-block: never wait for a job from inside a unit systemd started.
     systemctl --no-block start "$UNIT" 2>/dev/null || true
 }
+trap rearm EXIT
 
 if [ ! -f "$MARKER" ]; then
     log "no pending update — the failed start has another cause, nothing to undo."
-    rearm
     exit 0
 fi
 
 # The marker sits in the checkout, which belongs to the service user, so its
-# content is untrusted input. Anything but a bare commit id is refused.
-TARGET="$(tr -d '[:space:]' < "$MARKER" | head -c 64)"
+# content is untrusted input: size included. `read` takes the first line and
+# stops there — a pipe into head would kill the script with SIGPIPE on a large
+# file, before the service was ever restarted (measured: exit 141, no restart).
+TARGET=""
+read -r TARGET < "$MARKER" || true
+TARGET="${TARGET//[[:space:]]/}"
 if ! printf '%s' "$TARGET" | grep -qE '^[0-9a-f]{40}$'; then
     log "marker does not contain a commit id — refusing to touch the checkout."
     rm -f "$MARKER"
-    rearm
     exit 0
 fi
 
@@ -80,7 +94,6 @@ as_owner() { runuser -u "$OWNER" -- "$@"; }
 if ! as_owner git -C "$INSTALL_DIR" cat-file -e "${TARGET}^{commit}" 2>/dev/null; then
     log "commit $TARGET is unknown here — refusing."
     rm -f "$MARKER"
-    rearm
     exit 0
 fi
 
@@ -88,7 +101,6 @@ HEAD_HASH="$(as_owner git -C "$INSTALL_DIR" rev-parse HEAD)"
 if [ "$HEAD_HASH" = "$TARGET" ]; then
     log "already on $TARGET — the update is not what broke the start."
     rm -f "$MARKER"
-    rearm
     exit 0
 fi
 
@@ -97,7 +109,6 @@ fi
 if ! as_owner git -C "$INSTALL_DIR" merge-base --is-ancestor "$TARGET" HEAD; then
     log "$TARGET is not an ancestor of HEAD — refusing."
     rm -f "$MARKER"
-    rearm
     exit 0
 fi
 
@@ -115,7 +126,6 @@ fi
 log "service failed to start after an update — returning to $TARGET (was $HEAD_HASH)"
 if ! as_owner git -C "$INSTALL_DIR" reset --hard "$TARGET"; then
     log "ERROR: git reset failed — the checkout is neither old nor new."
-    rearm
     exit 1
 fi
 rm -f "$MARKER"
@@ -125,10 +135,12 @@ rm -f "$MARKER"
 # than be skipped in silence.
 if [ "$NEEDS_PIP" -eq 1 ] && [ -f "$INSTALL_DIR/.venv/bin/pip" ]; then
     log "dependencies changed with the update — reinstalling them for $TARGET"
-    if ! as_owner "$INSTALL_DIR/.venv/bin/pip" install -e "${INSTALL_DIR}[pi]" --quiet; then
+    # HOME stays /root through runuser, and the service user cannot write a
+    # cache there. Point it at the checkout it owns instead.
+    PIP="$INSTALL_DIR/.venv/bin/pip"
+    if ! as_owner env HOME="$INSTALL_DIR" "$PIP" install -e "${INSTALL_DIR}[pi]" --quiet; then
         log "WARNING: pip reinstall failed — dependencies may not match $TARGET."
     fi
 fi
 
 log "rolled back to $TARGET — starting the service again."
-rearm

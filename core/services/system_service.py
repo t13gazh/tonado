@@ -202,8 +202,29 @@ class SystemService(BaseService):
 
     async def start(self) -> None:
         """Arm the confirmation that this version can actually run."""
-        if self._confirm_task is None:
-            self._confirm_task = asyncio.create_task(self._confirm_version())
+        self._arm_confirmation()
+
+    def _arm_confirmation(self) -> None:
+        """(Re-)start the grace period after which this version counts as good.
+
+        Armed twice on purpose: once at start-up, for the process that comes up
+        after an update, and again when a marker is written. Without the second
+        one, an update whose restart never happens (a mock box, or a `systemctl
+        restart` that fails — it is fire-and-forget, nobody sees its result)
+        would leave the marker armed for ever, and the next time the start limit
+        was reached for any reason a perfectly healthy box would be rolled back.
+        """
+        if self._confirm_task is not None and not self._confirm_task.done():
+            self._confirm_task.cancel()
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            # No loop running. Cannot happen on a box, where both callers are
+            # async, and must not take an update down if it ever does. Asked
+            # before building the coroutine, so none is left unawaited.
+            logger.warning("No event loop — the update marker stays armed")
+            return
+        self._confirm_task = asyncio.create_task(self._confirm_version())
 
     async def stop(self) -> None:
         if self._confirm_task is not None:
@@ -232,6 +253,10 @@ class SystemService(BaseService):
                 "Update: could not write %s — a failed start will not roll back",
                 self._pending_marker,
             )
+            return
+        # The grace period of this process has long passed, so nothing would
+        # withdraw the marker if the restart below never happened.
+        self._arm_confirmation()
 
     async def _confirm_version(self) -> None:
         """Remove the pending marker once this version has served a while.

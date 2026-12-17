@@ -290,6 +290,7 @@ export default {
 	'system.backup_export': 'Backup herunterladen',
 	'system.backup_import': 'Backup wiederherstellen',
 	'system.backup_done': 'Backup importiert: {cards} Figuren, {config} Einstellungen',
+	'system.backup_import_body': 'Alle Figuren-Zuordnungen und Einstellungen werden durch die Sicherung ersetzt. Das lässt sich nicht zurücknehmen.',
 	'system.backup_import_confirm': 'Sicherung wiederherstellen? Alle Figuren-Zuordnungen und Einstellungen werden durch die Sicherung ersetzt. Das lässt sich nicht zurücknehmen.',
 	'system.backup_import_failed': 'Die Sicherung konnte nicht eingelesen werden. Prüfe, ob du die richtige Datei gewählt hast.',
 	'system.overlay': 'Schreibschutz (OverlayFS)',

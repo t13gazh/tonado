@@ -291,6 +291,7 @@ export default {
 	'system.backup_export': 'Download backup',
 	'system.backup_import': 'Restore backup',
 	'system.backup_done': 'Backup imported: {cards} figures, {config} settings',
+	'system.backup_import_body': 'Every figure assignment and setting will be replaced by the backup. This cannot be undone.',
 	'system.backup_import_confirm': 'Restore this backup? Every figure assignment and setting will be replaced by the backup. This cannot be undone.',
 	'system.backup_import_failed': 'That backup could not be read. Check whether you picked the right file.',
 	'system.overlay': 'Write protection (OverlayFS)',

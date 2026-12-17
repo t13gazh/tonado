@@ -128,8 +128,10 @@ const beschriftungen = [];
 const hoehen = [];
 for (let i = 0; i < anzahl; i++) {
 	beschriftungen.push((await knoepfe.nth(i).innerText()).trim());
+	// Kein boundingBox ohne Pruefung: scheiterte ein Schritt davor, soll hier
+	// eine lesbare Zeile stehen und kein Absturz.
 	const box = await knoepfe.nth(i).boundingBox();
-	hoehen.push(Math.round(box.height));
+	hoehen.push(box ? Math.round(box.height) : 0);
 }
 pruefe('der bestaetigende Knopf nennt die Aktion', beschriftungen.includes('Löschen'), beschriftungen.join(' / '));
 pruefe('kein „OK“', !beschriftungen.includes('OK'), beschriftungen.join(' / '));
@@ -143,6 +145,11 @@ await page.keyboard.press('Escape');
 await warte(700);
 pruefe('Escape schliesst den Dialog', (await page.locator('[role="alertdialog"]').count()) === 0);
 pruefe('Escape loescht nichts', await senderDa());
+
+// Der Browser gibt den Fokus an das zurueck, was den Dialog geoeffnet hat —
+// genau das tat `confirm()` auch, und die handgebauten Blaetter taten es nicht.
+const fokusDanach = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+pruefe('der Fokus kehrt zum Loesch-Knopf zurueck', /löschen/i.test(fokusDanach), `auf „${fokusDanach}“`);
 
 // --- Zweiter Versuch: abbrechen per Knopf ---
 await loeschen.click();

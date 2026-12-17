@@ -386,7 +386,7 @@
 		// It used to happen the instant a file was picked, with no way back.
 		const ok = await askConfirm({
 			title: t('system.backup_import_title'),
-			body: t('system.backup_import_confirm'),
+			body: t('system.backup_import_body'),
 			confirmLabel: t('system.backup_import'),
 			cancelLabel: t('general.cancel'),
 			destructive: true,

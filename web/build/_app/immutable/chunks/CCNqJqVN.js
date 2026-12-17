@@ -1,0 +1,1 @@
+import{j as s,g as t,s as o}from"./CkZKezv9.js";let e=o(null);function a(){return s(e)}function f(r){return s(e)?Promise.resolve(!1):new Promise(n=>{t(e,{...r,resolve:n},!0)})}function u(r){const n=s(e);n&&(t(e,null),n.resolve(r))}export{f as a,u as b,a as g};

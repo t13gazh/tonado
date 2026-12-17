@@ -218,6 +218,11 @@ Einzellösung.
   Bedienelement — wer weit unten etwas umstellt, sieht sie nicht.
 - **Die Reiter der Bibliothek** sind eine zweite Reihe sich ausschließender Wahlmöglichkeiten,
   direkt über der Segmentleiste, aber von Hand gebaut und 8 px kleiner.
+- **Lange Wartezeiten zeigen keinen Fortschritt.** Die übliche Regel verlangt ab zehn Sekunden
+  Prozent und Restzeit. Das Neustart-Vollbild zeigt beides nicht, und zwar mit Absicht: Eine
+  Box, die gerade neu startet, kann nichts melden — jeder Balken wäre erfunden. Stattdessen
+  steht dort, was passiert und wie lange es ungefähr dauert. Wer später einen echten
+  Statuskanal baut, darf die Regel wieder anwenden.
 
 ---
 

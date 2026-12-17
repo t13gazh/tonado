@@ -1,0 +1,54 @@
+# Klickwege
+
+Jede Datei hier fährt einen Weg durch die App, den ein Elternteil wirklich geht, und prüft, was
+dabei auf dem Bildschirm steht. Sie sind der Beleg für die Fehlerbehebungen vom 2026-12-17 — und
+die Vorlage, um sie nach einer Änderung noch einmal zu prüfen.
+
+Warum nicht als gewöhnliche Tests: Das Frontend hat keine Testeinrichtung, und die geprüften Fälle
+brauchen einen Browser mit echten Klicks. Mehrere der Fehler, die hier gefangen werden, hatten einen
+grünen `svelte-check`.
+
+## Starten
+
+Beide Entwicklungsserver müssen laufen, mit einer Wegwerf-Datenbank:
+
+```bash
+# Terminal 1 — Backend
+TONADO_DB_PATH=/tmp/t.db TONADO_DATA_DIR=/tmp .venv/Scripts/uvicorn core.main:app --host 127.0.0.1 --port 8080
+
+# Terminal 2 — Frontend
+cd web && node node_modules/vite/bin/vite.js --port 5199 --strictPort
+
+# Terminal 3
+node tools/journeys/offline.mjs
+```
+
+Einige Wege brauchen eine Eltern-PIN `4711` und eine abgeschlossene Einrichtung:
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/auth/pin -H "Content-Type: application/json" -d '{"tier":"parent","pin":"4711"}'
+curl -X POST http://127.0.0.1:8080/api/setup/complete -H "Content-Type: application/json" -d '{}'
+```
+
+`busy.mjs` stellt sich diese Vorbedingungen selbst her, inklusive Experten-PIN `9999` — sonst
+scheiterte er an einer fehlenden Anmeldung und sah aus wie ein Fehler im Produkt.
+
+Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.
+
+## Was wo geprüft wird
+
+| Datei | Weg | Was es beweist |
+|---|---|---|
+| `offline.mjs` | Box antwortet nicht, dann wieder | Die App sagt „Die Box antwortet gerade nicht" statt „du hast nichts", und der Hinweis verschwindet schnell, wenn die Box zurück ist |
+| `savesetting.mjs` | Einstellung speichern schlägt fehl | Der Regler springt auf den Stand der Box zurück, die Meldung bleibt stehen |
+| `wizard-noreader.mjs` | Figuren-Assistent ohne Lesefeld | Keine Animation, die Arbeit vortäuscht; ein Weg zurück |
+| `toast.mjs` | Hinweis erscheint, Zeiger darauf, Seite versteckt | Die Zeit hält an und läuft danach weiter |
+| `busy.mjs` | Neustart, Box kommt nicht zurück | Vollbild erklärt den Abbruch, Seite dahinter gesperrt, Rückkehr lädt neu |
+
+## Grenze des Aufbaus
+
+Ein Tab im Hintergrund meldet in diesem Chromium **nicht** `document.hidden` (gemessen). `toast.mjs`
+stellt diesen Fall deshalb über ein ausgelöstes Ereignis nach: Das belegt, dass der Speicher richtig
+reagiert, nicht dass der Browser es meldet.
+
+Keiner dieser Wege lief je auf echter Hardware.

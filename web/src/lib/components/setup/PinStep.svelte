@@ -337,17 +337,20 @@
 	:global(.pin-focus-pulse) {
 		animation: pin-focus-pulse 240ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
+	/* color-mix, not rgb(var(--color-primary) / x): the token holds a hex value,
+	 * so rgb(#6366f1 / 0.55) was invalid and the whole declaration was dropped --
+	 * this ring never rendered, only the scale did. */
 	@keyframes pin-focus-pulse {
 		0% {
-			box-shadow: 0 0 0 0 rgb(var(--color-primary, 99 102 241) / 0.55);
+			box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 55%, transparent);
 			transform: scale(1);
 		}
 		60% {
-			box-shadow: 0 0 0 6px rgb(var(--color-primary, 99 102 241) / 0);
+			box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 0%, transparent);
 			transform: scale(1.04);
 		}
 		100% {
-			box-shadow: 0 0 0 0 rgb(var(--color-primary, 99 102 241) / 0);
+			box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 0%, transparent);
 			transform: scale(1);
 		}
 	}

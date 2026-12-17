@@ -98,11 +98,16 @@ body {
 	animation: indeterminate 1.5s ease-in-out infinite;
 }
 
-/* Focus-visible ring for keyboard navigation */
+/* Focus-visible ring for keyboard navigation.
+ *
+ * No border-radius here. This rule sits after @import 'tailwindcss' and is
+ * therefore unlayered, which beats every layered utility regardless of
+ * specificity -- measured: a rounded-full button went from an effectively
+ * infinite radius to 4px the moment it took keyboard focus. The outline
+ * follows the element's own shape on its own. */
 :focus-visible {
 	outline: 2px solid var(--color-primary);
 	outline-offset: 2px;
-	border-radius: 4px;
 }
 
 /* Form controls supply their own focus feedback (typically focus:border-primary

@@ -73,12 +73,15 @@ Die Bausteine liegen unter `web/src/lib/components/`. `ui/` enthält die, die ü
 
 > **Diese Tabelle ist das Ziel, nicht der Ist-Zustand.** Stand 2026-12-17 sind zwei Seiten
 > vollständig migriert (Einstellungen, Figuren), dazu die vier Bibliotheks-Reiter bei der
-> Sortierleiste. `tools/button-usage-baseline.json` friert **94 von Hand gebaute Knöpfe in 22
+> Sortierleiste. `tools/button-usage-baseline.json` friert **152 von Hand gebaute Knöpfe in 28
 > Dateien** ein: Sie dürfen bleiben, aber nicht mehr werden.
 >
-> Diese Zahl war zwischenzeitlich mit 37 angegeben. Das war ein Fehler des Wächters, nicht ein
-> besserer Stand: Sein Suchmuster endete am ersten `>` und übersah dadurch jeden Knopf, bei dem eine
-> Pfeilfunktion vor der Klassenangabe steht — 57 von 94. Wer eine Datei anfasst, migriert sie
+> Diese Zahl stand zwischenzeitlich bei 37 und dann bei 94. Beides waren Fehler des Wächters, nicht
+> bessere Stände. Erst endete sein Suchmuster am ersten `>` und übersah jeden Knopf mit einer
+> Pfeilfunktion vor der Klassenangabe (57 von 94). Dann zählte er nur Knöpfe, die eine *Farbfläche*
+> malen — und ließ damit ausgerechnet die reinen Textknöpfe durch, bei denen die zu kleinen
+> Klickziele sitzen. Zwei davon standen in einer Datei, die dieses Dokument als „vollständig
+> migriert" führte. Wer eine Datei anfasst, migriert sie
 > ganz oder gar nicht — halb migriert ist schlechter als unangetastet, weil dann zwei Systeme
 > nebeneinander leben.
 >

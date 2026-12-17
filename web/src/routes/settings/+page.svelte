@@ -88,13 +88,18 @@
 			batteryWarningSound = (allConfig['battery.warning_sound'] as boolean) ?? false;
 			wlanRescueEnabled = (allConfig['wifi.auto_fallback_enabled'] as boolean) ?? true;
 			wlanRescueTimeoutSeconds = (allConfig['wifi.fallback_timeout_seconds'] as number) ?? 300;
-			for (const key of [
-				'player.max_volume', 'player.startup_volume', 'system.idle_shutdown_minutes',
-				'card.remove_pauses', 'gyro.enabled', 'gyro.sensitivity',
-				'battery.warning_sound', 'wizard.expert_mode',
-			]) {
-				bestaetigt[key] = allConfig[key];
-			}
+			// Seeded from the variables above, not from allConfig: a box that has never
+			// stored a key answers without it, and bestaetigt[key] would be undefined.
+			// A failed save then "restored" the value that just failed -- the slider kept
+			// showing a limit the box does not have.
+			bestaetigt['player.max_volume'] = maxVolume;
+			bestaetigt['player.startup_volume'] = startupVolume;
+			bestaetigt['system.idle_shutdown_minutes'] = idleMinutes;
+			bestaetigt['card.remove_pauses'] = cardRemovePauses;
+			bestaetigt['gyro.enabled'] = gyroEnabled;
+			bestaetigt['gyro.sensitivity'] = gyroSensitivity;
+			bestaetigt['battery.warning_sound'] = batteryWarningSound;
+			bestaetigt['wizard.expert_mode'] = allConfig['wizard.expert_mode'] ?? false;
 
 			// Credentials + QR are only reachable with a PARENT token
 			if (authStatus?.authenticated) {
@@ -146,6 +151,12 @@
 	 *
 	 * The message stays until a save works — a hint that fades after a few
 	 * seconds is not enough for a change that did not happen.
+	 *
+	 * It also raises a notice, because the message itself sits at the top of a
+	 * 700-line page: whoever changes the rescue WiFi near the bottom would see
+	 * the control jump back with no reason in sight, and blame the switch
+	 * rather than the box. Inline stays, so the reason is still there after the
+	 * notice is gone.
 	 */
 	async function saveSetting(key: string, value: unknown, restore?: () => void) {
 		try {
@@ -156,6 +167,7 @@
 		} catch (e) {
 			restore?.();
 			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
+			addToast(saveError, 'error');
 		}
 	}
 
@@ -402,7 +414,7 @@
 	{#if authStatus?.authenticated}
 		<div class="flex items-center justify-between mb-4 px-1">
 			<span class="text-xs text-text-muted">{t('settings.logged_in_as')} <span class="text-primary">{authStatus.tier === 'expert' ? t('settings.tier_expert') : authStatus.tier === 'parent' ? t('settings.tier_parent') : t('settings.tier_open')}</span></span>
-			<button onclick={logout} class="text-xs text-text-muted hover:text-text">{t('settings.logout')}</button>
+			<Button variant="ghost" size="sm" onclick={logout}>{t('settings.logout')}</Button>
 		</div>
 	{/if}
 
@@ -413,7 +425,7 @@
 			{#if sleepActive}
 				<div class="flex items-center justify-between">
 					<span class="text-sm text-accent">{t('settings.sleep_active', { minutes: Math.ceil(sleepRemaining / 60) })}</span>
-					<button onclick={cancelSleep} class="text-sm text-red-400">{t('settings.sleep_cancel')}</button>
+					<Button variant="ghost-danger" size="sm" onclick={cancelSleep}>{t('settings.sleep_cancel')}</Button>
 				</div>
 			{:else}
 				<div class="flex items-center gap-3">

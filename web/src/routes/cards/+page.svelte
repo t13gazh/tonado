@@ -202,7 +202,7 @@
 					<div class="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
 						<button
 							onclick={() => startEdit(card)}
-							class="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center bg-surface/80 rounded-lg backdrop-blur-sm text-text-muted hover:text-text"
+							class="p-2.5 min-w-[44px] min-h-11 flex items-center justify-center bg-surface/80 rounded-lg backdrop-blur-sm text-text-muted hover:text-text"
 							aria-label={t('card.edit')}
 						>
 							<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -58,19 +58,23 @@
 		[key: string]: unknown;
 	} = $props();
 
+	// not-disabled:hover, not plain hover: a disabled button must not react to the
+	// pointer at all. Measured on a machine with a mouse -- with plain hover the
+	// greyed-out "Neue Figur" button brightened to primary-light and read as
+	// clickable. A phone never shows it, which is why UAT never caught it.
 	const VARIANTS: Record<Variant, string> = {
-		primary: 'bg-primary hover:bg-primary-light text-white',
+		primary: 'bg-primary not-disabled:hover:bg-primary-light text-white',
 		// The border matters: a sheet is bg-surface-light too, so without it the
 		// secondary button dissolves into its own background and "Abbrechen"
 		// reads as plain text beside a solid "Speichern".
-		secondary: 'bg-surface-light hover:bg-surface-lighter text-text border border-surface-lighter',
-		danger: 'bg-red-600 hover:bg-red-500 text-white',
-		'danger-soft': 'bg-red-500/20 hover:bg-red-500/30 text-red-400',
-		ghost: 'bg-transparent hover:bg-surface-light text-text-muted hover:text-text',
-		'ghost-danger': 'bg-transparent hover:bg-red-500/10 text-red-400',
+		secondary: 'bg-surface-light not-disabled:hover:bg-surface-lighter text-text border border-surface-lighter',
+		danger: 'bg-red-600 not-disabled:hover:bg-red-500 text-white',
+		'danger-soft': 'bg-red-500/20 not-disabled:hover:bg-red-500/30 text-red-400',
+		ghost: 'bg-transparent not-disabled:hover:bg-surface-light text-text-muted not-disabled:hover:text-text',
+		'ghost-danger': 'bg-transparent not-disabled:hover:bg-red-500/10 text-red-400',
 		// The guideline's "Ghost/Link" chain -- the one variant that already had
 		// seven faithful users before this component existed.
-		link: 'bg-transparent text-primary hover:text-primary-light',
+		link: 'bg-transparent text-primary not-disabled:hover:text-primary-light',
 	};
 
 	// Every size keeps the 44 px minimum (WCAG 2.5.8 target size); only the
@@ -85,7 +89,10 @@
 		[
 			'touch-active inline-flex items-center justify-center gap-2 min-h-11 rounded-lg font-medium',
 			'transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2',
-			'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-inherit',
+			// No disabled:hover:bg-inherit: at 0,3,0 it outranks the fill itself, so on
+			// a device with a mouse a disabled button lost its colour entirely on hover
+			// (measured: rgb(99,102,241) -> transparent). opacity-50 already reads as off.
+			'disabled:opacity-50 disabled:cursor-not-allowed',
 			VARIANTS[variant],
 			SIZES[size],
 			full ? 'w-full' : '',

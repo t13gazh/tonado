@@ -245,7 +245,7 @@
 								{#each podcastEpisodes as ep, i}
 									<button
 										onclick={() => playPodcastEpisode(i)}
-										class="flex items-center gap-2 py-2 text-left min-h-[44px] {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
+										class="flex items-center gap-2 py-2 text-left min-h-11 {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
 									>
 										<span class="w-5 flex-shrink-0 flex items-center justify-center">
 											{#if isNowPlaying(ep.audio_url) && isPlaying}

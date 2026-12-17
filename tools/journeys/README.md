@@ -47,6 +47,7 @@ Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ab
 | `wizard-noreader.mjs` | Figuren-Assistent ohne Lesefeld | Keine Animation, die Arbeit vortäuscht; ein Weg zurück |
 | `toast.mjs` | Hinweis erscheint, Zeiger darauf, Seite versteckt | Die Zeit hält an und läuft danach weiter |
 | `busy.mjs` | Neustart, Box kommt nicht zurück | Vollbild erklärt den Abbruch, Seite dahinter gesperrt, Rückkehr lädt neu |
+| `hover-focus.mjs` | Tastaturfokus auf runder Fläche, Zeiger auf gesperrtem Knopf | Die Form bleibt rund, und ein gesperrter Knopf reagiert nicht auf die Maus (ein bedienbarer schon) |
 | `health-race.mjs` | Box weg, Abfrage hängt, Eltern tippen „Erneut versuchen“ | Die spät scheiternde alte Abfrage kippt die Anzeige nicht zurück auf „offline“ |
 
 ## Grenze des Aufbaus

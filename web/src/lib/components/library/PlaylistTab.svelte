@@ -272,12 +272,12 @@
 										class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 									/>
 									<div class="flex gap-2 justify-end">
-										<button onclick={cancelRename} class="min-h-[44px] px-3 text-sm text-text-muted">{t('general.cancel')}</button>
-										<button onclick={() => requireAuth(() => submitRename(pl))} disabled={!renameValue.trim()} class="min-h-[44px] px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
+										<button onclick={cancelRename} class="min-h-11 px-3 text-sm text-text-muted">{t('general.cancel')}</button>
+										<button onclick={() => requireAuth(() => submitRename(pl))} disabled={!renameValue.trim()} class="min-h-11 px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
 									</div>
 								</div>
 							{:else}
-								<button onclick={() => requireAuth(() => startRename(pl))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-[44px]">
+								<button onclick={() => requireAuth(() => startRename(pl))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-11">
 									<Icon name="edit" size={14} />
 									{t('library.playlist_rename')}
 								</button>
@@ -331,7 +331,7 @@
 										</div>
 										<span class="flex-1 text-text truncate">{itemTitle}</span>
 										{#if item.duration_seconds}<span class="text-text-muted tabular-nums shrink-0">{formatDuration(item.duration_seconds)}</span>{/if}
-										<button onclick={() => requireAuth(() => removePlaylistItem(item.id))} class="p-0.5 text-text-muted/40 hover:text-red-400 min-h-[44px] min-w-[44px] flex items-center justify-center">
+										<button onclick={() => requireAuth(() => removePlaylistItem(item.id))} class="p-0.5 text-text-muted/40 hover:text-red-400 min-h-11 min-w-[44px] flex items-center justify-center">
 											<Icon name="x" size={14} />
 										</button>
 									</div>

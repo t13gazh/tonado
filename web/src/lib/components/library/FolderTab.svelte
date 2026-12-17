@@ -429,12 +429,12 @@
 											class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 										/>
 										<div class="flex gap-2 justify-end">
-											<button onclick={cancelRename} class="min-h-[44px] px-3 text-sm text-text-muted">{t('general.cancel')}</button>
-											<button onclick={() => requireAuth(() => submitRename(folder))} disabled={!renameValue.trim()} class="min-h-[44px] px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
+											<button onclick={cancelRename} class="min-h-11 px-3 text-sm text-text-muted">{t('general.cancel')}</button>
+											<button onclick={() => requireAuth(() => submitRename(folder))} disabled={!renameValue.trim()} class="min-h-11 px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
 										</div>
 									</div>
 								{:else}
-									<button onclick={() => requireAuth(() => startRename(folder))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-[44px]">
+									<button onclick={() => requireAuth(() => startRename(folder))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-11">
 										<Icon name="edit" size={14} />
 										{t('library.folder_rename')}
 									</button>

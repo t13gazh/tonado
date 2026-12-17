@@ -85,7 +85,10 @@ usermod -aG audio,spi,i2c,gpio pi
 usermod -aG pi mpd || true
 
 # --- Runtime directories ---
-install -d -o pi -g pi -m 755 /opt/tonado/config
+# 700: the database here holds the parent PIN, the WiFi password and this
+# box's token secret, and mpd is a member of the pi group (above). Only the
+# app (as pi) and systemd (as root, for .setup-complete) read this directory.
+install -d -o pi -g pi -m 700 /opt/tonado/config
 # The parent too: created implicitly it stays root-owned, and the service
 # cannot create its podcast folder next to media/.
 install -d -o pi -g pi -m 755 /home/pi/tonado

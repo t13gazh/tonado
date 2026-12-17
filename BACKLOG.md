@@ -43,6 +43,12 @@ Nebenbefund derselben Prüfung: `system/tonado.service:16` verdrahtet `/home/pi/
 
 Auf dem Stand, der wirklich ins Image geht, also nach 1 bis 4. Umfang: Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall. Dazu gehört der Nachweis für Radio und Podcasts auf einer frisch bespielten Karte — die Ursache (Schreibrechte am Podcast-Ordner) ist behoben, der Beleg auf einer neuen Karte fehlt.
 
+**Rechte am Einstellungs-Ordner auf den beiden vorhandenen Boxen nachziehen (Befund 2026-12-17)**
+
+Der Ordner `/opt/tonado/config` ist auf den heutigen Boxen für alle lesbar (755), die Datenbank darin ebenfalls (644) — und der Musikdienst `mpd` ist Mitglied der Gruppe des Dienst-Benutzers. Darin stehen die Eltern-PIN (als Hash), das WLAN-Passwort und der Schlüssel, mit dem die App Anmeldungen ausstellt. Wer auf der Box irgendein anderes Programm übernimmt, liest beides mit.
+
+Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`). Für die zwei laufenden Boxen braucht es eine Zeile im Weg für Systemdateien (`chmod 700` auf den Ordner, `chmod 600` auf die Datenbank) — eine Rechteverschärfung auf einem laufenden Gerät ist eine Auslieferungs-Entscheidung, deshalb liegt sie hier und nicht im Zweig.
+
 ## Funktionen
 
 - [ ] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Heute antwortet sie nur bei schwachem Akku.

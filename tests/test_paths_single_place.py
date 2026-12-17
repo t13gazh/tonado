@@ -102,9 +102,9 @@ def test_an_older_script_install_keeps_its_database() -> None:
     """Re-running the installer must not silently start from an empty one."""
     installer = INSTALL_SH.read_text(encoding="utf-8")
     assert 'OLD_CONFIG_DIR="/home/${TONADO_USER}/tonado/config"' in installer
-    assert 'mv "$OLD_CONFIG_DIR/tonado.db" "$CONFIG_DIR/tonado.db"' in installer
+    assert 'mv "$OLD_DB" "$CONFIG_DIR/tonado.db"' in installer
     # Only when the new place is still empty — never overwrite a live database.
-    assert '[ ! -f "$CONFIG_DIR/tonado.db" ]' in installer
+    assert '[ ! -e "$CONFIG_DIR/tonado.db" ]' in installer
 
 
 def test_the_configuration_directory_belongs_to_the_service_user_at_once() -> None:
@@ -113,24 +113,49 @@ def test_the_configuration_directory_belongs_to_the_service_user_at_once() -> No
     app cannot create its database and crash-loops while the installer still
     reports success."""
     installer = INSTALL_SH.read_text(encoding="utf-8")
-    mkdir_at = installer.find('mkdir -p "$CONFIG_DIR"')
-    # The whole line, not a prefix: the migration below contains
-    # `chown ... "$CONFIG_DIR"/tonado.db*`, which a substring search accepts
-    # as this very statement — and then passes with the chown removed.
-    chown_at = installer.find(
-        '\nchown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"\n'
+    create_at = installer.find(
+        '\ninstall -d -o "$TONADO_USER" -g "$TONADO_USER" -m 700 "$CONFIG_DIR"\n'
     )
     restart_at = installer.find("systemctl restart tonado.service")
-    assert chown_at != -1, "the configuration directory is never given to the service user"
-    assert mkdir_at < chown_at < restart_at, (
+    assert create_at != -1, (
+        "the configuration directory is not created with owner and mode in one step"
+    )
+    assert create_at < restart_at, (
         "the directory is still root-owned when the service is restarted"
     )
 
 
-def test_the_image_creates_that_directory() -> None:
-    """The app can only write there if the directory exists and is its own."""
+def test_nothing_follows_a_link_where_the_service_user_can_place_one() -> None:
+    """Both directories belong to the service user, so every path is input.
+
+    A link in place of the configuration directory would make root hand that
+    user one of its own files — /usr/local/lib/tonado, say, whose whole point
+    is that the service user cannot rewrite the helpers root executes.
+    """
+    installer = INSTALL_SH.read_text(encoding="utf-8")
+    assert 'if [ -L "$CONFIG_DIR" ]; then' in installer, (
+        "a linked configuration directory is followed instead of refused"
+    )
+    # The migration checks both ends, and never chowns through a link.
+    assert '[ ! -L "$OLD_DB" ]' in installer
+    assert '[ ! -L "$CONFIG_DIR/tonado.db" ]' in installer
+    assert '[ ! -e "$CONFIG_DIR/tonado.db" ]' in installer, (
+        "-f alone accepts a directory or a link at the destination"
+    )
+    assert "chown -h" in installer, "chown without -h follows a link to its target"
+    assert 'chown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"/tonado.db*' not in installer, (
+        "a glob chowns whatever the service user put there in the meantime"
+    )
+
+
+def test_the_image_creates_that_directory_for_the_app_alone() -> None:
+    """The app can only write there if the directory exists and is its own.
+
+    700, not 755: the database holds the parent PIN, the WiFi password and the
+    token secret of this box, and the mpd user is in the pi group.
+    """
     finalize = FINALIZE.read_text(encoding="utf-8")
-    assert f"install -d -o pi -g pi -m 755 {CONFIG_DIR}" in finalize
+    assert f"install -d -o pi -g pi -m 700 {CONFIG_DIR}" in finalize
 
 
 def test_the_installer_creates_it_after_the_checkout() -> None:
@@ -141,7 +166,7 @@ def test_the_installer_creates_it_after_the_checkout() -> None:
     exercises regularly — so the order is asserted rather than remembered.
     """
     installer = INSTALL_SH.read_text(encoding="utf-8")
-    mkdir_at = installer.find('mkdir -p "$CONFIG_DIR"')
+    mkdir_at = installer.find('install -d -o "$TONADO_USER"')
     clone_at = installer.find("git clone https://github.com/t13gazh/tonado.git")
     assert mkdir_at != -1, "install.sh never creates the configuration directory"
     assert clone_at != -1, "install.sh no longer clones the repository"

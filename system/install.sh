@@ -120,30 +120,52 @@ else
 fi
 
 # Only now, with the checkout in place: see the note in step 2.
-mkdir -p "$CONFIG_DIR"
-# Owner immediately, not only with the recursive chown at the end: the service
-# is restarted long before that, and it cannot create its database in a
-# root-owned directory. It would crash-loop while this script still reports
-# success, and if the script aborts in between, for good.
-chown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"
+#
+# Everything below treats these paths as untrusted, because they are: the
+# checkout belongs to the service user, and so does the old home directory. On
+# a re-run (--force is a documented path) that user decides what is there. A
+# symbolic link would turn the next two commands into root handing one of its
+# own files to that user — /usr/local/lib/tonado, for instance, which exists
+# root-owned precisely so a sudo-granted helper cannot be rewritten.
+if [ -L "$CONFIG_DIR" ]; then
+    echo "FEHLER: $CONFIG_DIR ist eine Verknüpfung. Bitte entfernen und erneut ausführen." >&2
+    exit 1
+fi
+# install -d does directory, owner and mode in one step. The owner matters at
+# once, not only at the recursive chown at the end of this script: the service
+# is restarted long before that and cannot create its database in a root-owned
+# directory. 700, because this directory holds the parent PIN, the WiFi
+# password and this box's token secret, and the mpd user is a member of the
+# service user's group.
+install -d -o "$TONADO_USER" -g "$TONADO_USER" -m 700 "$CONFIG_DIR"
 
 # A box installed by an older version of this script kept its database in the
 # home directory. Nobody is known to have one, but this repository is public,
 # so move it instead of silently starting from an empty database. Only when
 # there is nothing at the new place — never overwrite.
 OLD_CONFIG_DIR="/home/${TONADO_USER}/tonado/config"
-if [ -f "$OLD_CONFIG_DIR/tonado.db" ] && [ ! -f "$CONFIG_DIR/tonado.db" ]; then
+OLD_DB="$OLD_CONFIG_DIR/tonado.db"
+if [ -f "$OLD_DB" ] && [ ! -L "$OLD_DB" ] \
+   && [ ! -e "$CONFIG_DIR/tonado.db" ] && [ ! -L "$CONFIG_DIR/tonado.db" ]; then
     echo "  Datenbank aus $OLD_CONFIG_DIR nach $CONFIG_DIR verschoben."
-    mv "$OLD_CONFIG_DIR/tonado.db" "$CONFIG_DIR/tonado.db"
+    mv "$OLD_DB" "$CONFIG_DIR/tonado.db"
     # The write-ahead log and its index belong to that database.
     # An if, not `[ -f x ] && mv`: as the last command in the loop body a
     # false test returns 1, and `set -e` would end the installation here.
     for suffix in -wal -shm; do
-        if [ -f "$OLD_CONFIG_DIR/tonado.db$suffix" ]; then
+        if [ -f "$OLD_CONFIG_DIR/tonado.db$suffix" ] \
+           && [ ! -L "$OLD_CONFIG_DIR/tonado.db$suffix" ]; then
             mv "$OLD_CONFIG_DIR/tonado.db$suffix" "$CONFIG_DIR/tonado.db$suffix"
         fi
     done
-    chown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"/tonado.db*
+    # Named files, not a glob, and -h so no link is ever followed: a glob here
+    # takes whatever the service user put in the directory in the meantime.
+    for name in tonado.db tonado.db-wal tonado.db-shm; do
+        if [ -f "$CONFIG_DIR/$name" ] && [ ! -L "$CONFIG_DIR/$name" ]; then
+            chown -h "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR/$name"
+            chmod 600 "$CONFIG_DIR/$name"
+        fi
+    done
 fi
 
 cd "$TONADO_DIR"

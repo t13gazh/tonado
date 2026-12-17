@@ -22,7 +22,7 @@
 	"routes/+page.svelte": 11,
 	"routes/cards/+page.svelte": 1,
 	"routes/cards/wizard/+page.svelte": 6,
-	"routes/library/+page.svelte": 4,
+	"routes/library/+page.svelte": 3,
 	"routes/settings/+page.svelte": 1,
 	"routes/settings/system/+layout.svelte": 1,
 	"routes/settings/system/+page.svelte": 11,

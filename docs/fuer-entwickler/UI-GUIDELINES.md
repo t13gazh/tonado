@@ -73,8 +73,12 @@ Die Bausteine liegen unter `web/src/lib/components/`. `ui/` enthält die, die ü
 
 > **Diese Tabelle ist das Ziel, nicht der Ist-Zustand.** Stand 2026-12-17 sind zwei Seiten
 > vollständig migriert (Einstellungen, Figuren), dazu die vier Bibliotheks-Reiter bei der
-> Sortierleiste. `tools/button-usage-baseline.json` friert **152 von Hand gebaute Knöpfe in 28
-> Dateien** ein: Sie dürfen bleiben, aber nicht mehr werden.
+> Sortierleiste. `tools/button-usage-baseline.json` friert **151 Stellen in 28 Dateien** ein, an
+> denen ein Knopf von Hand gebaut wird: Sie dürfen bleiben, aber nicht mehr werden.
+>
+> „Stellen“, nicht „Knöpfe“: Gezählt wird der Quelltext. Eine Schleife mit einem `<button>` darin
+> ist **eine** Stelle und malt trotzdem vier Knöpfe auf den Bildschirm. Die Zahl ist deshalb kein
+> Maß dafür, wie viel Oberfläche noch unmigriert ist.
 >
 > Diese Zahl stand zwischenzeitlich bei 37 und dann bei 94. Beides waren Fehler des Wächters, nicht
 > bessere Stände. Erst endete sein Suchmuster am ersten `>` und übersah jeden Knopf mit einer

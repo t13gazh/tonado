@@ -28,6 +28,7 @@ export default {
 	'library.tracks_title': 'Titel',
 
 	// Content
+	'content.tabs_aria': 'Art der Inhalte',
 	'content.tab_folders': 'Ordner',
 	'content.tab_radio': 'Radio',
 	'content.tab_podcasts': 'Podcasts',

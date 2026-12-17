@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import { ApiError, library, streams, playlistsApi, type MediaFolder, type RadioStation, type PodcastInfo, type PlaylistSummary } from '$lib/api';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { isBackendOffline, isStorageCritical, isStorageLow, getHealth } from '$lib/stores/health.svelte';
@@ -45,6 +46,9 @@
 	// etwa), stand sonst roher Entwicklertext in der Bibliothek.
 	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('error.load_failed'); }
 	function onError(msg: string) { error = msg; }
+
+	/** Reiterbeschriftung, bei einer Suche mit der Trefferzahl dahinter. */
+	function tabLabel(name: string, hits: number) { return isSearching ? `${name} (${hits})` : name; }
 	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); } catch (e) { setError(e); } finally { loadingFolders = false; } }
 	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); } catch (e) { setError(e); } finally { loadingRadio = false; } }
 	async function loadPodcasts() { loadingPodcasts = true; try { podcasts = await streams.listPodcasts(); } catch (e) { setError(e); } finally { loadingPodcasts = false; } }
@@ -137,23 +141,23 @@
 			</p>
 		{/if}
 
-		<div class="flex gap-2 mb-4 overflow-x-auto">
-			{#each [
-				{ key: 'folders', label: t('content.tab_folders'), hits: folderHits },
-				{ key: 'radio', label: t('content.tab_radio'), hits: radioHits },
-				{ key: 'podcasts', label: t('content.tab_podcasts'), hits: podcastHits },
-				{ key: 'playlists', label: t('content.tab_playlists'), hits: playlistHits },
-			] as entry (entry.key)}
-				{@const active = tab === entry.key}
-				<button onclick={() => (tab = entry.key as Tab)}
-					class="px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-colors {active ? 'bg-primary text-white' : 'bg-surface-light text-text-muted hover:text-text'}"
-				>
-					{entry.label}{#if isSearching}
-						<!-- Inline badge keeps the button pill shape; no extra component required. -->
-						<span class="ml-1 tabular-nums {active ? 'text-white/80' : 'text-text-muted'}">({entry.hits})</span>
-					{/if}
-				</button>
-			{/each}
+		<!--
+			The match count rides in the label instead of a separate badge: Segmented
+			takes a plain string, and a screen reader then reads "Ordner (3)" as one
+			name rather than announcing a loose number after the choice.
+		-->
+		<div class="mb-4">
+			<Segmented
+				label={t('content.tabs_aria')}
+				value={tab}
+				onChange={(next) => (tab = next)}
+				options={[
+					{ id: 'folders' as Tab, label: tabLabel(t('content.tab_folders'), folderHits) },
+					{ id: 'radio' as Tab, label: tabLabel(t('content.tab_radio'), radioHits) },
+					{ id: 'podcasts' as Tab, label: tabLabel(t('content.tab_podcasts'), podcastHits) },
+					{ id: 'playlists' as Tab, label: tabLabel(t('content.tab_playlists'), playlistHits) },
+				]}
+			/>
 		</div>
 	</div>
 

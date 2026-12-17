@@ -15,7 +15,7 @@ Diese Datei sagt, **woran** eine Entscheidung gemessen wird, **welchen Baustein*
 
 ## 1. Woran wir messen
 
-Fünf Sätze. Wenn eine Entscheidung mit einem davon kollidiert, ist die Entscheidung falsch — nicht
+Sechs Sätze. Wenn eine Entscheidung mit einem davon kollidiert, ist die Entscheidung falsch — nicht
 der Satz.
 
 ### 1.1 Würde eine nicht-technische Mutter das hinbekommen?
@@ -50,7 +50,17 @@ Die Oberfläche darf nicht lügen, auch nicht aus Höflichkeit.
 und sitzt dort, wo das Problem entstanden ist, nicht nur in einem Hinweis, der wegläuft. Blockierende
 Meldungen bleiben stehen, bis die Ursache weg ist.
 
-### 1.5 Nichts verstecken
+### 1.5 Das Kind bedient die Box ohne Handy
+
+Alle Sätze oben reden über den Bildschirm. Die Hauptbedienung ist aber eine Figur auf Holz, und das
+Kind, das sie auflegt, hat kein Handy in der Hand. Jede Aktion an der Box braucht eine Antwort, die
+man **hören oder sehen** kann: ein Ton, ein Blinken. Heute kann die Box drei Dinge (dauerhaftes
+Licht, langsames Blinken bei schwachem Akku, schnelles beim Herunterfahren) und einen Ton (Akku).
+Eine unbekannte Figur löst gar nichts aus — das Kind kann nicht unterscheiden zwischen „Figur ist
+nicht eingerichtet" und „Box ist kaputt". Der Product Owner hat entschieden, dass sich das ändert
+(Quittungston, Ablehnungston, Ton beim Bereitsein); bis dahin gilt die Regel trotzdem für alles Neue.
+
+### 1.6 Nichts verstecken
 
 Funktionen bleiben sichtbar, auch wenn sie eine PIN brauchen. Die Anmeldung kommt bei der Interaktion,
 nicht vorher. Wer nicht sieht, dass es etwas gibt, sucht es nicht.
@@ -60,6 +70,12 @@ nicht vorher. Wer nicht sieht, dass es etwas gibt, sucht es nicht.
 ## 2. Welchen Baustein nehme ich?
 
 Die Bausteine liegen unter `web/src/lib/components/`. `ui/` enthält die, die überall gelten.
+
+> **Diese Tabelle ist das Ziel, nicht der Ist-Zustand.** Stand 2026-12-17 nutzen drei Dateien den
+> gemeinsamen Knopf, vier die Segmentleiste, eine die Karte. `tools/button-usage-baseline.json`
+> friert **101 von Hand gebaute Flächen in 22 Dateien** ein: Sie dürfen bleiben, aber nicht mehr
+> werden. Wer eine Datei anfasst, migriert sie ganz oder gar nicht — halb migriert ist schlechter
+> als unangetastet, weil dann zwei Systeme nebeneinander leben.
 
 | Wofür | Baustein | Nicht dafür |
 |---|---|---|
@@ -124,6 +140,9 @@ Rot, Grün, Amber und Blau kommen heute direkt aus der Tailwind-Palette und drif
 4 Rot-, 3 Amber-, 2 Grün-, 2 Blau-Stufen für dieselben Zwecke). Semantische Tokens dafür stehen aus,
 siehe Lücken.
 
+Farbe ist nie der einzige Unterschied: Erfolg und Fehler brauchen zusätzlich ein Symbol oder ein
+Wort, sonst sind sie bei Rot-Grün-Schwäche dieselbe Meldung.
+
 **Die Farbwelt selbst steht zur Entscheidung an**: Drei Entwürfe für ein warmes Dunkel liegen unter
 [`../entwuerfe/farbvarianten/`](../entwuerfe/farbvarianten/).
 
@@ -180,6 +199,13 @@ Einzellösung.
 - **`confirm()`** beim Einspielen einer Sicherung ist ein Browserdialog für die folgenschwerste
   Aktion der App.
 - **Elf rohe rote Textzeilen** statt `InlineError` — keine neue Komponente nötig, nur Umstellung.
+- **Die Cover-Farben folgen keinem Thema**: Der Farbverlauf wird aus dem Titel gerechnet und knallt in
+  jeder Farbwelt heraus.
+- **Der Verbindungspunkt** oben rechts gehört zu keiner Palette und sitzt auf der Ecke des Banners.
+- **Die Meldung bei misslungenem Speichern** steht oben auf der Einstellungsseite, nicht beim
+  Bedienelement — wer weit unten etwas umstellt, sieht sie nicht.
+- **Die Reiter der Bibliothek** sind eine zweite Reihe sich ausschließender Wahlmöglichkeiten,
+  direkt über der Segmentleiste, aber von Hand gebaut und 8 px kleiner.
 
 ---
 

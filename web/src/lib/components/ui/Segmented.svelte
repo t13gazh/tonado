@@ -68,7 +68,7 @@
 			tabindex={erreichbar ? 0 : -1}
 			onclick={() => onChange(option.id)}
 			onkeydown={onKeydown}
-			class="min-h-11 px-3 rounded-md text-xs font-medium transition-colors text-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {active
+			class="min-h-11 px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors text-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {active
 				? 'bg-primary text-white'
 				: 'text-text-muted hover:text-text'}"
 		>

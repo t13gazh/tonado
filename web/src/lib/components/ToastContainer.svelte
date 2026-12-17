@@ -13,6 +13,14 @@
 		error: 'bg-red-500/90 text-white',
 		info: 'bg-blue-500/90 text-white',
 	};
+
+	// Colour alone does not carry the difference: for red-green colour
+	// blindness "Gespeichert" and "Fehlgeschlagen" look like the same message.
+	const iconMap: Record<ToastType, string> = {
+		success: 'M20 6L9 17l-5-5',
+		error: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+		info: 'M12 16v-4m0-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+	};
 </script>
 
 <!-- The live region sits on the container only. `role="status"` on each toast
@@ -30,7 +38,18 @@
 			onfocus={() => pauseToast(toast.id)}
 			onblur={() => resumeToast(toast.id)}
 		>
-			{toast.message}
+			<svg
+				class="w-4 h-4 shrink-0 inline-block align-text-bottom mr-1.5"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d={iconMap[toast.type]} />
+			</svg>{toast.message}
 			<!-- The accessible name must stay the message itself: an aria-label
 			     here replaced it, so a screen reader announced "dismiss" where
 			     the parent needed to hear "saved". The hint is additional. -->

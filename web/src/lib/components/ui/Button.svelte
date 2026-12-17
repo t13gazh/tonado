@@ -60,7 +60,10 @@
 
 	const VARIANTS: Record<Variant, string> = {
 		primary: 'bg-primary hover:bg-primary-light text-white',
-		secondary: 'bg-surface-light hover:bg-surface-lighter text-text',
+		// The border matters: a sheet is bg-surface-light too, so without it the
+		// secondary button dissolves into its own background and "Abbrechen"
+		// reads as plain text beside a solid "Speichern".
+		secondary: 'bg-surface-light hover:bg-surface-lighter text-text border border-surface-lighter',
 		danger: 'bg-red-600 hover:bg-red-500 text-white',
 		'danger-soft': 'bg-red-500/20 hover:bg-red-500/30 text-red-400',
 		ghost: 'bg-transparent hover:bg-surface-light text-text-muted hover:text-text',

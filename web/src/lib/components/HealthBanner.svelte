@@ -40,6 +40,10 @@
 	</svg>
 	<span class="flex-1">{message}</span>
 	{#if actionLabel && onAction}
+		<!-- Not <Button>: this one inherits the banner's own colour (amber, red,
+		     blue) so it reads inside the tinted box. No variant does that, and a
+		     variant per banner tone would be three variants with one user each.
+		     The 44 px minimum and the focus ring are kept by hand. -->
 		<button
 			type="button"
 			onclick={onAction}

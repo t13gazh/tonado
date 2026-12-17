@@ -9,6 +9,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Die Sortierleiste der Bibliothek bricht nicht mehr um.** „Neu zuerst" stand zweizeilig und die Leiste saß dadurch schief neben „+ Neuer Ordner". Jetzt passt jede Beschriftung in eine Zeile (nachgemessen: nichts wird abgeschnitten).
+- **„Abbrechen" ist in Dialogen wieder zu sehen.** Der Knopf hatte dieselbe Farbe wie die Fläche, auf der er sitzt, und sah dadurch aus wie Text neben einem kräftigen „Speichern". Er hat jetzt einen Rand.
+- **Hinweise zeigen zusätzlich ein Symbol.** Erfolg und Fehler unterschieden sich nur durch die Farbe — bei Rot-Grün-Schwäche war „Gespeichert" dasselbe wie „Fehlgeschlagen".
+
 - **Die Abschnitte der Einstellungen kommen aus einem Baustein.** Dieselben drei Gestaltungsangaben standen in der App 24-mal, dazu zehn leicht abweichende Fassungen. Für die Bedienung ändert sich nichts; im Vergleich vorher/nachher ist kein Bedienelement verschwunden oder gewandert.
 
 - **Eingabefelder behalten ihre Beschriftung.** Bei PIN-Feldern und bei den Einschlafminuten stand die Erklärung nur als blasser Text *im* Feld — beim ersten Tippen war sie weg, und wer sich die Oberfläche vorlesen lässt, hörte ein Feld ohne Namen. Jetzt steht die Beschriftung dauerhaft daneben und ist mit dem Feld verknüpft. Fehlermeldungen beim Anmelden gehören jetzt sichtbar zum Feld, statt lose darunter zu stehen.

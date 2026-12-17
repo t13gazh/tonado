@@ -6,8 +6,18 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # Paths
-    data_dir: Path = Path.home() / "tonado"
+    # Paths. Exactly two places, and the reason for each one:
+    #   /opt/tonado        the program and its configuration, including the
+    #                      database and the .setup-complete marker that the
+    #                      systemd units look for by absolute path
+    #   ~/tonado/media     the music, because it is what grows and what the
+    #                      service user owns
+    # Both install paths set these through the environment (TONADO_DB_PATH,
+    # TONADO_MEDIA_DIR); the defaults here are what a development machine uses.
+    # They used to disagree: a third root, data_dir, existed and was never read
+    # by anything, which is how the database ended up in two different places
+    # depending on how a box had been installed. tests/test_paths_single_place.py
+    # keeps the three files that name these paths in agreement.
     media_dir: Path = Path.home() / "tonado" / "media"
     db_path: Path = Path("/opt/tonado/config/tonado.db")
 

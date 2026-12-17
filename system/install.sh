@@ -13,7 +13,13 @@ export DEBIAN_FRONTEND=noninteractive
 TONADO_DIR="/opt/tonado"
 TONADO_USER="${SUDO_USER:-pi}"
 MEDIA_DIR="/home/${TONADO_USER}/tonado/media"
-CONFIG_DIR="/home/${TONADO_USER}/tonado/config"
+# Next to the program, not in the home directory: the image puts it here, the
+# systemd units look for /opt/tonado/config/.setup-complete by absolute path,
+# and wifi_service.py writes that marker to the same absolute path. With the
+# old value a box installed by script kept its database in the home directory
+# while the marker landed in /opt/tonado/config — one thing in two places, for
+# no reason anyone could name.
+CONFIG_DIR="${TONADO_DIR}/config"
 INSTALL_MARKER="/var/lib/tonado/install.done"
 
 # Which HifiBerry overlay to write into config.txt. Default covers the
@@ -99,8 +105,10 @@ apt_retry apt-get install -y -qq \
 
 echo "[2/11] Verzeichnisse erstellen..."
 mkdir -p "$TONADO_DIR"
-mkdir -p "$MEDIA_DIR" "$MEDIA_DIR/.playlists" "$CONFIG_DIR"
+mkdir -p "$MEDIA_DIR" "$MEDIA_DIR/.playlists"
 chown -R "$TONADO_USER:$TONADO_USER" "/home/${TONADO_USER}/tonado"
+# $CONFIG_DIR is NOT created here: it lives inside $TONADO_DIR, and git clone
+# refuses a destination that is not empty. It is created after the clone.
 
 echo "[3/11] Tonado installieren..."
 if [ -d "${TONADO_DIR}/.git" ]; then
@@ -110,6 +118,10 @@ if [ -d "${TONADO_DIR}/.git" ]; then
 else
     git clone https://github.com/t13gazh/tonado.git "$TONADO_DIR"
 fi
+
+# Only now, with the checkout in place: see the note in step 2. The recursive
+# chown at the end of the script gives it to the service user.
+mkdir -p "$CONFIG_DIR"
 
 cd "$TONADO_DIR"
 python3 -m venv .venv

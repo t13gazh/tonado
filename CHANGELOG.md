@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Die Einstellungen der Box liegen jetzt immer am selben Ort.** Je nachdem, wie eine Box aufgesetzt worden war, landete ihre Datenbank entweder neben dem Programm oder im Benutzerordner — während die Markierung „Einrichtung fertig" immer neben dem Programm lag. Für die beiden vorhandenen Boxen ändert sich nichts (sie kommen aus dem Image und lagen schon richtig), und kein Byte zieht um; wer die Box künftig selbst mit dem Skript aufsetzt, bekommt aber nicht mehr zwei Ordner für dieselbe Sache.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

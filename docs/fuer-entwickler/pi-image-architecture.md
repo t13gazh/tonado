@@ -264,7 +264,10 @@ tonado_version=${TONADO_VERSION}
 MARKER
 
 # MPD-Datenbank initialisieren (leeres Music-Dir)
-mkdir -p /home/pi/tonado/media/.playlists /home/pi/tonado/config
+# Die Konfiguration liegt neben dem Programm (/opt/tonado/config), nicht im
+# Home — die Units suchen .setup-complete unter genau diesem Pfad. Im echten
+# Substage steht dafür `install -d -o pi -g pi -m 755`.
+mkdir -p /home/pi/tonado/media/.playlists
 chown -R pi:pi /home/pi/tonado
 EOF
 ```

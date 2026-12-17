@@ -63,14 +63,19 @@
 
 	async function waitForServer(timeout = 90_000): Promise<boolean> {
 		const start = Date.now();
+		// The box keeps answering for a few seconds after accepting the command,
+		// so an answer only means "back" once it has been silent in between.
+		let wentDown = false;
 		while (Date.now() - start < timeout) {
+			let up = false;
 			try {
-				const res = await fetch('/api/system/info', { signal: AbortSignal.timeout(3000) });
-				if (res.ok) return true;
+				up = (await fetch('/api/system/info', { signal: AbortSignal.timeout(3000) })).ok;
 			} catch {
-				// Server not yet ready
+				// Not reachable
 			}
-			await new Promise((r) => setTimeout(r, 2000));
+			if (!up) wentDown = true;
+			else if (wentDown) return true;
+			await new Promise((r) => setTimeout(r, wentDown ? 2000 : 500));
 		}
 		return false;
 	}
@@ -98,7 +103,14 @@
 				// closing words instead of waiting for an answer that never comes.
 				return;
 			}
-		} catch {
+		} catch (e) {
+			// The box answered and refused: nothing is going to restart.
+			if (e instanceof ApiError && e.status >= 400 && e.status < 502 && e.status !== 408) {
+				busy = null;
+				powerAction = null;
+				message = e.userMessage;
+				return;
+			}
 			// Request may fail if server dies before response — that's expected
 			message = action === 'restart' ? t('system.restart_ok') : t('system.reboot_ok');
 		}

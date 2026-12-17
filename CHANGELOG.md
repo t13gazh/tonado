@@ -44,6 +44,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Der Neustart-Bildschirm verschwindet nicht mehr sofort wieder.** Die Box bestätigt den Befehl und geht erst ein paar Sekunden später aus. Die App hielt diese letzten Antworten für „wieder da“, lud neu und meldete kurz darauf eine verlorene Verbindung. Jetzt wartet sie, bis die Box wirklich weg war. Lehnt die Box den Neustart ab, steht das jetzt auch da.
 - **Der Lade-Kreisel steht nicht mehr still.** Die neue Regel für „Bewegung reduzieren" war zu scharf: Sie hat auch den Kreisel angehalten, der anzeigt, dass gerade etwas lädt. Wer die Einstellung nutzt, sah einen reglosen Kreis und kein Zeichen, dass etwas passiert. Jetzt pulsiert er langsam.
 - **„Erneut versuchen" startet keine zusätzliche Dauerabfrage mehr.** Jeder Klick darauf legte bisher eine weitere Abfrageschleife an, die parallel weiterlief — fünf Klicks bei startender Box bedeuteten fünf Abfragen alle drei Sekunden gegen einen Pi, der gerade hochfährt.
 - **Eine misslungene Einstellung wird jetzt auch dann zurückgesetzt, wenn die Box weg ist.** Bisher holte die App dafür den gesamten Stand neu — was genau im häufigsten Fall scheitert, nämlich wenn die Box nicht antwortet. Dann blieb der Regler doch auf dem falschen Wert. Jetzt merkt sich die App den zuletzt bestätigten Wert und stellt ihn zurück.

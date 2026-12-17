@@ -66,8 +66,13 @@ if ((await neustart.count()) === 0) {
   process.exit(2);
 }
 
-gestartet = true;
 await neustart.click();
+// Wie die echte Box: Sie bestaetigt und antwortet noch ein paar Sekunden weiter,
+// bevor sie ausgeht. Die Seite darf das nicht als "wieder da" lesen.
+await wait(4000);
+const nochDa = await page.evaluate(() => !!document.querySelector('[role="alertdialog"]'));
+pruefe('Vollbild bleibt, solange die Box noch antwortet', nochDa);
+gestartet = true;
 await wait(1500);
 
 const text = await page.evaluate(() => document.body.innerText);

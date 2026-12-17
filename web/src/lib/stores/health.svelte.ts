@@ -23,23 +23,34 @@ let polling = false;
 // three-second loop hammering a Pi that is still booting.
 let generation = 0;
 
-async function fetchHealth(): Promise<void> {
+/**
+ * Ask the box once and write the answer -- unless a newer ask has started.
+ *
+ * The guard belongs here, not only around the scheduling: a retired request
+ * still returns. When the box is booting, the old one is the slow failing one,
+ * so without this it lands after the successful one and throws the app back to
+ * "the box is not answering" for up to thirty seconds.
+ */
+async function fetchHealth(meine: number): Promise<void> {
 	try {
 		loading = true;
-		health = await systemApi.health();
+		const antwort = await systemApi.health();
+		if (meine !== generation) return;
+		health = antwort;
 		backendReachable = true;
 	} catch {
+		if (meine !== generation) return;
 		// API not reachable — mark backend as offline
 		backendReachable = false;
 		health = null;
 	} finally {
-		loading = false;
+		if (meine === generation) loading = false;
 	}
 }
 
 /** Poll once, then schedule the next run at the pace the current state needs. */
 async function pollLoop(meine: number): Promise<void> {
-	await fetchHealth();
+	await fetchHealth(meine);
 	if (!polling || meine !== generation) return;
 	pollTimer = setTimeout(() => pollLoop(meine), backendReachable ? POLL_INTERVAL : POLL_INTERVAL_OFFLINE);
 }
@@ -65,7 +76,8 @@ export function stopHealthPolling(): void {
 /** Force a refresh now and restart the schedule from this moment. */
 export function refreshHealth(): void {
 	if (!polling) {
-		fetchHealth();
+		generation += 1;
+		fetchHealth(generation);
 		return;
 	}
 	if (pollTimer) {

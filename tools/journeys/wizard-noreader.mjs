@@ -41,7 +41,9 @@ check('Bietet einen Weg zurueck', back > 0);
 const pulsing = await page.locator('.animate-pulse, .animate-ping').count();
 check('Keine Animation, die Arbeit vortaeuscht', pulsing === 0, `${pulsing} animierte Elemente`);
 
-await page.screenshot({ path: process.argv[2] + '/wizard-ohne-lesefeld.png', fullPage: true });
+// Bild nur, wenn ein Ordner genannt wird. Ohne Argument schrieb das hier
+// einen Ordner "undefined" ins Repo -- und genau so steht der Aufruf in der README.
+if (process.argv[2]) await page.screenshot({ path: process.argv[2] + '/wizard-ohne-lesefeld.png', fullPage: true });
 await browser.close();
 console.log(out.join('\n'));
 console.log(failures === 0 ? '\nALLE PRUEFUNGEN BESTANDEN' : `\n${failures} PRUEFUNG(EN) FEHLGESCHLAGEN`);

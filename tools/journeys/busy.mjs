@@ -83,7 +83,9 @@ const gesperrt = await page.evaluate(() => {
 });
 pruefe('Seite dahinter ist gesperrt', !!gesperrt && gesperrt.inerte > 0, gesperrt ? `${gesperrt.inerte} gesperrte Bereiche` : 'kein Dialog');
 
-await page.screenshot({ path: process.argv[2] + '/busy-neustart.png', fullPage: true });
+// Bild nur, wenn ein Ordner genannt wird. Ohne Argument schrieb das hier
+// einen Ordner "undefined" ins Repo -- und genau so steht der Aufruf in der README.
+if (process.argv[2]) await page.screenshot({ path: process.argv[2] + '/busy-neustart.png', fullPage: true });
 
 // Kommt die Box zurueck, muss die Seite frisch laden.
 boxZurueck = true;

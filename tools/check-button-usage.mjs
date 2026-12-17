@@ -41,6 +41,12 @@ function dateien(verzeichnis) {
 // What it does NOT catch, said plainly so nobody mistakes it for a wall:
 // class={expression}, single quotes, and ghost buttons that paint no surface.
 // It is a ratchet against the most common shape, not a gate against every one.
+//
+// The tag pattern has to allow a ">" inside {...}, because Svelte is full
+// of them: onclick={() => ...}. Stopping at the first ">" hid 57 of 94
+// hand-built buttons, including every one in files that were therefore
+// missing from the baseline entirely.
+const TAG = /<(button|a)\b(?:[^>{]|\{[^}]*\})*>/g;
 const FARBFLAECHE = /\bbg-(primary|red-|green-|amber-|blue-|surface-light|surface-lighter)/;
 
 function zaehlen() {
@@ -50,7 +56,7 @@ function zaehlen() {
 		if (rel.startsWith(AUSNAHME)) continue;
 		const inhalt = readFileSync(pfad, 'utf8');
 		let n = 0;
-		for (const tag of inhalt.matchAll(/<(button|a)\b[^>]*>/g)) {
+		for (const tag of inhalt.matchAll(TAG)) {
 			const klasse = tag[0].match(/class="([^"]*)"/);
 			if (klasse && FARBFLAECHE.test(klasse[1])) n += 1;
 		}

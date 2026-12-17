@@ -9,6 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Kommt die Box zurück, bleibt sie auch zurück.** Tippt man „Erneut versuchen“, während eine ältere Abfrage noch offen hängt, kam zuerst die gute Antwort und danach die alte, gescheiterte — und die App behauptete wieder, die Box sei weg. Die späte Antwort wird jetzt verworfen. Im Browser nachgestellt (`tools/journeys/health-race.mjs`).
 - **Die Einstellungen haben nur noch eine Form für „an und aus".** Auf einem Bildschirm standen bisher drei: eine Pille mit „An"/„Aus", ein Schiebeschalter und ein Knopfpaar. Jetzt ist es überall derselbe Schiebeschalter, und er sagt auch, *was* er schaltet — der Pillenschalter hieß nur „An", und der Schiebeschalter hatte für die Vorlesefunktion gar keinen Namen. Die Wahlreihen („Figur wegnehmen", Empfindlichkeit, Rettungs-Intervall) nutzen dieselbe Leiste wie die Bibliothek.
 - **Alle Bedienelemente der Einstellungen sind jetzt mindestens 44 Pixel hoch.** Gemessen vorher: 28 bis 40 Pixel bei Schaltern, Wahlreihen und den Knöpfen für PIN und Passwort.
 

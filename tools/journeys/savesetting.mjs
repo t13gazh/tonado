@@ -53,7 +53,9 @@ await wait(7000);
 const nochDa = await page.getByText('Gerade nicht moeglich.', { exact: false }).count();
 check('Meldung verschwindet nicht von selbst', nochDa > 0);
 
-await page.screenshot({ path: process.argv[2] + '/savesetting-fehlschlag.png', fullPage: true });
+// Bild nur, wenn ein Ordner genannt wird. Ohne Argument schrieb das hier
+// einen Ordner "undefined" ins Repo -- und genau so steht der Aufruf in der README.
+if (process.argv[2]) await page.screenshot({ path: process.argv[2] + '/savesetting-fehlschlag.png', fullPage: true });
 
 await browser.close();
 console.log(out.join('\n'));

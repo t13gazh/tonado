@@ -29,7 +29,9 @@ for (const [name, path] of [['Bibliothek', '/library'], ['Figuren', '/cards']]) 
   check(`${name}: beruhigt ausdruecklich`, text.includes('nicht verloren'));
   const retry = await page.getByRole('button', { name: /Erneut versuchen/ }).count();
   check(`${name}: bietet "Erneut versuchen"`, retry > 0, `${retry} Knopf/Knoepfe`);
-  await page.screenshot({ path: process.argv[2] + `/offline-${name.toLowerCase()}.png`, fullPage: true });
+  // Bild nur, wenn ein Ordner genannt wird. Ohne Argument schrieb das hier
+  // einen Ordner "undefined" ins Repo -- und genau so steht der Aufruf in der README.
+  if (process.argv[2]) await page.screenshot({ path: process.argv[2] + `/offline-${name.toLowerCase()}.png`, fullPage: true });
 }
 
 // Box kommt zurueck: der Hinweis muss schnell verschwinden, nicht erst nach 30 s.

@@ -73,8 +73,12 @@ Die Bausteine liegen unter `web/src/lib/components/`. `ui/` enthält die, die ü
 
 > **Diese Tabelle ist das Ziel, nicht der Ist-Zustand.** Stand 2026-12-17 sind zwei Seiten
 > vollständig migriert (Einstellungen, Figuren), dazu die vier Bibliotheks-Reiter bei der
-> Sortierleiste. `tools/button-usage-baseline.json` friert **37 von Hand gebaute Knöpfe in 15
-> Dateien** ein: Sie dürfen bleiben, aber nicht mehr werden. Wer eine Datei anfasst, migriert sie
+> Sortierleiste. `tools/button-usage-baseline.json` friert **94 von Hand gebaute Knöpfe in 22
+> Dateien** ein: Sie dürfen bleiben, aber nicht mehr werden.
+>
+> Diese Zahl war zwischenzeitlich mit 37 angegeben. Das war ein Fehler des Wächters, nicht ein
+> besserer Stand: Sein Suchmuster endete am ersten `>` und übersah dadurch jeden Knopf, bei dem eine
+> Pfeilfunktion vor der Klassenangabe steht — 57 von 94. Wer eine Datei anfasst, migriert sie
 > ganz oder gar nicht — halb migriert ist schlechter als unangetastet, weil dann zwei Systeme
 > nebeneinander leben.
 >
@@ -180,6 +184,7 @@ Countdown, Lautstärke), brauchen `tabular-nums` — sonst springt der Text beim
 | `node tools/check-reduced-motion.mjs` | Animationen, die „Bewegung reduzieren" ignorieren |
 | `node tools/check-field-labels.mjs` | Eingabefelder ohne dauerhafte Beschriftung |
 | `node tools/check-settings-controls.mjs` | Schalter und Wahlreihen, die zwar aussehen wie vorher, aber nichts mehr speichern |
+| `node tools/journeys/*.mjs` | Die Wege, auf denen die behobenen Fehler steckten (siehe [`tools/journeys/README.md`](../../tools/journeys/README.md)) |
 | `node tools/ui-inventory.mjs` + `ui-inventory-diff.mjs` | Bedienelemente, die bei einem Umbau verschwinden oder gesperrt werden |
 | `npx svelte-check` | Typfehler |
 

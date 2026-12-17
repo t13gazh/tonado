@@ -13,6 +13,12 @@
 	 * The nesting follows the rule that an inner radius is the outer one minus
 	 * the padding: rounded-lg (8 px) outside, p-0.5 (2 px), rounded-md (6 px)
 	 * inside.
+	 *
+	 * Labels do not wrap. Measured with the longest ones the app has, across
+	 * 390 px, 390 px at a 20 px root font and 320 px: nothing overflows its
+	 * cell. There is deliberately no ellipsis -- a half-read "Spieldau…" is
+	 * worse than the wrap it replaced, and the measurement says it is not
+	 * needed. Re-measure when a longer label or a fifth option appears.
 	 */
 	import { handleRadioKeydown } from '$lib/utils/radiogroup';
 

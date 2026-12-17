@@ -26,6 +26,10 @@ import { pathToFileURL } from 'node:url';
 async function ladeChromium() {
 	const explizit = process.env.TONADO_PLAYWRIGHT;
 	if (explizit) {
+		if (!existsSync(explizit)) {
+			console.error(`TONADO_PLAYWRIGHT zeigt auf nichts: ${explizit}`);
+			process.exit(2);
+		}
 		const url = explizit.startsWith('file:') ? explizit : pathToFileURL(explizit).href;
 		return (await import(url)).chromium;
 	}
@@ -39,8 +43,11 @@ async function ladeChromium() {
 				[
 					'Playwright nicht gefunden.',
 					'',
-					'Diese Pruefung braucht einen Browser. Entweder:',
-					'  npm i -D playwright-core          (im Projekt)',
+					'Diese Pruefung braucht einen Browser.',
+					'',
+					'Das Repo hat keine package.json im Wurzelverzeichnis, ein npm-Install',
+					'hier wuerde also nichts aufloesen. Entweder in web/ installieren:',
+					'  cd web && npm i -D playwright-core',
 					'oder auf eine vorhandene Installation zeigen:',
 					'  TONADO_PLAYWRIGHT=/pfad/zu/playwright-core/index.mjs node tools/<skript>.mjs',
 				].join('\n'),
@@ -52,7 +59,13 @@ async function ladeChromium() {
 
 /** Sucht eine installierte Chromium-Binaerdatei, ohne eine Version festzuschreiben. */
 function findeChromium() {
-	if (process.env.TONADO_CHROMIUM) return process.env.TONADO_CHROMIUM;
+	if (process.env.TONADO_CHROMIUM) {
+		if (!existsSync(process.env.TONADO_CHROMIUM)) {
+			console.error(`TONADO_CHROMIUM zeigt auf nichts: ${process.env.TONADO_CHROMIUM}`);
+			process.exit(2);
+		}
+		return process.env.TONADO_CHROMIUM;
+	}
 
 	// Playwright legt seine Browser je nach Betriebssystem hier ab.
 	const kandidaten = [
@@ -62,10 +75,16 @@ function findeChromium() {
 	].filter(existsSync);
 
 	for (const wurzel of kandidaten) {
-		// Nicht die hoechste Nummer nehmen: dort liegt gelegentlich ein leerer
-		// Ordner neben der vollstaendigen Installation.
-		for (const eintrag of readdirSync(wurzel)) {
-			if (!eintrag.startsWith('chromium-')) continue;
+		// Absteigend nach Versionsnummer, nicht in Verzeichnisreihenfolge: die
+		// ist lexikografisch, dort gewinnt chromium-1091 gegen chromium-1208.
+		// Dass eine Nummer existiert, heisst aber nicht, dass die Binaerdatei da
+		// ist -- es liegen leere Ordner herum. Also absteigend suchen und den
+		// ersten nehmen, der wirklich eine Datei hat.
+		const nummer = (name) => Number(name.replace(/[^0-9]/g, '')) || 0;
+		const eintraege = readdirSync(wurzel)
+			.filter((e) => e.startsWith('chromium-'))
+			.sort((a, b) => nummer(b) - nummer(a));
+		for (const eintrag of eintraege) {
 			for (const rel of [
 				join('chrome-win64', 'chrome.exe'),
 				join('chrome-win', 'chrome.exe'),

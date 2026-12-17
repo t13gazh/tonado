@@ -179,10 +179,13 @@ Countdown, Lautstärke), brauchen `tabular-nums` — sonst springt der Text beim
 | `node tools/check-button-usage.mjs` | Neue von Hand gebaute Knöpfe (läuft im pre-commit) |
 | `node tools/check-reduced-motion.mjs` | Animationen, die „Bewegung reduzieren" ignorieren |
 | `node tools/check-field-labels.mjs` | Eingabefelder ohne dauerhafte Beschriftung |
+| `node tools/check-settings-controls.mjs` | Schalter und Wahlreihen, die zwar aussehen wie vorher, aber nichts mehr speichern |
 | `node tools/ui-inventory.mjs` + `ui-inventory-diff.mjs` | Bedienelemente, die bei einem Umbau verschwinden oder gesperrt werden |
 | `npx svelte-check` | Typfehler |
 
-Das Inventar deckt gemessen 170 von 186 Bedienelementen ab (91 %). Nicht abgedeckt und darum von Hand
+Das Inventar beweist, dass ein Bedienelement noch da ist und die richtige Größe hat — **nicht**, dass
+es noch etwas tut. Ein Schalter, der nicht mehr speichert, sieht genauso aus wie einer, der es tut;
+dafür gibt es die Klickwege. Das Inventar deckt gemessen 170 von 186 Bedienelementen ab (91 %). Nicht abgedeckt und darum von Hand
 zu prüfen: Gyro-Kalibrierung, Anmelde-Blatt, Update-Ansicht, Hardware-Abschluss, Sitzungs-Dialog.
 
 ---

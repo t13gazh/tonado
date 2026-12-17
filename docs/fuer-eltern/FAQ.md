@@ -54,7 +54,7 @@ Mit dem optionalen Ein-/Ausschalter (siehe Hardware-Anleitung) fährt die Box sa
 
 Mit dem Akku-Zusatz (PiSugar 3, ab der nächsten Version) spielt die Box weiter, wenn du den Stecker ziehst, und fährt bei leerem Akku von selbst sauber herunter.
 
-Deshalb drei ruhige Empfehlungen: den Ein-/Ausschalter nachrüsten, wenn du magst; wenn du die Box bewusst ausschalten willst, sie vorher in den **Einstellungen** unter **System** mit **Pi ausschalten** herunterfahren; und ab und zu eine Sicherung deiner Einstellungen anlegen (siehe [Sicherung](BACKUP.md)).
+Deshalb drei ruhige Empfehlungen: den Ein-/Ausschalter nachrüsten, wenn du magst; wenn du die Box bewusst ausschalten willst, sie vorher in den **Einstellungen** unter **System** mit **Box ausschalten** herunterfahren; und ab und zu eine Sicherung deiner Einstellungen anlegen (siehe [Sicherung](BACKUP.md)).
 
 ## Läuft die Box auch mit Akku?
 

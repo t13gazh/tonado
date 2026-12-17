@@ -75,7 +75,6 @@
 			if (e instanceof ApiError) {
 				// Backend returns curated German messages for validation (400).
 				msg = e.status === 400 ? e.userMessage : t('setup.recovery_save_failed');
-				if (e.status === 400 && e.message) msg = e.message;
 			} else {
 				msg = t('setup.recovery_save_failed');
 			}

@@ -41,7 +41,9 @@
 
 	onMount(() => { loadFolders(); loadRadio(); loadPodcasts(); loadPlaylists(); });
 
-	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : String(e); }
+	// Kein String(e) als Rueckfall: bei allem, was keine ApiError ist (ein TypeError
+	// etwa), stand sonst roher Entwicklertext in der Bibliothek.
+	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('error.load_failed'); }
 	function onError(msg: string) { error = msg; }
 	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); } catch (e) { setError(e); } finally { loadingFolders = false; } }
 	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); } catch (e) { setError(e); } finally { loadingRadio = false; } }

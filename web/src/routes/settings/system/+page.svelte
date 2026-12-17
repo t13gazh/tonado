@@ -384,9 +384,11 @@
 		} catch (err) {
 			// Without this the whole thing failed silently: no message, no hint,
 			// and the parent has no idea whether their figures survived.
+			// userMessage, nicht message: bei 400 sind beide der deutsche Satz der Box,
+			// sonst ist message der rohe Text.
 			message =
-				err instanceof ApiError && err.message
-					? err.message
+				err instanceof ApiError && err.userMessage
+					? err.userMessage
 					: t('system.backup_import_failed');
 		}
 	}

@@ -219,14 +219,14 @@
 			}
 			await player.playFolder(path);
 			goto('/');
-		} catch { onError(t('general.error')); }
+		} catch { onError(t('error.play_failed')); }
 	}
 
 	async function playFolderFromTrack(folderPath: string, startIndex: number) {
 		try {
 			await player.playFolder(folderPath, startIndex);
 			goto('/');
-		} catch { onError(t('general.error')); }
+		} catch { onError(t('error.play_failed')); }
 	}
 
 	async function createFolder() {

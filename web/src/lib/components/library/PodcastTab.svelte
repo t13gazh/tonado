@@ -171,7 +171,7 @@
 		try {
 			await player.playUrls(urls, index);
 			goto('/');
-		} catch { onError(t('general.error')); }
+		} catch { onError(t('error.play_failed')); }
 	}
 
 	async function togglePodcast(id: number) {

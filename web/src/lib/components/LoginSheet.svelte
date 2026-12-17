@@ -41,7 +41,7 @@
 			if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
 				error = t('auth.wrong_pin');
 			} else {
-				error = t('general.error');
+				error = t('error.login_failed');
 			}
 			shake = true;
 			setTimeout(() => { shake = false; }, 500);

@@ -118,7 +118,7 @@
 			}
 			await player.playUrl(url);
 			goto('/');
-		} catch { onError(t('general.error')); }
+		} catch { onError(t('error.play_failed')); }
 	}
 
 	function isValidUrl(url: string): boolean {

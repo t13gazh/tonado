@@ -74,7 +74,7 @@
 		try {
 			allCards = await cards.list();
 		} catch (e) {
-			if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('general.error');
+			if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('error.cards_load_failed');
 		} finally {
 			loading = false;
 		}

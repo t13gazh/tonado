@@ -116,7 +116,7 @@
 			sleepActive = timer.active;
 			sleepRemaining = timer.remaining_seconds;
 		} catch (e) {
-			if (!isBackendOffline()) error = String(e);
+			if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('error.load_failed');
 		}
 	}
 
@@ -350,7 +350,7 @@
 			sleepActive = true;
 			sleepRemaining = sleepMinutes * 60;
 		} catch {
-			error = t('general.error');
+			error = t('error.sleep_start_failed');
 		}
 	}
 
@@ -360,7 +360,7 @@
 			sleepActive = false;
 			sleepRemaining = 0;
 		} catch {
-			error = t('general.error');
+			error = t('error.sleep_cancel_failed');
 		}
 	}
 </script>

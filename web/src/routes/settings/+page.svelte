@@ -10,6 +10,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -385,28 +386,21 @@
 		<div class="mb-4">
 			<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
-			<!-- The placeholder used to be the only label, so the field lost its
-			     explanation the moment anyone typed, and a screen reader read an
-			     unnamed box. The label stays. -->
-			<label for="login-pin" class="block text-xs text-text-muted mb-1">{t('settings.pin_label')}</label>
-			<div class="flex gap-2">
-				<input
-					id="login-pin"
-					type="password"
-					bind:value={loginPin}
-					class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
-					onkeydown={(e) => e.key === 'Enter' && login()}
-				/>
-				<Button onclick={login} disabled={loginLoading}>
-					{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
-					{t('settings.login')}
-				</Button>
-			</div>
-			{#if loginError}
-				<div class="mt-2">
-					<InlineError message={loginError} />
-				</div>
-			{/if}
+			<TextField
+				id="login-pin"
+				type="password"
+				label={t('settings.pin_label')}
+				bind:value={loginPin}
+				error={loginError}
+				onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && login()}
+			>
+				{#snippet action()}
+					<Button onclick={login} disabled={loginLoading}>
+						{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
+						{t('settings.login')}
+					</Button>
+				{/snippet}
+			</TextField>
 			</Card>
 		</div>
 	{/if}
@@ -428,17 +422,18 @@
 					<Button variant="ghost-danger" size="sm" onclick={cancelSleep}>{t('settings.sleep_cancel')}</Button>
 				</div>
 			{:else}
-				<div class="flex items-center gap-3">
-					<!-- "Minuten" stood beside the field as plain text, so the field
-					     itself had no name at all. Making it the label keeps the look
-					     and gives the field one. -->
-					<input id="sleep-minutes" type="number" min="1" max="120" bind:value={sleepMinutes}
-						class="w-20 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm text-center focus:outline-none focus:border-primary" />
-					<label for="sleep-minutes" class="text-sm text-text-muted">{t('settings.sleep_minutes')}</label>
-					<div class="ml-auto">
+				<TextField
+					id="sleep-minutes"
+					type="number"
+					label={t('settings.sleep_minutes')}
+					bind:value={sleepMinutes}
+					min="1"
+					max="120"
+				>
+					{#snippet action()}
 						<Button onclick={startSleep}>{t('settings.sleep_start')}</Button>
-					</div>
-				</div>
+					{/snippet}
+				</TextField>
 			{/if}
 		</Card>
 
@@ -631,56 +626,51 @@
 			{#if !canChangePin}
 				<p class="text-xs text-text-muted">{t('settings.login_required_pin')}</p>
 			{:else}
-				<!-- The heading already names the field, so it IS the label. -->
-				<label for="parent-pin" class="block text-sm font-semibold mb-3">{t('settings.pin_parent')}</label>
-				<p id="parent-pin-state" class="text-xs text-text-muted mb-2">
-					{authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
-				</p>
-				<div class="flex gap-2">
-					<input
-						id="parent-pin"
-						aria-describedby="parent-pin-state"
-						type="password"
-						bind:value={parentPinValue}
-						placeholder={t('settings.pin_placeholder')}
-						class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
-						onkeydown={(e) => e.key === 'Enter' && setParentPin()}
-					/>
-					<Button onclick={setParentPin} disabled={parentPinValue.length < 4 || parentPinLoading}>
-						{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
-						{t('settings.pin_set')}
-					</Button>
-					{#if authStatus?.parent_pin_set}
-						<Button variant="danger-soft" onclick={removeParentPin}>
-							{t('settings.pin_remove')}
+				<TextField
+					id="parent-pin"
+					type="password"
+					label={t('settings.pin_parent')}
+					hint={authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
+					placeholder={t('settings.pin_placeholder')}
+					bind:value={parentPinValue}
+					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setParentPin()}
+				>
+					{#snippet action()}
+						<Button onclick={setParentPin} disabled={parentPinValue.length < 4 || parentPinLoading}>
+							{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
+							{t('settings.pin_set')}
 						</Button>
-					{/if}
-				</div>
+						{#if authStatus?.parent_pin_set}
+							<Button variant="danger-soft" onclick={removeParentPin}>
+								{t('settings.pin_remove')}
+							</Button>
+						{/if}
+					{/snippet}
+				</TextField>
 
 			{#if isExpert}
-			<label for="expert-pin" class="block text-sm font-semibold mt-4 mb-3">{t('settings.pin_expert')}</label>
-			<p id="expert-pin-state" class="text-xs text-text-muted mb-2">
-				{authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
-			</p>
-			<div class="flex gap-2">
-				<input
+			<div class="mt-4">
+				<TextField
 					id="expert-pin"
-					aria-describedby="expert-pin-state"
 					type="password"
-					bind:value={expertPinValue}
+					label={t('settings.pin_expert')}
+					hint={authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
 					placeholder={t('settings.pin_placeholder')}
-					class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
-					onkeydown={(e) => e.key === 'Enter' && setExpertPin()}
-				/>
-				<Button onclick={setExpertPin} disabled={expertPinValue.length < 4 || expertPinLoading}>
-					{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
-					{t('settings.pin_set')}
-				</Button>
-				{#if authStatus?.expert_pin_set}
-					<Button variant="danger-soft" onclick={removeExpertPin}>
-						{t('settings.pin_remove')}
-					</Button>
-				{/if}
+					bind:value={expertPinValue}
+					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setExpertPin()}
+				>
+					{#snippet action()}
+						<Button onclick={setExpertPin} disabled={expertPinValue.length < 4 || expertPinLoading}>
+							{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
+							{t('settings.pin_set')}
+						</Button>
+						{#if authStatus?.expert_pin_set}
+							<Button variant="danger-soft" onclick={removeExpertPin}>
+								{t('settings.pin_remove')}
+							</Button>
+						{/if}
+					{/snippet}
+				</TextField>
 			</div>
 			{/if}
 			{/if}

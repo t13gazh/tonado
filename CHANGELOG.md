@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Die Eingabefelder in den Einstellungen haben eine Beschriftung, die bleibt.** Vier Felder (Anmelde-PIN, Einschlafminuten, Eltern-PIN, Experten-PIN) kommen jetzt aus einem gemeinsamen Baustein: Die Beschriftung steht dauerhaft daneben und gehört technisch zum Feld, Hinweise und Fehlermeldungen ebenso — wer sich die Oberfläche vorlesen lässt, hört jetzt, worum es geht. Alle vier waren außerdem rund 36 Pixel hoch und sind jetzt mindestens 44.
+- **Ein Fehler beim Anmelden steht am Feld.** Vorher stand er darunter, lose im Block.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

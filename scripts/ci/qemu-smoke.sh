@@ -123,6 +123,16 @@ check "nginx site enabled (sites-enabled/tonado symlink)" \
   "[ -L '$R/etc/nginx/sites-enabled/tonado' ]"
 check "nginx default site removed" \
   "[ ! -e '$R/etc/nginx/sites-enabled/default' ]"
+# The one rule that keeps a browser from parsing the start page as a script
+# when a build asset is gone — which happens on every box during an update.
+# Checked on the baked image, not only in the repo: this file reaches the
+# image by being copied, and a copy that silently did not happen looks exactly
+# like a working one.
+check "nginx answers a missing build asset with 404" \
+  "grep -q 'location /_app/' '$R/etc/nginx/sites-available/tonado'"
+# The probes an operating system makes to decide whether it shows "sign in".
+check "nginx answers the connectivity probes" \
+  "grep -q 'location = /generate_204' '$R/etc/nginx/sites-available/tonado'"
 
 # The distro dnsmasq.service must be MASKED — it would otherwise grab :53 on
 # boot and starve setup-ap.sh's own dnsmasq instance (no DHCP on the setup AP).

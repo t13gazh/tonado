@@ -371,48 +371,12 @@ touch /var/lib/misc/dnsmasq.leases 2>/dev/null || true
 chown dnsmasq:nogroup /var/lib/misc/dnsmasq.leases 2>/dev/null || true
 
 echo "[9/11] Nginx Reverse Proxy konfigurieren..."
-cat > /etc/nginx/sites-available/tonado <<'NGINX'
-server {
-    listen 80 default_server;
-    server_name _;
-
-    # Static frontend (built files)
-    root /opt/tonado/web/build;
-    index index.html;
-
-    # Upload limit (default 1 MB is too small for audio files)
-    client_max_body_size 500M;
-
-    # Security headers — FastAPI middleware covers /api and /ws, but SPA
-    # assets served directly by nginx would otherwise ship without them.
-    # "always" keeps them on 4xx/5xx responses too.
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http:; connect-src 'self' ws: wss:; media-src 'self' blob: http: https:; font-src 'self'" always;
-
-    # API and WebSocket proxy
-    location /api/ {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-
-    location /ws {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-    }
-
-    # SPA fallback
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-}
-NGINX
+# One source for the site: system/nginx/tonado.conf. It used to be a
+# here-document here and a second one in the pi-gen substage, and the two
+# drifted — the image answered the connectivity probes of Android, Windows and
+# Apple, this path did not, so a box installed by script never opened its
+# captive portal by itself.
+install -o root -g root -m 644 "$TONADO_DIR/system/nginx/tonado.conf" /etc/nginx/sites-available/tonado
 
 ln -sf /etc/nginx/sites-available/tonado /etc/nginx/sites-enabled/tonado
 rm -f /etc/nginx/sites-enabled/default

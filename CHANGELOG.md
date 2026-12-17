@@ -7,6 +7,12 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Während eines Updates bleibt die App bedienbar.** Fragte ein Handy mitten im Update noch eine Datei der alten Fassung an, bekam es die Startseite zurück — mit der Meldung „alles in Ordnung". Der Browser las eine Webseite als Programmcode und zeigte eine leere Seite. Jetzt sagt die Box in diesem Fall ehrlich „gibt es nicht mehr", und das Handy holt sich die neue Fassung.
+- **Die Anmeldemeldung im Einrichtungs-WLAN erscheint auch auf selbst aufgesetzten Boxen.** Die Antworten, an denen Android, Windows und Apple erkennen, dass sie sich anmelden sollen, gab es bisher nur auf Boxen aus dem fertigen Abbild. Wer seine Box mit dem Skript aufgesetzt hat, musste die Adresse von Hand eintippen.
+- **Eine Korrektur an der Webserver-Einstellung erreicht die Box jetzt auch per Update.** Bisher kam so etwas nur mit einem neuen Abbild auf die Box. Hält die neue Einstellung der Prüfung nicht stand, bleibt die alte stehen — eine Box mit altem Webserver ist besser als eine ohne.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

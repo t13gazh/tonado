@@ -57,7 +57,7 @@ SRC="$WORK_DIR/tonado/system"
 
 # Fail before changing anything if the clone is incomplete.
 for f in "${HELPERS[@]}" "${UNITS[@]}" sudoers.d/tonado \
-         polkit.d/40-tonado-networkmanager.rules; do
+         polkit.d/40-tonado-networkmanager.rules nginx/tonado.conf; do
     if [ ! -f "$SRC/$f" ]; then
         echo "ERROR: $f missing from ${REF} — aborting, nothing changed." >&2
         exit 1
@@ -106,6 +106,33 @@ install -o root -g root -m 0644 "$SRC/polkit.d/40-tonado-networkmanager.rules" \
 # that would cut running music.
 if [ -f /etc/mpd.conf ] && ! grep -q '^restore_paused' /etc/mpd.conf; then
     sed -i '/^state_file/a restore_paused      "yes"' /etc/mpd.conf
+fi
+
+# The nginx site. Until now nothing refreshed it after an installation, so a
+# correction to it only ever reached a box through a new image. It is read by
+# root, so it comes from this clone and never from the checkout.
+NGINX_SITE=/etc/nginx/sites-available/tonado
+if [ -f "$NGINX_SITE" ] && cmp -s "$SRC/nginx/tonado.conf" "$NGINX_SITE"; then
+    echo "nginx site unchanged."
+else
+    NGINX_BACKUP="$WORK_DIR/nginx-site.previous"
+    if [ -f "$NGINX_SITE" ]; then
+        cp -p "$NGINX_SITE" "$NGINX_BACKUP"
+    fi
+    install -o root -g root -m 644 "$SRC/nginx/tonado.conf" "$NGINX_SITE"
+    # nginx -t reads the whole configuration, so the candidate has to be in
+    # place to be testable. Put the previous one back if it does not hold —
+    # a box that answers with the old site beats a box with no web server.
+    if nginx -t >/dev/null 2>&1; then
+        systemctl reload nginx || systemctl restart nginx || true
+        echo "OK: nginx site refreshed from ${REF}."
+    elif [ -f "$NGINX_BACKUP" ]; then
+        cp -p "$NGINX_BACKUP" "$NGINX_SITE"
+        echo "ERROR: new nginx site fails nginx -t — previous one restored." >&2
+    else
+        rm -f "$NGINX_SITE"
+        echo "ERROR: new nginx site fails nginx -t — removed again." >&2
+    fi
 fi
 
 systemctl daemon-reload

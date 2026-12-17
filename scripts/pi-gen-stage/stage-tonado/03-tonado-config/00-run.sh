@@ -166,69 +166,10 @@ chown dnsmasq:nogroup /var/lib/misc/dnsmasq.leases 2>/dev/null || true
 #   - Apple    /hotspot-detect.html, /library/test/success.html -> 200 with a
 #     non-"Success" body (Apple CNA opens when the word "Success" is absent;
 #     a 302 here would NOT trigger the CNA reliably).
-cat > /etc/nginx/sites-available/tonado <<'NGINX'
-server {
-    listen 80 default_server;
-    server_name _;
-
-    # Static frontend (built files)
-    root /opt/tonado/web/build;
-    index index.html;
-
-    # Upload limit (default 1 MB is too small for audio files)
-    client_max_body_size 500M;
-
-    # Security headers — FastAPI middleware covers /api and /ws, but SPA
-    # assets served directly by nginx would otherwise ship without them.
-    # "always" keeps them on 4xx/5xx responses too.
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http:; connect-src 'self' ws: wss:; media-src 'self' blob: http: https:; font-src 'self'" always;
-
-    # --- Captive-portal auto-open: OS connectivity probes ---
-    # Android: expects HTTP 204. Returning a 302 makes it show the portal.
-    location = /generate_204 { return 302 http://192.168.4.1/; }
-    location = /gen_204      { return 302 http://192.168.4.1/; }
-
-    # Windows NCSI: expects "Microsoft Connect Test" / "Microsoft NCSI".
-    # A 302 flips the indicator to "no internet, sign in".
-    location = /connecttest.txt { return 302 http://192.168.4.1/; }
-    location = /ncsi.txt        { return 302 http://192.168.4.1/; }
-
-    # Apple CNA: opens the captive sheet when the body is NOT exactly
-    # "<HTML>...Success...</HTML>". Serve a minimal non-Success body.
-    location = /hotspot-detect.html {
-        default_type text/html;
-        return 200 '<HTML><HEAD><TITLE>Tonado</TITLE></HEAD><BODY>Tonado Setup</BODY></HTML>';
-    }
-    location = /library/test/success.html {
-        default_type text/html;
-        return 200 '<HTML><HEAD><TITLE>Tonado</TITLE></HEAD><BODY>Tonado Setup</BODY></HTML>';
-    }
-
-    # API and WebSocket proxy
-    location /api/ {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-    }
-
-    location /ws {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host \$host;
-    }
-
-    # SPA fallback
-    location / {
-        try_files \$uri \$uri/ /index.html;
-    }
-}
-NGINX
+# One source for the site: /opt/tonado/system/nginx/tonado.conf, put there by
+# 02-tonado-code. Copied, not linked: the checkout belongs to the service user
+# and nginx configuration is read by root.
+install -o root -g root -m 644 /opt/tonado/system/nginx/tonado.conf /etc/nginx/sites-available/tonado
 
 ln -sf /etc/nginx/sites-available/tonado /etc/nginx/sites-enabled/tonado
 rm -f /etc/nginx/sites-enabled/default

@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Die Knopfleiste der Ersteinrichtung sieht auf jedem Schritt gleich aus.** Acht Schritte hatten fünfzehn handgebaute Varianten: unterschiedlich hohe Knöpfe, einmal Kleinschrift neben Normalschrift, und ein Schritt setzte seine eigene Aktion unter die Zurück/Weiter-Zeile statt darüber. Jetzt sitzt „Zurück" überall links, die Hauptaktion rechts, und die Aktion des Schritts in einer eigenen Zeile darüber.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

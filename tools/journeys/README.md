@@ -33,6 +33,15 @@ curl -X POST http://127.0.0.1:8080/api/setup/complete -H "Content-Type: applicat
 `busy.mjs` stellt sich diese Vorbedingungen selbst her, inklusive Experten-PIN `9999` — sonst
 scheiterte er an einer fehlenden Anmeldung und sah aus wie ein Fehler im Produkt.
 
+`wizard-footer.mjs` klickt sich durch die Ersteinrichtung und braucht dafuer eine **frische**
+Wegwerf-Datenbank je Lauf: Der Assistent merkt sich seinen Schritt, ein zweiter Lauf startet also
+mitten drin und misst die ersten Schritte nicht mehr.
+
+```bash
+TONADO_DB_PATH=/tmp/wiz.db .venv/Scripts/uvicorn core.main:app --port 8080
+TONADO_APP=http://localhost:5205 node tools/journeys/wizard-footer.mjs
+```
+
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.
 
 Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ablegen:

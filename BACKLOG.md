@@ -10,7 +10,7 @@ Was als Nächstes geplant ist, grob nach Reihenfolge. Erledigtes steht im [CHANG
 
 - [ ] Kompletter Durchlauf des flashbaren Images auf dem Pi 3B+ — Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall
 - [ ] Radio und Podcasts auf der Image-Installation: Ursache behoben (Schreibrechte am Podcast-Ordner), auf einer frisch bespielten Karte noch nicht nachgewiesen
-- [ ] Setup-Seite öffnet sich auf Android nicht von selbst
+- [ ] Android zeigt im Einrichtungs-WLAN keine Meldung „Im WLAN anmelden“ (am Gerät bestätigt, 2026-12-17). Die Seite ist nur über die von Hand eingegebene Adresse erreichbar. Zu prüfen: was die Box auf die Verbindungsprüfung von Android antwortet (HTTP, Port 80), ob die private Adresse des Einrichtungs-WLANs der Grund ist (Vermutung, unbelegt) und ob die DHCP-Option 114 hilft (ab Android 11, braucht HTTPS). Image-Thema
 - [ ] Eine Datenbank an einem Ort (Image-Box und Script-Installation weichen heute ab)
 - [ ] Einrichtungs-Assistent: Notfall-Passwort kopierbar, Sicherung einspielen mit Rückfrage, Herunterfahren abbrechbar, Notch-Abstand
 - [ ] Einrichtungs-Assistent in eigener Vollbild-Ansicht statt innerhalb der Einstellungen (Befund 2026-12-15). Wer ihn über „Einrichtung neu starten" öffnet, soll ohne Einstellungs-Navigation durch die Schritte gehen und nicht nebenbei woanders hin klicken können. Gehört zusammen mit dem Update-Vollbild: eine gemeinsame Vollbild-Hülle für Abläufe, die nicht unterbrochen werden sollen

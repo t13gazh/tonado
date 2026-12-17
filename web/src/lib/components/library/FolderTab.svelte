@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
+	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { library, player, ApiError, type MediaFolder, type MediaTrack } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
@@ -374,11 +375,9 @@
 	</div>
 {/if}
 {#if folders.length === 0}
-	<div class="text-center py-16 text-text-muted"><p class="text-sm">{t('library.empty')}</p><p class="text-xs mt-1">{t('library.empty_hint')}</p></div>
+	<EmptyState title={t('library.empty')} body={t('library.empty_hint')} />
 {:else if sortedFolders.length === 0}
-	<div class="text-center py-12 text-text-muted">
-		<p class="text-sm">{t('library.search_no_results', { query: searchQuery })}</p>
-	</div>
+	<EmptyState title={t('library.search_no_results', { query: searchQuery })} />
 {:else}
 	<div class="flex flex-col gap-2">
 		{#each sortedFolders as folder (folder.path)}

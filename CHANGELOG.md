@@ -7,6 +7,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Eine leere Box sagt überall dasselbe — und sagt, was zu tun ist.** Dreizehn Stellen erklärten bisher jede auf eigene Art, dass noch nichts da ist: vier verschiedene Abstände, drei Varianten der Überschrift, und nur drei von dreizehn verrieten, wie man etwas hinzufügt. Jetzt steht überall dieselbe Form mit einem Satz, der weiterhilft („Füge oben einen Sender mit Namen und Adresse hinzu"), und die Vorlesefunktion meldet den Zustand jetzt auch.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

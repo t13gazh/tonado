@@ -7,6 +7,7 @@
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import OfflineState from '$lib/components/OfflineState.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { isBackendOffline, isRfidAvailable } from '$lib/stores/health.svelte';
 
 	function trapFocus(node: HTMLElement) {
@@ -162,14 +163,14 @@
 			<Button variant="link" size="sm" onclick={loadCards}>{t('general.retry')}</Button>
 		</div>
 	{:else if allCards.length === 0}
-		<div class="text-center py-20 text-text-muted">
-			<svg class="w-16 h-16 mx-auto mb-4 opacity-30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-				<rect x="2" y="4" width="14" height="16" rx="2"/>
-				<path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/>
-			</svg>
-			<p class="text-sm font-medium">{t('card.empty')}</p>
-			<p class="text-xs mt-1">{t('card.empty_hint')}</p>
-		</div>
+		<EmptyState title={t('card.empty')} body={t('card.empty_hint')}>
+			{#snippet icon()}
+				<svg class="w-16 h-16 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+					<rect x="2" y="4" width="14" height="16" rx="2"/>
+					<path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/>
+				</svg>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<!-- Card Wall Grid -->
 		<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">

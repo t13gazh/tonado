@@ -132,7 +132,7 @@ Ein gesperrter Link wird als gesperrter Knopf gerendert: Es gibt nichts zu navig
   label="Empfindlichkeit"
   value={profile}
   onChange={setProfile}
-  options={[{ id: 'alpha', label: 'A–Z' }, { id: 'recent', label: 'Neu zuerst' }]}
+  options={[{ id: 'gentle', label: 'Sanft' }, { id: 'normal', label: 'Normal' }]}
 />
 ```
 

@@ -387,7 +387,7 @@
 		const ok = await askConfirm({
 			title: t('system.backup_import_title'),
 			body: t('system.backup_import_body'),
-			confirmLabel: t('system.backup_import'),
+			confirmLabel: t('general.restore'),
 			cancelLabel: t('general.cancel'),
 			destructive: true,
 		});

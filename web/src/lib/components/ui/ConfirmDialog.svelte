@@ -72,19 +72,23 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog
 	bind:this={dialog}
-	class="m-auto w-[min(24rem,calc(100vw-3rem))] rounded-2xl border-0 bg-surface-light p-5
+	class="m-auto w-[min(24rem,calc(100vw-3rem))] rounded-2xl border-0 bg-surface-light p-0
 		text-text backdrop:bg-black/60"
 	role="alertdialog"
 	aria-labelledby="confirm-title"
 	aria-describedby={body ? 'confirm-body' : undefined}
 	onclose={() => answer(false)}
 	onclick={(event) => {
-		// The dialog's own box is the backdrop; the card inside stops here.
+		// Only a click that reached the dialog element itself, which outside its
+		// own box is the backdrop. The padding therefore sits on the div below,
+		// not here: with `p-5` on the dialog, a tap five pixels inside the
+		// visible card edge still hit the dialog and closed the question
+		// (measured). Aiming slightly off must not dismiss a question.
 		if (event.target === event.currentTarget) dialog?.close();
 	}}
 >
-	<div>
-		<h2 id="confirm-title" class="text-base font-bold break-words">{title}</h2>
+	<div class="p-5">
+		<h2 id="confirm-title" class="text-lg font-bold break-words">{title}</h2>
 		{#if body}
 			<p id="confirm-body" class="mt-2 text-sm text-text-muted break-words">{body}</p>
 		{/if}
@@ -95,7 +99,7 @@
 				<Button
 					variant="secondary"
 					full
-					autofocus={destructive}
+					autofocus={destructive || undefined}
 					onclick={() => answer(false)}
 				>
 					{cancelLabel}
@@ -105,7 +109,7 @@
 				<Button
 					variant={destructive ? 'danger' : 'primary'}
 					full
-					autofocus={!destructive}
+					autofocus={!destructive || undefined}
 					onclick={() => answer(true)}
 				>
 					{confirmLabel}

@@ -50,7 +50,6 @@
 	let editContentType = $state<ContentType>('folder');
 	let editContentPath = $state('');
 
-	// Delete state
 
 	const typeLabels: Record<string, () => string> = {
 		folder: () => t('wizard.type_folder'),
@@ -116,6 +115,7 @@
 	async function askDelete(card: CardMapping) {
 		const ok = await askConfirm({
 			title: t('card.delete_confirm', { name: card.name }),
+			body: t('card.delete_confirm_body'),
 			confirmLabel: t('general.delete'),
 			cancelLabel: t('general.cancel'),
 			destructive: true,

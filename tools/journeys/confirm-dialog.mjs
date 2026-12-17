@@ -141,6 +141,20 @@ pruefe('beide Knoepfe sind mindestens 44 px hoch', hoehen.every((h) => h >= 44),
 const fokus = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 pruefe('der Fokus liegt auf „Abbrechen“', fokus === 'Abbrechen', `auf „${fokus}“`);
 
+// Ein Tipp knapp INNERHALB der Kartenkante darf die Frage nicht schliessen.
+// Mit der Polsterung am <dialog> selbst tat er genau das (gemessen): Wer am
+// Rand danebentippt, haette die Frage weggewischt.
+const karte = await dialog.boundingBox();
+if (karte) {
+	await page.mouse.click(karte.x + 5, karte.y + 5);
+	await warte(600);
+	pruefe(
+		'ein Tipp auf den Innenrand schliesst nicht',
+		(await page.locator('[role="alertdialog"]').count()) > 0,
+		'5 px innerhalb der Kartenkante',
+	);
+}
+
 await page.keyboard.press('Escape');
 await warte(700);
 pruefe('Escape schliesst den Dialog', (await page.locator('[role="alertdialog"]').count()) === 0);

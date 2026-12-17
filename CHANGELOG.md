@@ -9,6 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Drei weitere Knöpfe in der Bibliothek lassen sich treffen.** „+ Neuer Ordner“ war 101×20 Pixel groß, „Ordner löschen“ 81×16 — beide deutlich unter dem Mindestmaß. Jetzt 133×44 und 107×44. Insgesamt sank die Zahl der zu kleinen Bedienelemente von 15 auf 3; die drei verbliebenen sind die Schieberegler, deren Trefferfläche nur so hoch ist wie der sichtbare Balken.
 - **Die Reiter der Bibliothek lassen sich treffen und mit der Tastatur bedienen.** „Ordner“, „Radio“, „Podcasts“ und „Playlisten“ waren 26 Pixel hoch — zwanzig Zeilen über der Sortierleiste, die für dieselbe Art Auswahl schon 44 Pixel und Pfeiltasten bot. Jetzt nutzen beide dieselbe Leiste (nachgemessen: 44 Pixel je Reiter, kein seitlicher Überlauf auf einem 390 Pixel breiten Handy). Die Trefferzahl bei einer Suche steht jetzt in der Beschriftung selbst, wodurch sie auch vorgelesen wird.
 - **Die App sagt nicht mehr nur „Fehler“.** An acht Stellen stand genau dieses eine Wort als ganze Erklärung — beim Abspielen, beim Anmelden, beim Laden der Figuren, beim Einschlaf-Timer. Jetzt steht dort, *was* nicht geklappt hat und was man als Nächstes versuchen kann.
 - **Kein Entwicklertext mehr in der Oberfläche.** An vier Stellen konnte im Fehlerfall roher Programmtext erscheinen, etwa in der Bibliothek oder beim Einspielen einer Sicherung. Eine fünfte Stelle überschrieb die sorgfältig formulierte Meldung der Box wieder mit der rohen.

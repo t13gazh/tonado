@@ -3,7 +3,7 @@
 	"lib/components/GyroCalibration.svelte": 9,
 	"lib/components/HealthBanner.svelte": 1,
 	"lib/components/HelpSheet.svelte": 1,
-	"lib/components/library/FolderTab.svelte": 10,
+	"lib/components/library/FolderTab.svelte": 7,
 	"lib/components/library/PlaylistTab.svelte": 13,
 	"lib/components/library/PodcastTab.svelte": 6,
 	"lib/components/library/RadioTab.svelte": 5,

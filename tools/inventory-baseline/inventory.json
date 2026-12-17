@@ -1,0 +1,2544 @@
+{
+	"01-player": [
+		{
+			"kind": "button",
+			"label": "Vorheriger Titel",
+			"role": "",
+			"disabled": true,
+			"w": 56,
+			"h": 56
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 80,
+			"h": 80
+		},
+		{
+			"kind": "button",
+			"label": "Nächster Titel",
+			"role": "",
+			"disabled": true,
+			"w": 56,
+			"h": 56
+		},
+		{
+			"kind": "button",
+			"label": "Wiederholung",
+			"role": "",
+			"disabled": false,
+			"w": 36,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "Stummschalten",
+			"role": "",
+			"disabled": false,
+			"w": 28,
+			"h": 28
+		},
+		{
+			"kind": "input:range",
+			"label": "Lautstärke",
+			"role": "",
+			"disabled": false,
+			"w": 281,
+			"h": 8
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"02-bibliothek-ordner-zu": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"03-bibliothek-ordner-auf": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Umbenennen",
+			"role": "",
+			"disabled": false,
+			"w": 92,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Hochladen",
+			"role": "",
+			"disabled": false,
+			"w": 101,
+			"h": 28
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner löschen",
+			"role": "",
+			"disabled": false,
+			"w": 107,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"02-bibliothek-radio-zu": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"03-bibliothek-radio-auf": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Umbenennen",
+			"role": "",
+			"disabled": false,
+			"w": 92,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Hochladen",
+			"role": "",
+			"disabled": false,
+			"w": 101,
+			"h": 28
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner löschen",
+			"role": "",
+			"disabled": false,
+			"w": 107,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"02-bibliothek-podcasts-zu": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"03-bibliothek-podcasts-auf": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Umbenennen",
+			"role": "",
+			"disabled": false,
+			"w": 92,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Hochladen",
+			"role": "",
+			"disabled": false,
+			"w": 101,
+			"h": 28
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner löschen",
+			"role": "",
+			"disabled": false,
+			"w": 107,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"02-bibliothek-playlisten-zu": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"03-bibliothek-playlisten-auf": [
+		{
+			"kind": "input:search",
+			"label": "In der Bibliothek suchen",
+			"role": "",
+			"disabled": false,
+			"w": 358,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Radio",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Podcasts",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Playlisten",
+			"role": "radio",
+			"disabled": false,
+			"w": 88,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "A–Z",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Neu zuerst",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Spieldauer",
+			"role": "radio",
+			"disabled": false,
+			"w": 70,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "+ Neuer Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 133,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel · 1:28",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": true,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Umbenennen",
+			"role": "",
+			"disabled": false,
+			"w": 92,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Hochladen",
+			"role": "",
+			"disabled": false,
+			"w": 101,
+			"h": 28
+		},
+		{
+			"kind": "button:button",
+			"label": "Ordner löschen",
+			"role": "",
+			"disabled": false,
+			"w": 107,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"04-figuren": [
+		{
+			"kind": "a",
+			"label": "Neue Figur",
+			"role": "",
+			"disabled": false,
+			"w": 126,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Figur bearbeiten",
+			"role": "",
+			"disabled": false,
+			"w": 44,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Figur bearbeiten",
+			"role": "",
+			"disabled": false,
+			"w": 44,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"05-figuren-bearbeiten": [
+		{
+			"kind": "a",
+			"label": "Neue Figur",
+			"role": "",
+			"disabled": false,
+			"w": 126,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Figur bearbeiten",
+			"role": "",
+			"disabled": false,
+			"w": 44,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Figur bearbeiten",
+			"role": "",
+			"disabled": false,
+			"w": 44,
+			"h": 44
+		},
+		{
+			"kind": "input:text",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 350,
+			"h": 41
+		},
+		{
+			"kind": "button",
+			"label": "Ordner",
+			"role": "",
+			"disabled": false,
+			"w": 78,
+			"h": 28
+		},
+		{
+			"kind": "button",
+			"label": "Radio",
+			"role": "",
+			"disabled": false,
+			"w": 71,
+			"h": 28
+		},
+		{
+			"kind": "button",
+			"label": "Podcast",
+			"role": "",
+			"disabled": false,
+			"w": 82,
+			"h": 28
+		},
+		{
+			"kind": "button",
+			"label": "Playlist",
+			"role": "",
+			"disabled": false,
+			"w": 78,
+			"h": 28
+		},
+		{
+			"kind": "button",
+			"label": "Box-Steuerung",
+			"role": "",
+			"disabled": false,
+			"w": 121,
+			"h": 28
+		},
+		{
+			"kind": "button",
+			"label": "asdasd 1 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 314,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "Titel anzeigen",
+			"role": "",
+			"disabled": false,
+			"w": 32,
+			"h": 32
+		},
+		{
+			"kind": "button",
+			"label": "Hoerspiele 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 350,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "Kinderlieder 0 Titel",
+			"role": "",
+			"disabled": false,
+			"w": 350,
+			"h": 36
+		},
+		{
+			"kind": "button:button",
+			"label": "Abbrechen",
+			"role": "",
+			"disabled": false,
+			"w": 169,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Speichern",
+			"role": "",
+			"disabled": false,
+			"w": 169,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Figur löschen",
+			"role": "",
+			"disabled": false,
+			"w": 350,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"06-figuren-loeschen": [
+		{
+			"kind": "a",
+			"label": "Neue Figur",
+			"role": "",
+			"disabled": false,
+			"w": 126,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Figur bearbeiten",
+			"role": "",
+			"disabled": false,
+			"w": 44,
+			"h": 44
+		},
+		{
+			"kind": "button",
+			"label": "Figur bearbeiten",
+			"role": "",
+			"disabled": false,
+			"w": 44,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"07-figuren-assistent": [
+		{
+			"kind": "a",
+			"label": "Zurück",
+			"role": "",
+			"disabled": false,
+			"w": 36,
+			"h": 36
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"08-einstellungen-abgemeldet": [
+		{
+			"kind": "input:password",
+			"label": "PIN",
+			"role": "",
+			"disabled": false,
+			"w": 221,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Anmelden",
+			"role": "",
+			"disabled": false,
+			"w": 97,
+			"h": 44
+		},
+		{
+			"kind": "input:number",
+			"label": "Minuten",
+			"role": "",
+			"disabled": false,
+			"w": 80,
+			"h": 37
+		},
+		{
+			"kind": "button:button",
+			"label": "Starten",
+			"role": "",
+			"disabled": false,
+			"w": 78,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"10-einstellungen-eltern": [
+		{
+			"kind": "button:button",
+			"label": "Abmelden",
+			"role": "",
+			"disabled": false,
+			"w": 80,
+			"h": 44
+		},
+		{
+			"kind": "input:number",
+			"label": "Minuten",
+			"role": "",
+			"disabled": false,
+			"w": 80,
+			"h": 37
+		},
+		{
+			"kind": "button:button",
+			"label": "Starten",
+			"role": "",
+			"disabled": false,
+			"w": 78,
+			"h": 44
+		},
+		{
+			"kind": "input:range",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 278,
+			"h": 8
+		},
+		{
+			"kind": "input:range",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 278,
+			"h": 8
+		},
+		{
+			"kind": "button:button",
+			"label": "Musik pausieren",
+			"role": "radio",
+			"disabled": false,
+			"w": 158,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Musik weiterspielen",
+			"role": "radio",
+			"disabled": false,
+			"w": 158,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Bewegungssteuerung",
+			"role": "switch",
+			"disabled": false,
+			"w": 52,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Sanft",
+			"role": "radio",
+			"disabled": false,
+			"w": 106,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Normal",
+			"role": "radio",
+			"disabled": false,
+			"w": 106,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Wild",
+			"role": "radio",
+			"disabled": false,
+			"w": 106,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "WLAN-Rettung",
+			"role": "switch",
+			"disabled": false,
+			"w": 52,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Passwort kopieren",
+			"role": "",
+			"disabled": false,
+			"w": 124,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "QR-Code drucken",
+			"role": "",
+			"disabled": false,
+			"w": 298,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "2 Min.",
+			"role": "radio",
+			"disabled": false,
+			"w": 79,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "5 Min.",
+			"role": "radio",
+			"disabled": false,
+			"w": 79,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "10 Min.",
+			"role": "radio",
+			"disabled": false,
+			"w": 79,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "20 Min.",
+			"role": "radio",
+			"disabled": false,
+			"w": 79,
+			"h": 44
+		},
+		{
+			"kind": "input:password",
+			"label": "Eltern-PIN",
+			"role": "",
+			"disabled": false,
+			"w": 188,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Setzen",
+			"role": "",
+			"disabled": true,
+			"w": 74,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "PIN entfernen",
+			"role": "",
+			"disabled": false,
+			"w": 94,
+			"h": 44
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"11-system": [
+		{
+			"kind": "a",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 36,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "Nach Updates suchen",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Backup herunterladen",
+			"role": "",
+			"disabled": false,
+			"w": 157,
+			"h": 60
+		},
+		{
+			"kind": "a",
+			"label": "Zu Sicherheit & Anmeldung",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kalibrierung starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Programm neu starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Box neu starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Box ausschalten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"14-fehlerseite": [
+		{
+			"kind": "button",
+			"label": "Zurück",
+			"role": "",
+			"disabled": false,
+			"w": 76,
+			"h": 40
+		},
+		{
+			"kind": "a",
+			"label": "Zur Startseite",
+			"role": "",
+			"disabled": false,
+			"w": 117,
+			"h": 40
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"12-system-experte": [
+		{
+			"kind": "a",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 36,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "Nach Updates suchen",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Backup herunterladen",
+			"role": "",
+			"disabled": false,
+			"w": 157,
+			"h": 60
+		},
+		{
+			"kind": "button",
+			"label": "Hardware neu einrichten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kalibrierung starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Programm neu starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Box neu starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Box ausschalten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	],
+	"13-kalibrierung": [
+		{
+			"kind": "a",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 36,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "Nach Updates suchen",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Backup herunterladen",
+			"role": "",
+			"disabled": false,
+			"w": 157,
+			"h": 60
+		},
+		{
+			"kind": "button",
+			"label": "Hardware neu einrichten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Kalibrierung starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Abbrechen",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Programm neu starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Box neu starten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Box ausschalten",
+			"role": "",
+			"disabled": false,
+			"w": 322,
+			"h": 40
+		},
+		{
+			"kind": "a",
+			"label": "Player",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Bibliothek",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Figuren",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		},
+		{
+			"kind": "a",
+			"label": "Einstellungen",
+			"role": "",
+			"disabled": false,
+			"w": 90,
+			"h": 52
+		}
+	]
+}

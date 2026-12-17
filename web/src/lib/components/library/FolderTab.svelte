@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import Segmented from '$lib/components/ui/Segmented.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import { library, player, ApiError, type MediaFolder, type MediaTrack } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { getPlayerState } from '$lib/stores/player.svelte';
@@ -367,9 +368,9 @@
 		/>
 	</div>
 	{#if showNewFolder}
-		<button onclick={() => (showNewFolder = false)} class="text-sm text-text-muted">{t('content.close_form')}</button>
+		<Button variant="ghost" onclick={() => (showNewFolder = false)}>{t('content.close_form')}</Button>
 	{:else}
-		<button onclick={() => requireAuth(() => { showNewFolder = true; })} class="text-sm text-primary font-medium">+ {t('content.new_folder')}</button>
+		<Button variant="link" onclick={() => requireAuth(() => { showNewFolder = true; })}>+ {t('content.new_folder')}</Button>
 	{/if}
 </div>
 {#if showNewFolder}
@@ -476,7 +477,7 @@
 							<p class="text-xs text-text-muted py-2">{t('library.no_tracks')}</p>
 						{/if}
 						<div class="mt-2 pt-2 border-t border-surface-lighter">
-								<button onclick={() => requireAuth(() => deleteFolder(folder.path))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_folder')}</button>
+								<Button variant="ghost-danger" size="sm" onclick={() => requireAuth(() => deleteFolder(folder.path))}>{t('library.delete_folder')}</Button>
 							</div>
 					</div>
 				{/if}

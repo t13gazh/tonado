@@ -185,20 +185,36 @@ Countdown, Lautstärke), brauchen `tabular-nums` — sonst springt der Text beim
 
 ## 4. Was das absichert
 
-| Prüfung | Was sie verhindert |
-|---|---|
-| `node tools/check-button-usage.mjs` | Neue von Hand gebaute Knöpfe (läuft im pre-commit) |
-| `node tools/check-reduced-motion.mjs` | Animationen, die „Bewegung reduzieren" ignorieren |
-| `node tools/check-field-labels.mjs` | Eingabefelder ohne dauerhafte Beschriftung |
-| `node tools/check-settings-controls.mjs` | Schalter und Wahlreihen, die zwar aussehen wie vorher, aber nichts mehr speichern |
-| `node tools/journeys/*.mjs` | Die Wege, auf denen die behobenen Fehler steckten (siehe [`tools/journeys/README.md`](../../tools/journeys/README.md)) |
-| `node tools/ui-inventory.mjs` + `ui-inventory-diff.mjs` | Bedienelemente, die bei einem Umbau verschwinden oder gesperrt werden |
-| `npx svelte-check` | Typfehler |
+| Prüfung | Was sie verhindert | Läuft von selbst? |
+|---|---|---|
+| `node tools/check-button-usage.mjs` | Neue von Hand gebaute Knöpfe; Klickziel in Pixeln statt als Skalenklasse | **ja**, im pre-commit |
+| `npx svelte-check` | Typfehler | nein |
+| `node tools/check-reduced-motion.mjs` | Animationen, die „Bewegung reduzieren" ignorieren | nein |
+| `node tools/check-field-labels.mjs` | Eingabefelder ohne dauerhafte Beschriftung | nein |
+| `node tools/check-settings-controls.mjs` | Schalter und Wahlreihen, die zwar aussehen wie vorher, aber nichts mehr speichern | nein |
+| `node tools/journeys/*.mjs` | Die Wege, auf denen die behobenen Fehler steckten (siehe [`tools/journeys/README.md`](../../tools/journeys/README.md)) | nein |
+| `node tools/ui-inventory.mjs` + `ui-inventory-diff.mjs` | Bedienelemente, die bei einem Umbau verschwinden oder gesperrt werden | nein |
+
+> **Lies die letzte Spalte.** Sechs dieser sieben Prüfungen sind Handarbeit. Sie brauchen beide
+> Entwicklungsserver, eine Wegwerf-Datenbank, gesetzte PINs und einen Browser (`tools/browser.mjs`
+> findet ihn, sonst `TONADO_PLAYWRIGHT` setzen) — und genau deshalb erzwingt sie nichts, weder ein
+> Hook noch eine CI. Wer nur committet, hat **ein** Netz, nicht sieben. Ob die übrigen sechs in
+> eine CI gehören, ist offen; bis dahin gilt: vor einem Umbau an der Oberfläche von Hand laufen
+> lassen, und zwar alle.
+>
+> `svelte-check` läuft hier über einen Hook in `.claude/`, und dieses Verzeichnis ist gitignored:
+> Für jeden, der das Repo frisch klont, läuft es **nicht**. Wer nur committet, hat genau **ein**
+> Netz.
 
 Das Inventar beweist, dass ein Bedienelement noch da ist und die richtige Größe hat — **nicht**, dass
 es noch etwas tut. Ein Schalter, der nicht mehr speichert, sieht genauso aus wie einer, der es tut;
-dafür gibt es die Klickwege. Das Inventar deckt gemessen 170 von 186 Bedienelementen ab (91 %). Nicht abgedeckt und darum von Hand
-zu prüfen: Gyro-Kalibrierung, Anmelde-Blatt, Update-Ansicht, Hardware-Abschluss, Sitzungs-Dialog.
+dafür gibt es die Klickwege.
+
+Der Lauf vom 2026-12-17 sieht 313 Bedienelemente in 19 Zuständen, davon 74 unterscheidbare. Nicht
+abgedeckt und darum von Hand zu prüfen: Gyro-Kalibrierung, Anmelde-Blatt, Update-Ansicht,
+Hardware-Abschluss, Sitzungs-Dialog. Der Stand liegt als
+[`tools/inventory-baseline/`](../../tools/inventory-baseline/README.md) im Repo — ohne ihn hätte das
+Vergleichswerkzeug nach dem Zusammenführen eines Zweigs nichts mehr, wogegen es prüfen könnte.
 
 ---
 

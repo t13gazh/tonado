@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import Segmented from '$lib/components/ui/Segmented.svelte';
+	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { library, player, ApiError, type MediaFolder, type MediaTrack } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
@@ -355,23 +355,17 @@
 -->
 
 <div class="flex items-center justify-between gap-2 mb-3">
-	<!--
-		Segmented control for sort mode. Radiogroup semantics so keyboard
-		and screen reader users understand "one of three". 44px tap target.
-	-->
-		<div class="flex-1">
-		<Segmented
-			label={t('library.sort_label')}
-			value={sortMode}
-			onChange={setSortMode}
-			options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'duration', label: t('library.sort_duration') }]}
-		/>
-	</div>
 	{#if showNewFolder}
 		<Button variant="ghost" onclick={() => (showNewFolder = false)}>{t('content.close_form')}</Button>
 	{:else}
 		<Button variant="link" onclick={() => requireAuth(() => { showNewFolder = true; })}>+ {t('content.new_folder')}</Button>
 	{/if}
+	<SortSelect
+		label={t('library.sort_label')}
+		value={sortMode}
+		onChange={setSortMode}
+		options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'duration', label: t('library.sort_duration') }]}
+	/>
 </div>
 {#if showNewFolder}
 	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import Segmented from '$lib/components/ui/Segmented.svelte';
+	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import { library, playlistsApi, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
@@ -206,19 +206,17 @@
 </script>
 
 <div class="flex items-center justify-between gap-2 mb-3">
-		<div class="flex-1">
-		<Segmented
-			label={t('library.sort_label')}
-			value={sortMode}
-			onChange={setSortMode}
-			options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'duration', label: t('library.sort_duration') }]}
-		/>
-	</div>
 	{#if showNewPlaylist}
 		<button onclick={() => (showNewPlaylist = false)} class="text-sm text-text-muted">{t('content.close_form')}</button>
 	{:else}
 		<button onclick={() => requireAuth(() => { showNewPlaylist = true; })} class="text-sm text-primary font-medium">+ {t('content.playlist_new')}</button>
 	{/if}
+	<SortSelect
+		label={t('library.sort_label')}
+		value={sortMode}
+		onChange={setSortMode}
+		options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'duration', label: t('library.sort_duration') }]}
+	/>
 </div>
 {#if showNewPlaylist}
 	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">

@@ -148,14 +148,15 @@
 		-->
 		<div class="mb-4">
 			<Segmented
+				variant="tabs"
 				label={t('content.tabs_aria')}
 				value={tab}
 				onChange={(next) => (tab = next)}
 				options={[
-					{ id: 'folders' as Tab, label: tabLabel(t('content.tab_folders'), folderHits) },
-					{ id: 'radio' as Tab, label: tabLabel(t('content.tab_radio'), radioHits) },
-					{ id: 'podcasts' as Tab, label: tabLabel(t('content.tab_podcasts'), podcastHits) },
-					{ id: 'playlists' as Tab, label: tabLabel(t('content.tab_playlists'), playlistHits) },
+					{ id: 'folders' as Tab, icon: 'folder', label: tabLabel(t('content.tab_folders'), folderHits) },
+					{ id: 'radio' as Tab, icon: 'radio', label: tabLabel(t('content.tab_radio'), radioHits) },
+					{ id: 'podcasts' as Tab, icon: 'podcast', label: tabLabel(t('content.tab_podcasts'), podcastHits) },
+					{ id: 'playlists' as Tab, icon: 'playlist', label: tabLabel(t('content.tab_playlists'), playlistHits) },
 				]}
 			/>
 		</div>

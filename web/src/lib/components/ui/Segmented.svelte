@@ -20,11 +20,14 @@
 	 * worse than the wrap it replaced, and the measurement says it is not
 	 * needed. Re-measure when a longer label or a fifth option appears.
 	 */
+	import Icon from '$lib/components/Icon.svelte';
 	import { handleRadioKeydown } from '$lib/utils/radiogroup';
 
 	interface Option {
 		id: T;
 		label: string;
+		/** Shown above the label in the `tabs` look. */
+		icon?: string;
 	}
 
 	let {
@@ -32,12 +35,15 @@
 		value,
 		onChange,
 		label,
+		variant = 'pill',
 	}: {
 		options: readonly Option[];
 		value: T;
 		onChange: (next: T) => void;
 		/** Spoken name of the group — a screen reader otherwise announces bare choices. */
 		label: string;
+		/** `tabs` switches what the page shows; `pill` picks a value. */
+		variant?: 'pill' | 'tabs';
 	} = $props();
 
 	let refs = $state<Record<string, HTMLButtonElement | null>>({});
@@ -63,7 +69,9 @@
 <div
 	role="radiogroup"
 	aria-label={label}
-	class="grid rounded-lg bg-surface-light border border-surface-lighter p-0.5"
+	class="grid {variant === 'tabs'
+		? 'border-b border-surface-lighter'
+		: 'rounded-lg bg-surface-light border border-surface-lighter p-0.5'}"
 	style="grid-template-columns: repeat({options.length}, minmax(0, 1fr));"
 >
 	{#each options as option, index (option.id)}
@@ -77,10 +85,12 @@
 			tabindex={erreichbar ? 0 : -1}
 			onclick={() => onChange(option.id)}
 			onkeydown={onKeydown}
-			class="min-h-11 px-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors text-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {active
-				? 'bg-primary text-white'
-				: 'text-text-muted hover:text-text'}"
+			class="min-h-11 px-2 text-xs font-medium whitespace-nowrap transition-colors text-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {variant ===
+			'tabs'
+				? `flex flex-col items-center gap-1 pt-1 pb-2 border-b-2 -mb-px ${active ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text'}`
+				: `rounded-md ${active ? 'bg-primary text-white' : 'text-text-muted hover:text-text'}`}"
 		>
+			{#if option.icon}<Icon name={option.icon} size={20} />{/if}
 			{option.label}
 		</button>
 	{/each}

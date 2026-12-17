@@ -11,6 +11,7 @@ export const icons: Record<string, string> = {
 	'skip-back': '<path d="M6 6h2v12H6z"/><path d="M9.5 12l8.5 6V6z"/>',
 
 	// Navigation
+	sort: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
 	'chevron-down': '<path d="M6 9l6 6 6-6"/>',
 	'chevron-right': '<path d="M9 18l6-6-6-6"/>',
 	'chevron-left': '<path d="M15 18l-6-6 6-6"/>',

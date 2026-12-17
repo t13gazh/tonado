@@ -96,6 +96,8 @@ Die Bausteine liegen unter `web/src/lib/components/`. `ui/` enthält die, die ü
 |---|---|---|
 | Jeder Knopf und jeder knopfförmige Link | `ui/Button.svelte` | Umschalter, anklickbare Listenzeilen |
 | Eine Reihe sich ausschließender Wahlmöglichkeiten | `ui/Segmented.svelte` | An/Aus — dafür `ui/Toggle.svelte` |
+| Reiter, die den Seiteninhalt wechseln | `ui/Segmented.svelte` mit `variant="tabs"` und `icon` | Werte wählen |
+| Sortierreihenfolge | `ui/SortSelect.svelte` | Eine zweite Segmentleiste unter Reitern |
 | An oder aus | `ui/Toggle.svelte` | Mehr als zwei Zustände |
 | Ein Abschnitt auf einer Seite | `ui/Card.svelte` | Anklickbare Navigationszeilen |
 | Fehler am Feld | `InlineError.svelte` | Allgemeine Hinweise ohne Feldbezug |
@@ -127,9 +129,9 @@ Ein gesperrter Link wird als gesperrter Knopf gerendert: Es gibt nichts zu navig
 
 ```svelte
 <Segmented
-  label="Sortierung"
-  value={sortMode}
-  onChange={setSortMode}
+  label="Empfindlichkeit"
+  value={profile}
+  onChange={setProfile}
   options={[{ id: 'alpha', label: 'A–Z' }, { id: 'recent', label: 'Neu zuerst' }]}
 />
 ```

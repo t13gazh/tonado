@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
-	import Segmented from '$lib/components/ui/Segmented.svelte';
+	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import { streams, player, type PodcastInfo } from '$lib/api';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
@@ -183,19 +183,17 @@
 </script>
 
 <div class="flex items-center justify-between gap-2 mb-3">
-		<div class="flex-1">
-		<Segmented
-			label={t('library.sort_label')}
-			value={sortMode}
-			onChange={setSortMode}
-			options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'episodes', label: t('library.sort_episodes') }]}
-		/>
-	</div>
 	{#if showAddPodcast}
 		<button onclick={() => { showAddPodcast = false; urlError = ''; }} class="text-sm text-text-muted">{t('content.close_form')}</button>
 	{:else}
 		<button onclick={() => requireAuth(() => { showAddPodcast = true; })} class="text-sm text-primary font-medium">+ {t('content.podcast_add')}</button>
 	{/if}
+	<SortSelect
+		label={t('library.sort_label')}
+		value={sortMode}
+		onChange={setSortMode}
+		options={[{ id: 'alpha', label: t('library.sort_alpha') }, { id: 'recent', label: t('library.sort_recent') }, { id: 'episodes', label: t('library.sort_episodes') }]}
+	/>
 </div>
 {#if showAddPodcast}
 	<div class="flex flex-col gap-2 mb-4 p-3 bg-surface-light rounded-xl">

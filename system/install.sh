@@ -119,9 +119,32 @@ else
     git clone https://github.com/t13gazh/tonado.git "$TONADO_DIR"
 fi
 
-# Only now, with the checkout in place: see the note in step 2. The recursive
-# chown at the end of the script gives it to the service user.
+# Only now, with the checkout in place: see the note in step 2.
 mkdir -p "$CONFIG_DIR"
+# Owner immediately, not only with the recursive chown at the end: the service
+# is restarted long before that, and it cannot create its database in a
+# root-owned directory. It would crash-loop while this script still reports
+# success, and if the script aborts in between, for good.
+chown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"
+
+# A box installed by an older version of this script kept its database in the
+# home directory. Nobody is known to have one, but this repository is public,
+# so move it instead of silently starting from an empty database. Only when
+# there is nothing at the new place — never overwrite.
+OLD_CONFIG_DIR="/home/${TONADO_USER}/tonado/config"
+if [ -f "$OLD_CONFIG_DIR/tonado.db" ] && [ ! -f "$CONFIG_DIR/tonado.db" ]; then
+    echo "  Datenbank aus $OLD_CONFIG_DIR nach $CONFIG_DIR verschoben."
+    mv "$OLD_CONFIG_DIR/tonado.db" "$CONFIG_DIR/tonado.db"
+    # The write-ahead log and its index belong to that database.
+    # An if, not `[ -f x ] && mv`: as the last command in the loop body a
+    # false test returns 1, and `set -e` would end the installation here.
+    for suffix in -wal -shm; do
+        if [ -f "$OLD_CONFIG_DIR/tonado.db$suffix" ]; then
+            mv "$OLD_CONFIG_DIR/tonado.db$suffix" "$CONFIG_DIR/tonado.db$suffix"
+        fi
+    done
+    chown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"/tonado.db*
+fi
 
 cd "$TONADO_DIR"
 python3 -m venv .venv

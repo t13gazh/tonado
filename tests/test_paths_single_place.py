@@ -73,16 +73,58 @@ def test_installer_and_unit_hand_the_app_the_same_database() -> None:
 
 
 def test_the_default_in_the_code_is_the_same_place() -> None:
-    """A development machine and a box must not disagree either."""
-    assert Settings().db_path == Path(DB_PATH)
+    """A development machine and a box must not disagree either.
+
+    The declared default, not ``Settings().db_path``: that one picks up
+    TONADO_DB_PATH from the environment and from .env, so a developer with a
+    throwaway database (tools/journeys/README.md) would be told off by a guard
+    that is about the code, not about their shell.
+    """
+    assert Settings.model_fields["db_path"].default == Path(DB_PATH)
 
 
 def test_no_second_root_for_the_configuration() -> None:
     """``data_dir`` was a third root nothing ever read. It must stay gone."""
-    assert not hasattr(Settings(), "data_dir")
-    assert "/tonado/config" not in INSTALL_SH.read_text(encoding="utf-8").replace(
-        CONFIG_DIR, ""
-    ), "install.sh names a second configuration directory"
+    assert "data_dir" not in Settings.model_fields
+    installer = INSTALL_SH.read_text(encoding="utf-8")
+    # The one allowed mention of the old place is the migration that moves a
+    # database away from it; every other one would be a second root again.
+    leftovers = [
+        line
+        for line in installer.splitlines()
+        if "/tonado/config" in line.replace(CONFIG_DIR, "")
+        and "OLD_CONFIG_DIR" not in line
+    ]
+    assert not leftovers, f"install.sh names a second configuration directory: {leftovers}"
+
+
+def test_an_older_script_install_keeps_its_database() -> None:
+    """Re-running the installer must not silently start from an empty one."""
+    installer = INSTALL_SH.read_text(encoding="utf-8")
+    assert 'OLD_CONFIG_DIR="/home/${TONADO_USER}/tonado/config"' in installer
+    assert 'mv "$OLD_CONFIG_DIR/tonado.db" "$CONFIG_DIR/tonado.db"' in installer
+    # Only when the new place is still empty — never overwrite a live database.
+    assert '[ ! -f "$CONFIG_DIR/tonado.db" ]' in installer
+
+
+def test_the_configuration_directory_belongs_to_the_service_user_at_once() -> None:
+    """It is created as root, and the service restarts long before the
+    recursive chown at the end of the script. Without an immediate chown the
+    app cannot create its database and crash-loops while the installer still
+    reports success."""
+    installer = INSTALL_SH.read_text(encoding="utf-8")
+    mkdir_at = installer.find('mkdir -p "$CONFIG_DIR"')
+    # The whole line, not a prefix: the migration below contains
+    # `chown ... "$CONFIG_DIR"/tonado.db*`, which a substring search accepts
+    # as this very statement — and then passes with the chown removed.
+    chown_at = installer.find(
+        '\nchown "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR"\n'
+    )
+    restart_at = installer.find("systemctl restart tonado.service")
+    assert chown_at != -1, "the configuration directory is never given to the service user"
+    assert mkdir_at < chown_at < restart_at, (
+        "the directory is still root-owned when the service is restarted"
+    )
 
 
 def test_the_image_creates_that_directory() -> None:

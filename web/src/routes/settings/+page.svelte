@@ -7,6 +7,9 @@
 	import BatteryIndicator from '$lib/components/BatteryIndicator.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Segmented from '$lib/components/ui/Segmented.svelte';
+	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -382,10 +385,10 @@
 					class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 					onkeydown={(e) => e.key === 'Enter' && login()}
 				/>
-				<button onclick={login} disabled={loginLoading} class="px-4 py-2 bg-primary text-white rounded-lg text-sm disabled:opacity-60 flex items-center gap-2">
-						{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
-						{t('settings.login')}
-					</button>
+				<Button onclick={login} disabled={loginLoading}>
+					{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
+					{t('settings.login')}
+				</Button>
 			</div>
 			{#if loginError}
 				<div class="mt-2">
@@ -420,7 +423,9 @@
 					<input id="sleep-minutes" type="number" min="1" max="120" bind:value={sleepMinutes}
 						class="w-20 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm text-center focus:outline-none focus:border-primary" />
 					<label for="sleep-minutes" class="text-sm text-text-muted">{t('settings.sleep_minutes')}</label>
-					<button onclick={startSleep} class="ml-auto px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('settings.sleep_start')}</button>
+					<div class="ml-auto">
+						<Button onclick={startSleep}>{t('settings.sleep_start')}</Button>
+					</div>
 				</div>
 			{/if}
 		</Card>
@@ -456,20 +461,19 @@
 		<!-- Card remove behavior (parent+) -->
 		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.card_remove')}</h2>
-			<div class="flex gap-2">
-				<button
-					onclick={() => { const prev = cardRemovePauses; cardRemovePauses = true; saveSetting('card.remove_pauses', true, () => (cardRemovePauses = prev)); }}
-					class="flex-1 px-3 py-2 rounded-lg text-sm transition-colors {cardRemovePauses ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
-				>
-					{t('settings.card_remove_pause')}
-				</button>
-				<button
-					onclick={() => { const prev = cardRemovePauses; cardRemovePauses = false; saveSetting('card.remove_pauses', false, () => (cardRemovePauses = prev)); }}
-					class="flex-1 px-3 py-2 rounded-lg text-sm transition-colors {!cardRemovePauses ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
-				>
-					{t('settings.card_remove_continue')}
-				</button>
-			</div>
+			<Segmented
+				label={t('settings.card_remove')}
+				value={cardRemovePauses ? 'pause' : 'continue'}
+				onChange={(next) => {
+					const prev = cardRemovePauses;
+					cardRemovePauses = next === 'pause';
+					saveSetting('card.remove_pauses', cardRemovePauses, () => (cardRemovePauses = prev));
+				}}
+				options={[
+					{ id: 'pause', label: t('settings.card_remove_pause') },
+					{ id: 'continue', label: t('settings.card_remove_continue') },
+				]}
+			/>
 		</Card>
 
 		<!-- Gyro settings -->
@@ -479,25 +483,31 @@
 			{:else}
 				<div class="flex items-center justify-between mb-3">
 					<h2 class="text-sm font-semibold">{t('settings.gyro')}</h2>
-					<button
-						onclick={() => { const prev = gyroEnabled; gyroEnabled = !gyroEnabled; saveSetting('gyro.enabled', gyroEnabled, () => (gyroEnabled = prev)); }}
-						class="px-3 py-1 rounded-full text-xs font-medium transition-colors {gyroEnabled ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
-					>
-						{gyroEnabled ? t('settings.on') : t('settings.off')}
-					</button>
+					<Toggle
+						label={t('settings.gyro')}
+						checked={gyroEnabled}
+						onChange={(next) => {
+							const prev = gyroEnabled;
+							gyroEnabled = next;
+							saveSetting('gyro.enabled', next, () => (gyroEnabled = prev));
+						}}
+					/>
 				</div>
 				{#if gyroEnabled}
-					<div class="flex gap-2">
-						{#each ['gentle', 'normal', 'wild'] as level}
-							{@const label = level === 'gentle' ? t('settings.gyro_gentle') : level === 'normal' ? t('settings.gyro_normal') : t('settings.gyro_wild')}
-							<button
-								onclick={() => { const prev = gyroSensitivity; gyroSensitivity = level; saveSetting('gyro.sensitivity', level, () => (gyroSensitivity = prev)); }}
-								class="flex-1 px-3 py-2 rounded-lg text-sm transition-colors {gyroSensitivity === level ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
-							>
-								{label}
-							</button>
-						{/each}
-					</div>
+					<Segmented
+						label={t('settings.gyro_sensitivity')}
+						value={gyroSensitivity}
+						onChange={(next) => {
+							const prev = gyroSensitivity;
+							gyroSensitivity = next;
+							saveSetting('gyro.sensitivity', next, () => (gyroSensitivity = prev));
+						}}
+						options={[
+							{ id: 'gentle', label: t('settings.gyro_gentle') },
+							{ id: 'normal', label: t('settings.gyro_normal') },
+							{ id: 'wild', label: t('settings.gyro_wild') },
+						]}
+					/>
 				{/if}
 			{/if}
 		</Card>
@@ -514,14 +524,15 @@
 				</div>
 				<div class="flex items-center justify-between gap-3">
 					<p class="text-xs text-text-muted">{t('settings.battery_warning_desc')}</p>
-					<button
-						onclick={() => { const prev = batteryWarningSound; batteryWarningSound = !batteryWarningSound; saveSetting('battery.warning_sound', batteryWarningSound, () => (batteryWarningSound = prev)); }}
-						aria-pressed={batteryWarningSound}
-						aria-label={t('settings.battery_warning_sound')}
-						class="px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors {batteryWarningSound ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
-					>
-						{batteryWarningSound ? t('settings.on') : t('settings.off')}
-					</button>
+					<Toggle
+						label={t('settings.battery_warning_sound')}
+						checked={batteryWarningSound}
+						onChange={(next) => {
+							const prev = batteryWarningSound;
+							batteryWarningSound = next;
+							saveSetting('battery.warning_sound', next, () => (batteryWarningSound = prev));
+						}}
+					/>
 				</div>
 			</Card>
 		{/if}
@@ -530,15 +541,11 @@
 		<Card>
 			<div class="flex items-center justify-between mb-2">
 				<h2 class="text-sm font-semibold">{t('settings.wlan_rescue_title')}</h2>
-				<label class="relative inline-flex items-center cursor-pointer">
-					<input
-						type="checkbox"
-						class="sr-only peer"
-						checked={wlanRescueEnabled}
-						onchange={(e) => toggleWlanRescue((e.target as HTMLInputElement).checked)}
-					/>
-					<div class="w-11 h-6 bg-surface peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-				</label>
+				<Toggle
+					label={t('settings.wlan_rescue_title')}
+					checked={wlanRescueEnabled}
+					onChange={toggleWlanRescue}
+				/>
 			</div>
 			<p class="text-xs text-text-muted mb-3">{t('settings.wlan_rescue_desc')}</p>
 
@@ -556,12 +563,11 @@
 								<span class="text-text-muted">{t('settings.wlan_rescue_ap_password')}</span>
 								<div class="flex items-center gap-2">
 									<span class="font-mono break-all flex-1">{apCredentials.password}</span>
-									<button
-										onclick={copyApPassword}
-										class="px-3 py-1.5 bg-primary hover:bg-primary-light text-white rounded-lg text-xs font-medium transition-colors shrink-0"
-									>
-										{apPasswordCopied ? t('settings.wlan_rescue_ap_copied') : t('settings.wlan_rescue_ap_copy')}
-									</button>
+									<div class="shrink-0">
+										<Button size="sm" onclick={copyApPassword}>
+											{apPasswordCopied ? t('settings.wlan_rescue_ap_copied') : t('settings.wlan_rescue_ap_copy')}
+										</Button>
+									</div>
 								</div>
 							</div>
 						</div>
@@ -576,18 +582,19 @@
 										class="w-40 h-40 sm:w-44 sm:h-44 block"
 									/>
 								</div>
-								<button
-									onclick={printApQr}
-									disabled={!apQrDataUrl}
-									class="w-full sm:w-auto px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
-								>
+								<!-- Full width on a phone, content width from the tablet
+								     breakpoint up. A boolean `full` cannot say that, so the
+								     wrapper carries it -- placement is the caller's job. -->
+								<div class="w-full sm:w-auto">
+								<Button full onclick={printApQr} disabled={!apQrDataUrl}>
 									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 										<polyline points="6 9 6 2 18 2 18 9"/>
 										<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
 										<rect x="6" y="14" width="12" height="8"/>
 									</svg>
 									{t('settings.wlan_rescue_ap_qr_print')}
-								</button>
+								</Button>
+								</div>
 							</div>
 						{/if}
 					</div>
@@ -598,19 +605,12 @@
 				<div class="flex items-center gap-2 mb-1">
 					<span class="text-xs text-text-muted">{t('settings.wlan_rescue_interval')}</span>
 				</div>
-				<div class="flex gap-1" role="radiogroup" aria-label={t('settings.wlan_rescue_interval')}>
-					{#each RESCUE_PRESETS as preset}
-						{@const isActive = wlanRescueTimeoutSeconds === preset.seconds}
-						<button
-							onclick={() => setWlanRescueInterval(preset.seconds)}
-							role="radio"
-							aria-checked={isActive}
-							class="flex-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors {isActive ? 'bg-primary text-white' : 'bg-surface text-text-muted hover:text-text'}"
-						>
-							{t(preset.key)}
-						</button>
-					{/each}
-				</div>
+				<Segmented
+					label={t('settings.wlan_rescue_interval')}
+					value={String(wlanRescueTimeoutSeconds)}
+					onChange={(next) => setWlanRescueInterval(Number(next))}
+					options={RESCUE_PRESETS.map((preset) => ({ id: String(preset.seconds), label: t(preset.key) }))}
+				/>
 			{/if}
 		</Card>
 
@@ -634,21 +634,14 @@
 						class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 						onkeydown={(e) => e.key === 'Enter' && setParentPin()}
 					/>
-					<button
-						onclick={setParentPin}
-						disabled={parentPinValue.length < 4 || parentPinLoading}
-						class="px-4 py-2 bg-primary text-white rounded-lg text-sm disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
-					>
+					<Button onclick={setParentPin} disabled={parentPinValue.length < 4 || parentPinLoading}>
 						{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
 						{t('settings.pin_set')}
-					</button>
+					</Button>
 					{#if authStatus?.parent_pin_set}
-						<button
-							onclick={removeParentPin}
-							class="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm hover:bg-red-500/30"
-						>
+						<Button variant="danger-soft" onclick={removeParentPin}>
 							{t('settings.pin_remove')}
-						</button>
+						</Button>
 					{/if}
 				</div>
 
@@ -667,21 +660,14 @@
 					class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 					onkeydown={(e) => e.key === 'Enter' && setExpertPin()}
 				/>
-				<button
-					onclick={setExpertPin}
-					disabled={expertPinValue.length < 4 || expertPinLoading}
-					class="px-4 py-2 bg-primary text-white rounded-lg text-sm disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
-				>
+				<Button onclick={setExpertPin} disabled={expertPinValue.length < 4 || expertPinLoading}>
 					{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
 					{t('settings.pin_set')}
-				</button>
+				</Button>
 				{#if authStatus?.expert_pin_set}
-					<button
-						onclick={removeExpertPin}
-						class="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm hover:bg-red-500/30"
-					>
+					<Button variant="danger-soft" onclick={removeExpertPin}>
 						{t('settings.pin_remove')}
-					</button>
+					</Button>
 				{/if}
 			</div>
 			{/if}
@@ -712,12 +698,15 @@
 					<h2 class="text-sm font-semibold">{t('settings.expert_mode')}</h2>
 					<p class="text-xs text-text-muted mt-0.5">{t('settings.expert_mode_desc')}</p>
 				</div>
-				<button
-					onclick={() => { const prev = allConfig['wizard.expert_mode'] ?? false; const v = !prev; allConfig['wizard.expert_mode'] = v; saveSetting('wizard.expert_mode', v, () => (allConfig['wizard.expert_mode'] = prev)); }}
-					class="px-3 py-1 rounded-full text-xs font-medium transition-colors {allConfig['wizard.expert_mode'] ? 'bg-primary text-white' : 'bg-surface text-text-muted'}"
-				>
-					{allConfig['wizard.expert_mode'] ? t('settings.on') : t('settings.off')}
-				</button>
+				<Toggle
+					label={t('settings.expert_mode')}
+					checked={(allConfig['wizard.expert_mode'] ?? false) as boolean}
+					onChange={(next) => {
+						const prev = (allConfig['wizard.expert_mode'] ?? false) as boolean;
+						allConfig['wizard.expert_mode'] = next;
+						saveSetting('wizard.expert_mode', next, () => (allConfig['wizard.expert_mode'] = prev));
+					}}
+				/>
 			</div>
 		</Card>
 

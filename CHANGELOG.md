@@ -9,6 +9,9 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Verbessert
 
+- **Die Einstellungen haben nur noch eine Form für „an und aus".** Auf einem Bildschirm standen bisher drei: eine Pille mit „An"/„Aus", ein Schiebeschalter und ein Knopfpaar. Jetzt ist es überall derselbe Schiebeschalter, und er sagt auch, *was* er schaltet — der Pillenschalter hieß nur „An", und der Schiebeschalter hatte für die Vorlesefunktion gar keinen Namen. Die Wahlreihen („Figur wegnehmen", Empfindlichkeit, Rettungs-Intervall) nutzen dieselbe Leiste wie die Bibliothek.
+- **Alle Bedienelemente der Einstellungen sind jetzt mindestens 44 Pixel hoch.** Gemessen vorher: 28 bis 40 Pixel bei Schaltern, Wahlreihen und den Knöpfen für PIN und Passwort.
+
 - **Die Sortierleiste der Bibliothek bricht nicht mehr um.** „Neu zuerst" stand zweizeilig und die Leiste saß dadurch schief neben „+ Neuer Ordner". Jetzt passt jede Beschriftung in eine Zeile (nachgemessen: nichts wird abgeschnitten).
 - **„Abbrechen" ist in Dialogen wieder zu sehen.** Der Knopf hatte dieselbe Farbe wie die Fläche, auf der er sitzt, und sah dadurch aus wie Text neben einem kräftigen „Speichern". Er hat jetzt einen Rand.
 - **Hinweise zeigen zusätzlich ein Symbol.** Erfolg und Fehler unterschieden sich nur durch die Farbe — bei Rot-Grün-Schwäche war „Gespeichert" dasselbe wie „Fehlgeschlagen".

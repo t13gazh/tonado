@@ -51,10 +51,13 @@
 	}
 </script>
 
+<!-- The border carries the group on both backgrounds: on the page the fill
+     already shows, but inside a Card the fill is the same colour and the group
+     would dissolve into it. -->
 <div
 	role="radiogroup"
 	aria-label={label}
-	class="grid rounded-lg bg-surface-light p-0.5"
+	class="grid rounded-lg bg-surface-light border border-surface-lighter p-0.5"
 	style="grid-template-columns: repeat({options.length}, minmax(0, 1fr));"
 >
 	{#each options as option, index (option.id)}

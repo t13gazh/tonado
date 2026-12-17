@@ -33,13 +33,27 @@ function dateien(verzeichnis) {
 	return out;
 }
 
+// Only a class attribute that sits inside a <button> or an <a> counts. The
+// first version matched any class="...bg-primary...", which also caught slider
+// thumbs and progress bars: it reported two hand-built buttons in a file that
+// had none left.
+//
+// What it does NOT catch, said plainly so nobody mistakes it for a wall:
+// class={expression}, single quotes, and ghost buttons that paint no surface.
+// It is a ratchet against the most common shape, not a gate against every one.
+const FARBFLAECHE = /\bbg-(primary|red-|green-|amber-|blue-|surface-light|surface-lighter)/;
+
 function zaehlen() {
 	const treffer = {};
 	for (const pfad of dateien(WURZEL)) {
 		const rel = relative(WURZEL, pfad).split('\\').join('/');
 		if (rel.startsWith(AUSNAHME)) continue;
 		const inhalt = readFileSync(pfad, 'utf8');
-		const n = (inhalt.match(/class="[^"]*bg-primary[^"]*"/g) ?? []).length;
+		let n = 0;
+		for (const tag of inhalt.matchAll(/<(button|a)\b[^>]*>/g)) {
+			const klasse = tag[0].match(/class="([^"]*)"/);
+			if (klasse && FARBFLAECHE.test(klasse[1])) n += 1;
+		}
 		if (n > 0) treffer[rel] = n;
 	}
 	return treffer;

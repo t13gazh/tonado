@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.5.0-beta] — 2026-12-17
+
 ### Verbessert
 
 - **Reiter und Sortierung der Bibliothek sehen nicht mehr gleich aus.** Die Reiter haben jetzt ein Symbol und einen Unterstrich, die Sortierung ist ein kleiner Knopf rechts, der die Auswahl öffnet.

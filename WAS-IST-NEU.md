@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.5.0-beta] — 2026-12-17
+
 ### Was du sonst merkst
 
 - In der Bibliothek haben die Reiter jetzt Symbole, und die Sortierung ist ein kleiner Knopf rechts.

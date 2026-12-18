@@ -88,6 +88,7 @@ Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`).
 
 ## Gestaltung und Gesamterlebnis
 
+- [ ] **PIN-Eingabe in den Einstellungen wie in der Einrichtung.** Die Einrichtung zeigt vier einzelne Ziffernfelder, die Einstellungen ein normales Textfeld. Gleiches Aussehen an beiden Stellen (PO, 2026-12-18; Verhalten ist schon gleich: genau vier Ziffern)
 - [ ] **Design-System: Umbau läuft.** Grundlage sind der [UX-/UI-Audit vom 2026-12-16](docs/fuer-entwickler/ux-audit-2026-12-16.md) (sechs Prüfer, 30 Screenshots, Kernzahl: 146 von 171 Knöpfen bauten eine eigene Variante in 99 Klassenketten) und der [Plan](docs/fuer-entwickler/plan-design-system.md). Stand nach 0.5.0: Farb-Tokens, `Button`, `Segmented`, `Card`, Fokus- und Bewegungsregeln stehen und sind in [`UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md) festgehalten; Figuren-Seite und Einstellungen sind migriert.
   Restweg:
   - Die übrigen Seiten datei-vollständig migrieren (halb migriert ist schlimmer als gar nicht — dann leben zwei Knopf-Systeme nebeneinander)

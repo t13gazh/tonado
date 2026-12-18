@@ -10,6 +10,15 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Was du sonst merkst
+
+- Startet die Box nach einem Update nicht mehr, kehrt sie nach ein paar Minuten von selbst zur vorherigen Version zurück. Das gilt ab dem nächsten Update nach diesem.
+- Die PIN hat jetzt überall vier Ziffern. Eine längere PIN, die du früher gesetzt hast, funktioniert beim Anmelden weiter.
+- Bevor etwas gelöscht oder eine Sicherung eingespielt wird, fragt die App in einem eigenen Fenster nach und sagt, worum es geht.
+- Die Lautstärke-Regler, Eingabefelder und Knöpfe in der Einrichtung sind leichter zu treffen.
+- Leere Listen erklären, was du als Nächstes tun kannst.
+- Fragt das Handy während eines Updates eine alte Datei an, bleibt die Seite nicht mehr leer.
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Was du sonst merkst

@@ -15,32 +15,24 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Während eines Updates bleibt die App bedienbar.** Fragte ein Handy mitten im Update noch eine Datei der alten Fassung an, bekam es die Startseite zurück — mit der Meldung „alles in Ordnung". Der Browser las eine Webseite als Programmcode und zeigte eine leere Seite. Jetzt sagt die Box in diesem Fall ehrlich „gibt es nicht mehr", und das Handy holt sich die neue Fassung.
 - **Die Anmeldemeldung im Einrichtungs-WLAN erscheint auch auf selbst aufgesetzten Boxen.** Die Antworten, an denen Android, Windows und Apple erkennen, dass sie sich anmelden sollen, gab es bisher nur auf Boxen aus dem fertigen Abbild. Wer seine Box mit dem Skript aufgesetzt hat, musste die Adresse von Hand eintippen.
 - **Eine Korrektur an der Webserver-Einstellung erreicht die Box jetzt auch per Update.** Bisher kam so etwas nur mit einem neuen Abbild auf die Box. Hält die neue Einstellung der Prüfung nicht stand, bleibt die alte stehen — eine Box mit altem Webserver ist besser als eine ohne.
+
 ### Hinzugefügt
 
 - **Die Box kommt von einem missratenen Update allein wieder zurück.** Lief ein Update sauber durch und startete das Programm danach trotzdem nicht mehr, versuchte die Box es bisher endlos weiter — ohne Bildschirm, ohne App, ohne Weg zurück. Jetzt merkt sie sich vor jedem Update, welche Fassung zuletzt lief, und kehrt nach mehreren vergeblichen Startversuchen von selbst dorthin zurück. Dauert rund zwei bis drei Minuten, danach ist die Box wieder erreichbar. Geht beim Zurückkehren selbst etwas schief, startet die Box trotzdem wieder — sie bleibt in keinem Fall einfach aus. Nicht gemeint: eine Box, die gar nicht erst anspringt — das bleibt ein eigenes Thema.
+
 ### Verbessert
 
 - **Vor dem Löschen fragt die Box in ihrer eigenen Sprache.** Bisher kam das graue Fenster des Browsers — mit der Internetadresse im Kopf, mit „OK" als Antwort, und in einer App auf dem Startbildschirm sah es aus wie eine Warnung von irgendetwas anderem. Jetzt steht dort, *was* gelöscht wird („Sender „Die Maus" löschen?"), der Knopf heißt „Löschen" statt „OK", und er ist rot. Betrifft Ordner, Playlisten, Sender, Podcasts und das Einspielen einer Sicherung.
 - **Beim Einspielen einer Sicherung ist „Abbrechen" die Voreinstellung.** Der Finger liegt nicht mehr auf dem Knopf, der alle Figuren-Zuordnungen und Einstellungen überschreibt.
 - **Wer am Rand danebentippt, verliert die Frage nicht.** Ein Tipp knapp innerhalb der Kartenkante schloss den Dialog, als hätte man daneben getippt. Jetzt schließt nur noch ein Tipp außerhalb.
 - **Nach dem Schliessen einer Frage geht es dort weiter, wo man war.** Wer die Box mit der Tastatur bedient, musste bisher wieder von oben durch die Seite wandern; jetzt steht die Auswahl wieder auf dem Knopf, der gefragt hatte.
-### Verbessert
-
 - **Die drei Lautstärke-Regler lassen sich endlich treffen.** Sie waren acht Pixel hoch — ein Fünftel dessen, was ein Finger braucht —, weil bei einem Schieberegler der sichtbare Balken das Element selbst ist. Jetzt ist die Fläche 44 Pixel hoch, der Balken sieht aber unverändert aus. Nachgemessen im Browser: Ein Tipp drei Pixel unter der Oberkante bewegt den Regler, vorher war dort nichts.
 - **Ein Regler speichert nur noch, wenn sich etwas geändert hat.** Ein Zug schickte bisher zwei Anfragen an die Box und zeigte zweimal „Gespeichert"; ein Tipp, der den Regler gar nicht bewegte, schickte eine. Gemessen im Browser: jetzt eine beim Zug, keine beim Tipp.
 - **Zwei der Regler hatten gar keinen Namen.** Die Überschrift darüber gehörte nicht zum Bedienelement, wer sich die Oberfläche vorlesen lässt, hörte „Schieberegler" ohne zu erfahren, wofür. Jetzt heißen sie „Maximale Lautstärke" und „Lautstärke beim Start".
-### Verbessert
-
 - **Die Eingabefelder in den Einstellungen haben eine Beschriftung, die bleibt.** Vier Felder (Anmelde-PIN, Einschlafminuten, Eltern-PIN, Experten-PIN) kommen jetzt aus einem gemeinsamen Baustein: Die Beschriftung steht dauerhaft daneben und gehört technisch zum Feld, Hinweise und Fehlermeldungen ebenso — wer sich die Oberfläche vorlesen lässt, hört jetzt, worum es geht. Alle vier waren außerdem rund 36 Pixel hoch und sind jetzt mindestens 44.
 - **Ein Fehler beim Anmelden steht am Feld.** Vorher stand er darunter, lose im Block.
-### Verbessert
-
 - **Eine leere Box sagt überall dasselbe — und sagt, was zu tun ist.** Dreizehn Stellen erklärten bisher jede auf eigene Art, dass noch nichts da ist: vier verschiedene Abstände, drei Varianten der Überschrift, und nur drei von dreizehn verrieten, wie man etwas hinzufügt. Jetzt steht überall dieselbe Form mit einem Satz, der weiterhilft („Füge oben einen Sender mit Namen und Adresse hinzu"), und die Vorlesefunktion meldet den Zustand jetzt auch.
-### Verbessert
-
 - **Anmeldung und Hilfe liegen jetzt richtig obenauf.** Beide Flächen waren von Hand gebaut, und keine von ihnen legte die Seite dahinter still: Man konnte mit der Tabulatortaste hinter das Fenster wandern und dort Knöpfe bedienen. Nach dem Schließen der Anmeldung sprang die Tastatur-Auswahl an den Seitenanfang statt zurück zum Knopf, und wer einmal neben das Fenster getippt hatte, bei dem schloss Escape gar nichts mehr. Das übernimmt jetzt der Browser selbst.
-### Verbessert
-
 - **Die Knopfleiste der Ersteinrichtung sieht auf jedem Schritt gleich aus.** Acht Schritte hatten fünfzehn handgebaute Varianten: unterschiedlich hohe Knöpfe, einmal Kleinschrift neben Normalschrift, und ein Schritt setzte seine eigene Aktion unter die Zurück/Weiter-Zeile statt darüber. Jetzt sitzt „Zurück" überall links, die Hauptaktion rechts, und die Aktion des Schritts in einer eigenen Zeile darüber.
 
 ## [0.5.0-beta] — 2026-12-17

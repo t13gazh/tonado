@@ -11,6 +11,8 @@
 	import BusyOverlay from '$lib/components/BusyOverlay.svelte';
 	import { getAuthTier, touchSession } from '$lib/stores/auth.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 
 	const isExpert = $derived(getAuthTier() === 'expert');
 
@@ -37,6 +39,8 @@
 	let powerAction = $state<'restart' | 'reboot' | 'shutdown' | null>(null);
 	let showGyroCalibration = $state(false);
 	let gyroCalibrated = $state(false);
+	// The hidden input behind the "Sicherung einspielen" button.
+	let backupFileInput = $state<HTMLInputElement | null>(null);
 
 	// Guard against state updates after the component has unmounted. The update
 	// flow polls asynchronously for several minutes — navigating away should
@@ -438,8 +442,7 @@
 	{:else if info}
 		<div class="flex flex-col gap-4">
 			<!-- System info -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.info')}</h2>
+			<Card title={t('system.info')}>
 				<div class="grid grid-cols-2 gap-y-2 text-sm">
 					<span class="text-text-muted">{t('system.version')}</span>
 					<span>{info.tonado_version}</span>
@@ -458,7 +461,7 @@
 					<span class="text-text-muted">{t('system.disk')}</span>
 					<span>{info.disk_total_gb ? `${info.disk_used_gb} / ${info.disk_total_gb} GB` : '—'}</span>
 				</div>
-			</div>
+			</Card>
 
 			<!-- Health warnings -->
 			{#if healthData}
@@ -481,8 +484,7 @@
 
 			<!-- Hardware -->
 			{#if hardware}
-				<div class="bg-surface-light rounded-xl p-4">
-					<h2 class="text-sm font-semibold mb-3">{t('system.hardware')}</h2>
+				<Card title={t('system.hardware')}>
 					<div class="flex flex-col gap-2.5 text-sm">
 						{#if hardware.pi.model !== 'unknown'}
 							<div class="flex items-center justify-between">
@@ -560,12 +562,11 @@
 							<div class="text-xs text-text-muted/60 mt-1">{t('system.mock_hardware')}</div>
 						{/if}
 					</div>
-				</div>
+				</Card>
 			{/if}
 
 			<!-- Update -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.update')}</h2>
+			<Card title={t('system.update')}>
 				{#if updatePhase === 'no_changes'}
 					<div role="status" aria-live="polite" aria-atomic="true">
 						<div class="min-h-[7rem] flex flex-col items-center justify-center gap-2 py-3">
@@ -581,9 +582,9 @@
 				{:else if updateStatus}
 					{#if updateStatus.error}
 						<p class="text-sm text-text-muted">{updateStatus.error}</p>
-						<button onclick={() => { updateStatus = null; }} class="mt-2 w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors">
-							{t('system.update_check')}
-						</button>
+						<div class="mt-2">
+							<Button full onclick={() => { updateStatus = null; }}>{t('system.update_check')}</Button>
+						</div>
 					{:else if updateStatus.available}
 						<div class="space-y-3">
 							<p class="text-sm text-accent">
@@ -618,66 +619,65 @@
 									{/each}
 								</div>
 							{/if}
-							<button
-								onclick={applyUpdate}
-								disabled={updating}
-								class="w-full px-4 py-2.5 bg-accent hover:bg-accent/80 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-							>
+							<Button variant="accent" full onclick={applyUpdate} disabled={updating}>
 								{t('system.update_apply')}
-							</button>
+							</Button>
 						</div>
 					{:else}
 						<p class="text-sm text-text-muted">{t('system.update_none')}</p>
 					{/if}
 				{:else}
-					<button onclick={checkUpdate} disabled={checking} class="w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+					<Button full onclick={checkUpdate} disabled={checking}>
 						{#if checking}
 							<Spinner size="sm" variant="light" />
 							{t('system.update_checking')}
 						{:else}
 							{t('system.update_check')}
 						{/if}
-					</button>
+					</Button>
 				{/if}
-			</div>
+			</Card>
 
 			<!-- Backup -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.backup')}</h2>
+			<Card title={t('system.backup')}>
 				<div class="flex gap-2">
-					<button
-						onclick={() => systemApi.exportBackup()}
-						class="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm text-center font-medium transition-colors"
-					>
-						{t('system.backup_export')}
-					</button>
-					<label class="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm text-center font-medium transition-colors cursor-pointer">
-						{t('system.backup_import')}
-						<input type="file" accept=".json" class="hidden" onchange={handleBackupImport} />
-					</label>
+					<div class="flex-1">
+						<Button full onclick={() => systemApi.exportBackup()}>{t('system.backup_export')}</Button>
+					</div>
+					<!-- A file input cannot be a button, and a Button inside a <label>
+					     swallows the click that would open the file dialog. So the input
+					     stays hidden and the button opens it; that keeps both halves of
+					     this pair the same button instead of one shared component and
+					     one hand-written twin. -->
+					<div class="flex-1">
+						<Button full onclick={() => backupFileInput?.click()}>{t('system.backup_import')}</Button>
+					</div>
+					<input
+						bind:this={backupFileInput}
+						type="file"
+						accept=".json"
+						class="hidden"
+						aria-hidden="true"
+						tabindex="-1"
+						onchange={handleBackupImport}
+					/>
 				</div>
-			</div>
+			</Card>
 
 			<!-- Setup Wizard -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.setup_wizard')}</h2>
-				<p class="text-xs text-text-muted mb-3">{t('system.setup_wizard_desc')}</p>
+			<Card title={t('system.setup_wizard')} description={t('system.setup_wizard_desc')}>
 				{#if isExpert}
-					<button onclick={restartWizard} class="w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors">
-						{t('system.setup_wizard_restart')}
-					</button>
+					<Button full onclick={restartWizard}>{t('system.setup_wizard_restart')}</Button>
 				{:else}
 					<div class="text-xs text-amber-500 mb-2">{t('system.setup_wizard_needs_expert')}</div>
-					<a href="/settings" class="block w-full px-4 py-2.5 bg-surface hover:bg-surface-lighter text-text text-sm font-medium rounded-lg text-center transition-colors">
-						{t('system.setup_wizard_login_hint')}
-					</a>
+					<Button variant="secondary" full href="/settings">{t('system.setup_wizard_login_hint')}</Button>
 				{/if}
-			</div>
+			</Card>
 
 
 			<!-- Gyro Calibration -->
 			{#if healthData?.gyro?.status === 'connected'}
-				<div class="bg-surface-light rounded-xl p-4">
+				<Card>
 					{#if showGyroCalibration}
 						<GyroCalibration
 							onDone={() => { showGyroCalibration = false; gyroCalibrated = true; message = t('gyro.calibrated'); }}
@@ -693,51 +693,49 @@
 								{gyroCalibrated ? t('gyro.calibrated') : t('gyro.not_calibrated')}
 							</span>
 						</div>
-						<button
-							onclick={() => { showGyroCalibration = true; }}
-							class="mt-3 w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors"
-						>
-							{t('gyro.start_button')}
-						</button>
+						<div class="mt-3">
+							<Button full onclick={() => { showGyroCalibration = true; }}>
+								{t('gyro.start_button')}
+							</Button>
+						</div>
 					{/if}
-				</div>
+				</Card>
 			{/if}
 
 			<!-- Power -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.power')}</h2>
+			<Card title={t('system.power')}>
 				<div class="flex flex-col gap-2">
-					<button onclick={() => doPowerAction('restart')} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-surface hover:bg-surface-lighter rounded-lg text-text-muted text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+					<Button variant="secondary" full onclick={() => doPowerAction('restart')} disabled={!!powerAction}>
 						{#if powerAction === 'restart'}
-							<span class="flex items-center justify-center gap-2"><Spinner size="sm" /> {t('system.restart_ok')}</span>
+							<Spinner size="sm" /> {t('system.restart_ok')}
 						{:else}
 							{t('system.restart')}
 						{/if}
-					</button>
-					<button onclick={() => doPowerAction('reboot')} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-surface hover:bg-surface-lighter rounded-lg text-text-muted text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+					</Button>
+					<Button variant="secondary" full onclick={() => doPowerAction('reboot')} disabled={!!powerAction}>
 						{#if powerAction === 'reboot'}
-							<span class="flex items-center justify-center gap-2"><Spinner size="sm" /> {t('system.reboot_ok')}</span>
+							<Spinner size="sm" /> {t('system.reboot_ok')}
 						{:else}
 							{t('system.reboot')}
 						{/if}
-					</button>
+					</Button>
 				</div>
 				<div class="mt-4 pt-4 border-t border-surface-lighter">
 					{#if confirmShutdown}
-						<button onclick={() => { doPowerAction('shutdown'); confirmShutdown = false; }} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-lg text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+						<Button variant="danger" full onclick={() => { doPowerAction('shutdown'); confirmShutdown = false; }} disabled={!!powerAction}>
 							{#if powerAction === 'shutdown'}
-								<span class="flex items-center justify-center gap-2"><Spinner size="sm" variant="light" /> {t('system.shutdown_ok')}</span>
+								<Spinner size="sm" variant="light" /> {t('system.shutdown_ok')}
 							{:else}
 								{t('system.confirm_shutdown')}
 							{/if}
-						</button>
+						</Button>
 					{:else}
-						<button onclick={() => (confirmShutdown = true)} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-red-500/20 rounded-lg text-red-400 text-sm font-medium hover:bg-red-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+						<Button variant="danger-soft" full onclick={() => (confirmShutdown = true)} disabled={!!powerAction}>
 							{t('system.shutdown')}
-						</button>
+						</Button>
 					{/if}
 				</div>
-			</div>
+			</Card>
 		</div>
 	{/if}
 </div>

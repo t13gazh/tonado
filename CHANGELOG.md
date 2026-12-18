@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Verbessert
+
+- **Die kleinen Textknöpfe in der Bibliothek lassen sich mit dem Finger treffen.** „Sender hinzufügen", „Playlist löschen", „Eintrag hinzufügen" und ihre Nachbarn waren 16 bis 20 Pixel hoch — ein Ziel, das man auf dem Handy eher streift als trifft. Jetzt sind sie wie jeder andere Knopf in der App 44 Pixel hoch. Dieselbe Angleichung auf der Systemseite und der Fehlerseite.
+- **Sicherung einspielen ist jetzt ein Knopf wie jeder andere.** Vorher war es ein als Knopf verkleidetes Dateifeld, das sich anders verhielt und in keiner Prüfung auftauchte.
+
 ## [0.6.0-beta] — 2026-12-18
 
 ### Behoben

@@ -379,7 +379,7 @@
 {#if showNewFolder}
 	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">
 		<input type="text" bind:value={newFolderName} placeholder={t('content.folder_name')} class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" onkeydown={(e) => e.key === 'Enter' && requireAuth(createFolder)} />
-		<button onclick={() => requireAuth(createFolder)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('general.save')}</button>
+		<Button onclick={() => requireAuth(createFolder)}>{t('general.save')}</Button>
 	</div>
 {/if}
 {#if folders.length === 0}
@@ -403,6 +403,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt src={library.coverUrl(folder.path, 'folder')} title={folder.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => toggleFolder(folder.path)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{folder.name}</p>
 						<p class="text-xs text-text-muted">{t('content.tracks', { count: folder.track_count })}{folder.duration_seconds ? ` · ${formatDuration(folder.duration_seconds)}` : ''}</p>
@@ -431,22 +432,27 @@
 											class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 										/>
 										<div class="flex gap-2 justify-end">
-											<button onclick={cancelRename} class="min-h-11 px-3 text-sm text-text-muted">{t('general.cancel')}</button>
-											<button onclick={() => requireAuth(() => submitRename(folder))} disabled={!renameValue.trim()} class="min-h-11 px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
+											<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
+											<Button
+												onclick={() => requireAuth(() => submitRename(folder))}
+												disabled={!renameValue.trim()}
+											>
+												{t('general.save')}
+											</Button>
 										</div>
 									</div>
 								{:else}
-									<button onclick={() => requireAuth(() => startRename(folder))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-11">
+									<Button variant="ghost" size="sm" onclick={() => requireAuth(() => startRename(folder))}>
 										<Icon name="edit" size={14} />
 										{t('library.folder_rename')}
-									</button>
+									</Button>
 								{/if}
 							</div>
 							<div class="flex items-center gap-2 py-2">
-								<button onclick={() => requireAuth(() => { fileInputs[folder.path]?.click(); })} class="flex items-center gap-1.5 px-3 py-1.5 bg-surface-lighter rounded-lg text-xs text-text-muted hover:text-text cursor-pointer">
+								<Button variant="secondary" size="sm" onclick={() => requireAuth(() => { fileInputs[folder.path]?.click(); })}>
 									<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
 									{t('library.upload')}
-								</button>
+								</Button>
 								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => { const el = e.target as HTMLInputElement; if (el.files) handleFiles(folder.path, el.files); }} />
 							</div>
 						{#if uploading && uploadFolder === folder.path}
@@ -458,6 +464,7 @@
 						{#if folderTracks.length > 0}
 							<div class="flex flex-col">
 								{#each folderTracks as track, i}
+									<!-- Track rows are rows, not buttons. -->
 									<button
 										onclick={() => playFolderFromTrack(folder.path, i)}
 										class="flex items-center gap-2 py-1.5 text-xs w-full text-left hover:bg-surface-lighter/50 rounded transition-colors {i > 0 ? 'border-t border-surface-lighter/50' : ''}"

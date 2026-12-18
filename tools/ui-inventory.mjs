@@ -20,10 +20,16 @@
  * The wizard pass needs a box that has not been set up yet, so run it against
  * its own fresh database.
  *
- * Measured coverage of both passes together: 170 of 186 controls in the source
- * (91 %). Not reached: GyroCalibration (9), LoginSheet (2), UpdateOverlay (2),
- * HardwareDoneStep (2), the session dialog (1). Those have no net -- change
- * them by hand and check them by hand.
+ * Measured coverage of both passes together: see tools/inventory-baseline/
+ * README.md, which carries the figure of the run that produced the baseline
+ * beside it. Never reached by either pass: GyroCalibration (9), LoginSheet
+ * (2), UpdateOverlay (2), HardwareDoneStep (2), the session dialog (1).
+ * Those have no net -- change them by hand and check them by hand.
+ *
+ * The earlier figure of 91 % was measured while the library tab strip was
+ * looked for as a button, which it is not: three of the four tabs were never
+ * opened and the folder tab was recorded four times under four names. Fixed
+ * on 2026-12-18; a tab that cannot be selected now ends the run.
  */
 import { starteBrowser } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -207,8 +213,22 @@ await go('/'); await record('01-player');
 // 2-9 Bibliothek: jeder Reiter zu, dann erster Eintrag aufgeklappt
 for (const [tab, key] of [['Ordner', 'ordner'], ['Radio', 'radio'], ['Podcasts', 'podcasts'], ['Playlisten', 'playlisten']]) {
   await go('/library');
-  const t = page.getByRole('button', { name: new RegExp('^' + tab) }).first();
+  // role 'radio', not 'button': the tab strip is a radiogroup (Segmented).
+  // While this looked for a button it silently found none, never switched
+  // tabs, and recorded the folder tab four times under four names -- so three
+  // of the four library tabs had no net at all while the diff reported "no
+  // regression". Hence the assertion below: a tab that does not switch has to
+  // end the run, not quietly shrink what is being watched.
+  const t = page.getByRole('radio', { name: new RegExp('^' + tab) }).first();
   if (await t.count()) { await t.click(); await wait(1200); }
+  else {
+    const fallback = page.getByRole('button', { name: new RegExp('^' + tab) }).first();
+    if (await fallback.count()) { await fallback.click(); await wait(1200); }
+    else { throw new Error(`Reiter "${tab}" nicht gefunden -- das Netz wuerde ihn nicht sehen.`); }
+  }
+  if (await t.count() && (await t.getAttribute('aria-checked')) !== 'true') {
+    throw new Error(`Reiter "${tab}" liess sich nicht auswaehlen.`);
+  }
   await record(`02-bibliothek-${key}-zu`);
   // Ersten Eintrag aufklappen (Chevron-Zeile)
   const row = page.locator('button[aria-expanded], [aria-label*="aufklappen"], .cursor-pointer').first();

@@ -90,6 +90,13 @@
   [ play circle ]  [ thumb ]  Title + Subtitle + Duration  [ chevron ]
 -->
 
+<!--
+  The three controls below stay hand-written on purpose. Button covers
+  rectangular labelled buttons; these are a round 40 px play circle with a
+  playing/paused state, a row chevron, and a small dismiss cross. Forcing them
+  through Button would mean a 44 px rounded-lg rectangle in every list row.
+  The reasoning is in Button.svelte.
+-->
 {#snippet playCircle(onclick: () => void, disabled?: boolean, nowActive?: boolean)}
 	{@const showPause = nowActive && isPlaying}
 	<button {onclick} class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors {disabled ? 'opacity-30' : ''} {showPause ? 'bg-primary text-white' : nowActive ? 'bg-primary/20 text-primary' : 'bg-primary/10 hover:bg-primary/20 text-primary'}" {disabled} aria-label={showPause ? t('player.pause_aria') : t('player.play_aria')}>
@@ -165,7 +172,9 @@
 	{#if error}
 		<div class="text-sm text-red-400 mb-3 p-3 bg-red-400/10 rounded-lg flex items-center justify-between">
 			<span>{error}</span>
-			<button onclick={() => (error = '')} class="text-red-400 hover:text-red-300 ml-2">
+			<!-- p-2, so the cross is a 32 px target instead of the bare 16 px of
+			     its icon (UI-GUIDELINES: nothing below 24 px). -->
+			<button onclick={() => (error = '')} aria-label={t('content.close_form')} class="text-red-400 hover:text-red-300 ml-2 p-2">
 				<Icon name="x" size={16} />
 			</button>
 		</div>

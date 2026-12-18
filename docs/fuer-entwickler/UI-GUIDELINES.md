@@ -60,6 +60,23 @@ Eine unbekannte Figur löst gar nichts aus — das Kind kann nicht unterscheiden
 nicht eingerichtet" und „Box ist kaputt". Der Product Owner hat entschieden, dass sich das ändert
 (Quittungston, Ablehnungston, Ton beim Bereitsein); bis dahin gilt die Regel trotzdem für alles Neue.
 
+### 1.5a Was `Button` bewusst nicht abdeckt
+
+Vier Arten von Bedienelementen bleiben von Hand geschrieben, und zwar immer mit einem Kommentar an
+der Stelle, der auf diesen Abschnitt verweist:
+
+- **Zeilen**, die sich wie Text lesen (ein Ordner, ein Sender, eine Episode). Ein 44-px-Rechteck
+  mit Rahmen in jeder Listenzeile wäre eine andere Oberfläche.
+- **Pillen mit Auswahlzustand** — die gehören zu `Segmented`.
+- **Reine Symbolflächen in Zeilen** (Abspiel-Kreis, Chevron, Kreuz). `Button` gibt ihnen eine
+  Innenabstands-Breite, die ihre heutige Trefferfläche verkleinern würde.
+- **Knöpfe, die eine Referenz auf ihr eigenes DOM-Element brauchen** (Fokus im Sitzungs-Dialog).
+  Ein Baustein kann keine herausgeben.
+
+Alles andere geht durch `Button`. Stand 2026-12-18: 83 handgebaute Flächen in 26 Dateien, gemessen
+mit `node tools/check-button-usage.mjs` — die Zahl darf nur fallen, der Wächter meldet jeden
+Anstieg.
+
 ### 1.6 Nichts verstecken
 
 Funktionen bleiben sichtbar, auch wenn sie eine PIN brauchen. Die Anmeldung kommt bei der Interaktion,

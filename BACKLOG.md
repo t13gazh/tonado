@@ -90,9 +90,12 @@ Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`).
 
 - [ ] **PIN-Eingabe in den Einstellungen wie in der Einrichtung.** Die Einrichtung zeigt vier einzelne Ziffernfelder, die Einstellungen ein normales Textfeld. Gleiches Aussehen an beiden Stellen (PO, 2026-12-18; Verhalten ist schon gleich: genau vier Ziffern)
 - [ ] **Design-System: Umbau läuft.** Grundlage sind der [UX-/UI-Audit vom 2026-12-16](docs/fuer-entwickler/ux-audit-2026-12-16.md) (sechs Prüfer, 30 Screenshots, Kernzahl: 146 von 171 Knöpfen bauten eine eigene Variante in 99 Klassenketten) und der [Plan](docs/fuer-entwickler/plan-design-system.md). Stand nach 0.5.0: Farb-Tokens, `Button`, `Segmented`, `Card`, Fokus- und Bewegungsregeln stehen und sind in [`UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md) festgehalten; Figuren-Seite und Einstellungen sind migriert.
+  **Nacht vom 2026-12-18 (`refactor/design-system-pages`):** Das Prüfnetz hatte ein Loch, das erst beim Benutzen auffiel — `tools/ui-inventory.mjs` suchte die Reiter der Bibliothek als `button`, seit dem `Segmented`-Umbau sind sie aber ein `radiogroup`. Es schaltete also nie um und nahm den Ordner-Reiter viermal unter vier Namen auf; Radio, Podcasts und Playlisten hatten überhaupt kein Netz, während der Vergleich „keine Regression" meldete. Behoben, mit Abbruch, wenn sich ein Reiter nicht auswählen lässt: unterscheidbare Bedienelemente 72 → 144 bei unveränderter App.
+  Danach migriert, jede Datei vollständig: Systemseite, Fehlerseite, alle vier Bibliotheks-Reiter und die Bibliotheks-Seite. Handgebaute Knopfflächen 120 → 83 (Wächter `check-button-usage.mjs`), Klickziele unter 24 px 10 → 0, im Vorher-Nachher-Vergleich kein Bedienelement verschwunden oder gesperrt. Vier Arten bleiben bewusst von Hand (Zeilen, Pillen mit Auswahlzustand, Symbolflächen in Zeilen, Knöpfe mit DOM-Referenz) — festgehalten in `UI-GUIDELINES.md` 1.5a. **Offen fürs Auge:** die Bildschirmfotos aus demselben Lauf hat niemand angesehen; der Vergleich prüft Vorhandensein und Größe, nicht Aussehen.
+
   Restweg:
-  - Die übrigen Seiten datei-vollständig migrieren (halb migriert ist schlimmer als gar nicht — dann leben zwei Knopf-Systeme nebeneinander)
-  - Prüfnetz-Abdeckung über 80 % halten, bevor weiter migriert wird (gemessen: in allen bisherigen Aufnahmen zusammen nur 45 von 183 Bedienelementen sichtbar)
+  - Startseite (Player) migrieren — bewusst ausgelassen, weil sie das Herz des Produkts ist und eine stille Abweichung dort zuerst dem PO auffällt
+  - Einrichtungs-Assistent (noch 5 handgebaute Flächen) und die verbleibenden 26 Dateien aus dem Wächter-Bericht
   - Farb- und Schriftentscheidung: wartet auf den PO. Die Bausteine nehmen Tokens entgegen, die Werte sind davon unabhängig
   - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst)
   - Aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet

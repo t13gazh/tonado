@@ -120,6 +120,73 @@ select:focus-visible {
 	outline-offset: 0;
 }
 
+/* The one slider — see lib/components/ui/Slider.svelte for the why.
+ *
+ * The visible bar sits on the track pseudo-element so the input itself can be
+ * 44 px tall and transparent. Measured before: 8 px of hit area, after: 44 px,
+ * with the bar unchanged at 8 px.
+ *
+ * Unlayered on purpose, like the focus ring above: ::-webkit-slider-* and
+ * ::-moz-range-* have no utility equivalent, and these rules have to beat the
+ * browser's own appearance. Both vendor prefixes are spelled out because a
+ * shared selector list is dropped whole by any browser that does not know one
+ * of its parts. */
+.tonado-slider {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 100%;
+	height: 44px;
+	background: transparent;
+	cursor: pointer;
+}
+.tonado-slider:disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
+.tonado-slider::-webkit-slider-runnable-track {
+	height: 8px;
+	border-radius: 9999px;
+	background: var(--color-surface-lighter);
+}
+.tonado-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 20px;
+	height: 20px;
+	border-radius: 9999px;
+	background: var(--color-primary);
+	/* Centres the 20 px thumb on the 8 px track: (8 - 20) / 2. */
+	margin-top: -6px;
+}
+
+.tonado-slider::-moz-range-track {
+	height: 8px;
+	border-radius: 9999px;
+	background: var(--color-surface-lighter);
+}
+.tonado-slider::-moz-range-thumb {
+	width: 20px;
+	height: 20px;
+	border: none;
+	border-radius: 9999px;
+	background: var(--color-primary);
+}
+
+/* Keyboard focus. The rule above switches the global outline off for every
+ * input, because a 2 px offset outline gets clipped by scrolling wrappers —
+ * so this one has to say for itself that it has the focus, and it says it on
+ * the thumb, which is the part that moves. */
+/* Innen die dunkle Flaeche als Trenner, aussen der helle Ring. Andersherum
+ * war der Ring unsichtbar: Die innere Farbe war die des Griffs selbst, die
+ * aeussere die des Hintergrunds. */
+.tonado-slider:focus-visible::-webkit-slider-thumb {
+	box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 5px var(--color-primary-light);
+}
+.tonado-slider:focus-visible::-moz-range-thumb {
+	box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 5px var(--color-primary-light);
+}
+
 /* Touch feedback for interactive elements */
 .touch-active {
 	-webkit-tap-highlight-color: transparent;

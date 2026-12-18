@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Slider from '$lib/components/ui/Slider.svelte';
 	import { t } from '$lib/i18n';
 	import { player, authApi, library } from '$lib/api';
 	import { getPlayerState, getSleepTimer, setSleepTimer } from '$lib/stores/player.svelte';
@@ -70,6 +71,7 @@
 			volumeChanging = false;
 		});
 	}
+
 
 	function toggleMute() {
 		if (muted) {
@@ -701,18 +703,12 @@
 				</svg>
 			{/if}
 		</button>
-		<input
-			type="range"
-			min="0"
-			max="100"
-			bind:value={localVolume}
-			onpointerdown={handleVolumeStart}
-			onpointerup={handleVolumeEnd}
-			onchange={handleVolumeEnd}
-			class="w-full h-2 bg-surface-lighter rounded-full appearance-none cursor-pointer
-				[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5
-				[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-			aria-label={t('player.volume')}
+		<Slider
+			value={localVolume}
+			label={t('player.volume')}
+			onInput={(v) => (localVolume = v)}
+			onDragStart={handleVolumeStart}
+			onCommit={handleVolumeEnd}
 		/>
 		<span class="text-xs text-text-muted w-8 text-right tabular-nums">{localVolume}</span>
 	</div>

@@ -23,6 +23,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Beim Einspielen einer Sicherung ist „Abbrechen" die Voreinstellung.** Der Finger liegt nicht mehr auf dem Knopf, der alle Figuren-Zuordnungen und Einstellungen überschreibt.
 - **Wer am Rand danebentippt, verliert die Frage nicht.** Ein Tipp knapp innerhalb der Kartenkante schloss den Dialog, als hätte man daneben getippt. Jetzt schließt nur noch ein Tipp außerhalb.
 - **Nach dem Schliessen einer Frage geht es dort weiter, wo man war.** Wer die Box mit der Tastatur bedient, musste bisher wieder von oben durch die Seite wandern; jetzt steht die Auswahl wieder auf dem Knopf, der gefragt hatte.
+### Verbessert
+
+- **Die drei Lautstärke-Regler lassen sich endlich treffen.** Sie waren acht Pixel hoch — ein Fünftel dessen, was ein Finger braucht —, weil bei einem Schieberegler der sichtbare Balken das Element selbst ist. Jetzt ist die Fläche 44 Pixel hoch, der Balken sieht aber unverändert aus. Nachgemessen im Browser: Ein Tipp drei Pixel unter der Oberkante bewegt den Regler, vorher war dort nichts.
+- **Ein Regler speichert nur noch, wenn sich etwas geändert hat.** Ein Zug schickte bisher zwei Anfragen an die Box und zeigte zweimal „Gespeichert"; ein Tipp, der den Regler gar nicht bewegte, schickte eine. Gemessen im Browser: jetzt eine beim Zug, keine beim Tipp.
+- **Zwei der Regler hatten gar keinen Namen.** Die Überschrift darüber gehörte nicht zum Bedienelement, wer sich die Oberfläche vorlesen lässt, hörte „Schieberegler" ohne zu erfahren, wofür. Jetzt heißen sie „Maximale Lautstärke" und „Lautstärke beim Start".
 
 ## [0.5.0-beta] — 2026-12-17
 

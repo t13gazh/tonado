@@ -3,7 +3,7 @@
 > Die Musikbox, die dir gehört.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.0--beta-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0--beta-blue.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Raspberry%20Pi-c51a4a.svg)](docs/fuer-bastler/hardware.md)
 [![Made with Svelte](https://img.shields.io/badge/made%20with-Svelte%205-ff3e00.svg)](https://svelte.dev)
 [![Made with Python](https://img.shields.io/badge/backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com)
@@ -81,7 +81,7 @@ Entwicklungsumgebung, Tests, Deployment: **[Entwickler-Anleitung](docs/fuer-entw
 
 ## Status
 
-**Beta (v0.5.0).** Entwickelt und getestet auf dem Raspberry Pi 3B+. Minimum ist der Pi 3B. Flashen, Ersteinrichtung und Update sind auf echter Hardware mehrfach durchlaufen (zuletzt im Dezember 2026); der Durchlauf mit Eltern, die nicht technisch sind, steht noch aus. Modelle, Zahlen und Messwerte: [Hardware-Anleitung](docs/fuer-bastler/hardware.md#kompatibilität). Was als Nächstes kommt: [Backlog](BACKLOG.md). Was sich geändert hat: [Changelog](CHANGELOG.md).
+**Beta (v0.6.0).** Entwickelt und getestet auf dem Raspberry Pi 3B+. Minimum ist der Pi 3B. Flashen, Ersteinrichtung und Update sind auf echter Hardware mehrfach durchlaufen (zuletzt im Dezember 2026); der Durchlauf mit Eltern, die nicht technisch sind, steht noch aus. Modelle, Zahlen und Messwerte: [Hardware-Anleitung](docs/fuer-bastler/hardware.md#kompatibilität). Was als Nächstes kommt: [Backlog](BACKLOG.md). Was sich geändert hat: [Changelog](CHANGELOG.md).
 
 **Bekannte Einschränkungen:**
 

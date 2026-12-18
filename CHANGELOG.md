@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.6.0-beta] — 2026-12-18
+
 ### Behoben
 
 - **Die PIN hat überall vier Ziffern.** Die Einrichtung verlangte genau vier Ziffern, die Einstellungen nahmen jede Zeichenfolge ab vier Zeichen. Jetzt gilt an beiden Stellen dasselbe, und am Handy erscheint die Zifferntastatur. Eine früher gesetzte längere PIN funktioniert beim Anmelden weiter.

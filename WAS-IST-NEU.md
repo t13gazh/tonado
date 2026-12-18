@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.6.0-beta] — 2026-12-18
+
 ### Was du sonst merkst
 
 - Startet die Box nach einem Update nicht mehr, kehrt sie nach ein paar Minuten von selbst zur vorherigen Version zurück. Das gilt ab dem nächsten Update nach diesem.

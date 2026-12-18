@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
+	import Sheet from '$lib/components/ui/Sheet.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import type { HelpEntry } from '$lib/help/entries';
 
@@ -10,50 +11,6 @@
 	}
 
 	let { open = $bindable(false), entry, onClose }: Props = $props();
-
-	let sheetEl = $state<HTMLDivElement | null>(null);
-	let closeBtnEl = $state<HTMLButtonElement | null>(null);
-	let previousFocus: HTMLElement | null = null;
-
-	// Move focus into the sheet when it opens, restore on close.
-	$effect(() => {
-		if (open) {
-			previousFocus = document.activeElement as HTMLElement | null;
-			requestAnimationFrame(() => closeBtnEl?.focus());
-		} else if (previousFocus) {
-			previousFocus.focus();
-			previousFocus = null;
-		}
-	});
-
-	function handleKeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			close();
-			return;
-		}
-		if (e.key === 'Tab' && sheetEl) {
-			// Minimal focus trap: keep Tab / Shift+Tab inside the sheet.
-			const focusables = sheetEl.querySelectorAll<HTMLElement>(
-				'button, [href], input, [tabindex]:not([tabindex="-1"])'
-			);
-			if (focusables.length === 0) return;
-			const first = focusables[0];
-			const last = focusables[focusables.length - 1];
-			const active = document.activeElement;
-			if (e.shiftKey && active === first) {
-				e.preventDefault();
-				last.focus();
-			} else if (!e.shiftKey && active === last) {
-				e.preventDefault();
-				first.focus();
-			}
-		}
-	}
-
-	function handleBackdrop(e: MouseEvent) {
-		if (e.target === e.currentTarget) close();
-	}
 
 	function close() {
 		open = false;
@@ -106,25 +63,17 @@
 	});
 </script>
 
-{#if open && entry}
-	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-	<div
-		class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center z-50 help-backdrop"
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="help-sheet-title"
-		onclick={handleBackdrop}
-		onkeydown={handleKeydown}
-	>
+<!-- Escape, the tap beside the card, the focus trap and giving focus back all
+     live in Sheet; the browser does them for a modal <dialog>. -->
+<Sheet open={open && !!entry} onClose={close} labelledby="help-sheet-title">
+	{#if entry}
 		<div
-			bind:this={sheetEl}
 			class="help-sheet bg-surface-light w-full sm:w-[28rem] max-h-[85vh] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden"
 		>
 			<!-- Header: visual drag handle (non-interactive) + close button top-right -->
 			<div class="shrink-0 relative flex items-center justify-center px-5 pt-4 pb-2">
 				<div class="w-10 h-1 rounded-full bg-surface-lighter sm:hidden" aria-hidden="true"></div>
 				<button
-					bind:this={closeBtnEl}
 					type="button"
 					onclick={close}
 					aria-label={t('help.close_aria')}
@@ -147,17 +96,14 @@
 				</div>
 			</div>
 		</div>
-	</div>
-{/if}
+	{/if}
+</Sheet>
 
 <style>
 	/* Smooth entry: slide up on mobile, fade/scale on desktop.
-	   Respects prefers-reduced-motion. */
+	   Respects prefers-reduced-motion. The dim itself fades in Sheet. */
 	.help-sheet {
 		animation: help-slide-up 250ms ease-out;
-	}
-	.help-backdrop {
-		animation: help-fade-in 200ms ease-out;
 	}
 
 	@keyframes help-slide-up {
@@ -167,14 +113,6 @@
 		}
 		to {
 			transform: translateY(0);
-			opacity: 1;
-		}
-	}
-	@keyframes help-fade-in {
-		from {
-			opacity: 0;
-		}
-		to {
 			opacity: 1;
 		}
 	}
@@ -196,8 +134,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.help-sheet,
-		.help-backdrop {
+		.help-sheet {
 			animation: none;
 		}
 	}

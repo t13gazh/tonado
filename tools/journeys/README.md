@@ -46,6 +46,13 @@ Radio-Reiter Inhalte und der Weg prüft dort nichts:
 ```bash
 TONADO_DB_PATH=/tmp/leer.db TONADO_MEDIA_DIR=/tmp/leer-media .venv/Scripts/uvicorn core.main:app --port 8081
 TONADO_API=http://127.0.0.1:8081 TONADO_APP=http://localhost:5203 node tools/journeys/empty-state.mjs
+`sheet.mjs` braucht eine **noch nicht eingerichtete** Box: Der Hilfe-Knopf sitzt im Assistenten, und
+`/setup` schickt eine fertige Box sofort auf die Startseite. Der Weg schließt die Einrichtung selbst
+ab, bevor er zur Bibliothek weitergeht — also eine frische Wegwerf-Datenbank je Lauf:
+
+```bash
+TONADO_DB_PATH=/tmp/blatt.db .venv/Scripts/uvicorn core.main:app --port 8080
+TONADO_APP=http://localhost:5204 node tools/journeys/sheet.mjs
 ```
 
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.

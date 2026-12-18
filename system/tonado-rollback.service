@@ -1,0 +1,16 @@
+[Unit]
+Description=Tonado — undo an update whose version cannot start
+Documentation=file:///opt/tonado/docs/fuer-entwickler/pi-image-architecture.md
+# Started only by tonado.service's OnFailure=, never enabled and never pulled
+# in by a target — hence no [Install] section. No OnFailure of its own: if
+# putting the old version back fails there is nothing left to try without a
+# human. Default dependencies stay on, so this is ordered after basic.target
+# and is cancelled at shutdown like any other service.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/tonado/rollback.sh
+# Reinstalling dependencies on a Pi 3B can take two minutes; the 90 s default
+# would kill the rollback halfway through. The script re-arms tonado.service
+# itself, so reaching the end means the box is on its way back up.
+TimeoutStartSec=600

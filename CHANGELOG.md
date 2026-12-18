@@ -14,6 +14,9 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Während eines Updates bleibt die App bedienbar.** Fragte ein Handy mitten im Update noch eine Datei der alten Fassung an, bekam es die Startseite zurück — mit der Meldung „alles in Ordnung". Der Browser las eine Webseite als Programmcode und zeigte eine leere Seite. Jetzt sagt die Box in diesem Fall ehrlich „gibt es nicht mehr", und das Handy holt sich die neue Fassung.
 - **Die Anmeldemeldung im Einrichtungs-WLAN erscheint auch auf selbst aufgesetzten Boxen.** Die Antworten, an denen Android, Windows und Apple erkennen, dass sie sich anmelden sollen, gab es bisher nur auf Boxen aus dem fertigen Abbild. Wer seine Box mit dem Skript aufgesetzt hat, musste die Adresse von Hand eintippen.
 - **Eine Korrektur an der Webserver-Einstellung erreicht die Box jetzt auch per Update.** Bisher kam so etwas nur mit einem neuen Abbild auf die Box. Hält die neue Einstellung der Prüfung nicht stand, bleibt die alte stehen — eine Box mit altem Webserver ist besser als eine ohne.
+### Hinzugefügt
+
+- **Die Box kommt von einem missratenen Update allein wieder zurück.** Lief ein Update sauber durch und startete das Programm danach trotzdem nicht mehr, versuchte die Box es bisher endlos weiter — ohne Bildschirm, ohne App, ohne Weg zurück. Jetzt merkt sie sich vor jedem Update, welche Fassung zuletzt lief, und kehrt nach mehreren vergeblichen Startversuchen von selbst dorthin zurück. Dauert rund zwei bis drei Minuten, danach ist die Box wieder erreichbar. Geht beim Zurückkehren selbst etwas schief, startet die Box trotzdem wieder — sie bleibt in keinem Fall einfach aus. Nicht gemeint: eine Box, die gar nicht erst anspringt — das bleibt ein eigenes Thema.
 
 ## [0.5.0-beta] — 2026-12-17
 

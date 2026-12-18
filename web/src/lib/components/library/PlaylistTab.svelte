@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import { library, playlistsApi, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
@@ -129,8 +130,15 @@
 		} catch { onError(t('error.create_failed')); }
 	}
 
-	async function removePlaylist(id: number) {
-		if (!confirm(t('general.confirm_delete'))) return;
+	async function removePlaylist(id: number, name: string) {
+		const ok = await askConfirm({
+			title: t('library.confirm_delete_playlist_title', { name }),
+			body: t('library.confirm_delete_playlist_body'),
+			confirmLabel: t('general.delete'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (!ok) return;
 		try {
 			await playlistsApi.delete(id);
 			if (expandedPlaylist?.id === id) expandedPlaylist = null;
@@ -339,7 +347,7 @@
 							<p class="text-xs text-text-muted py-1">{t('library.no_entries')}</p>
 						{/if}
 						<div class="mt-2 pt-2 border-t border-surface-lighter">
-							<button onclick={() => requireAuth(() => removePlaylist(pl.id))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_playlist')}</button>
+							<button onclick={() => requireAuth(() => removePlaylist(pl.id, pl.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_playlist')}</button>
 						</div>
 					</div>
 				{/if}

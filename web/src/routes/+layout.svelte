@@ -8,6 +8,7 @@
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import BatteryIndicator from '$lib/components/BatteryIndicator.svelte';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
+	import ConfirmContainer from '$lib/components/ConfirmContainer.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -143,6 +144,9 @@
 
 	<!-- Global toast notifications -->
 	<ToastContainer />
+
+	<!-- The one "are you sure?", asked from anywhere -->
+	<ConfirmContainer />
 
 	<!-- Persistent audio element for browser streaming -->
 	<audio bind:this={audioEl} class="hidden"></audio>

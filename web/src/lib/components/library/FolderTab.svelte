@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -241,7 +242,14 @@
 	}
 
 	async function deleteFolder(name: string) {
-		if (!confirm(t('general.confirm_delete'))) return;
+		const ok = await askConfirm({
+			title: t('library.confirm_delete_folder_title', { name }),
+			body: t('library.confirm_delete_folder_body'),
+			confirmLabel: t('general.delete'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (!ok) return;
 		try {
 			await library.deleteFolder(name);
 			if (expandedFolder === name) expandedFolder = null;

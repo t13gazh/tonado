@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { ApiError, cards, config, type CardMapping, type ContentType } from '$lib/api';
@@ -11,7 +12,7 @@
 
 	function trapFocus(node: HTMLElement) {
 		function handleKeydown(e: KeyboardEvent) {
-			if (e.key === 'Escape') { editingCard = null; deletingCard = null; return; }
+			if (e.key === 'Escape') { editingCard = null; return; }
 			if (e.key !== 'Tab') return;
 			const focusable = node.querySelectorAll<HTMLElement>(
 				'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -49,8 +50,6 @@
 	let editContentType = $state<ContentType>('folder');
 	let editContentPath = $state('');
 
-	// Delete state
-	let deletingCard = $state<CardMapping | null>(null);
 
 	const typeLabels: Record<string, () => string> = {
 		folder: () => t('wizard.type_folder'),
@@ -113,11 +112,17 @@
 		}
 	}
 
-	async function confirmDelete() {
-		if (!deletingCard) return;
+	async function askDelete(card: CardMapping) {
+		const ok = await askConfirm({
+			title: t('card.delete_confirm', { name: card.name }),
+			body: t('card.delete_confirm_body'),
+			confirmLabel: t('general.delete'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (!ok) return;
 		try {
-			await cards.delete(deletingCard.card_id);
-			deletingCard = null;
+			await cards.delete(card.card_id);
 			await loadCards();
 		} catch {
 			error = t('error.delete_failed');
@@ -270,7 +275,7 @@
 				<Button
 					variant="danger-soft"
 					full
-					onclick={() => { if (editingCard) { deletingCard = editingCard; editingCard = null; } }}
+					onclick={() => { if (editingCard) { const c = editingCard; editingCard = null; askDelete(c); } }}
 				>
 					<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 						<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/>
@@ -282,30 +287,3 @@
 	</div>
 {/if}
 
-<!-- Delete Confirmation -->
-{#if deletingCard}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center z-50" onclick={() => (deletingCard = null)}>
-		<div
-			role="dialog"
-			aria-modal="true"
-			aria-label={t('general.delete')}
-			use:trapFocus
-			class="bg-surface-light w-full sm:w-96 rounded-t-2xl sm:rounded-2xl p-6"
-			onclick={(e) => e.stopPropagation()}
-		>
-			<h2 class="text-lg font-bold mb-2">{t('general.delete')}</h2>
-			<p class="text-sm text-text-muted mb-4">{t('card.delete_confirm', { name: deletingCard.name })}</p>
-
-			<div class="flex gap-3">
-				<div class="flex-1">
-					<Button variant="secondary" full onclick={() => (deletingCard = null)}>{t('general.cancel')}</Button>
-				</div>
-				<div class="flex-1">
-					<Button variant="danger" full onclick={confirmDelete}>{t('general.delete')}</Button>
-				</div>
-			</div>
-		</div>
-	</div>
-{/if}

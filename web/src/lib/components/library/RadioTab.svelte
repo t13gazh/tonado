@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import { streams, player, type RadioStation } from '$lib/api';
@@ -137,8 +138,14 @@
 		} catch { onError(t('error.create_failed')); }
 	}
 
-	async function removeStation(id: number) {
-		if (!confirm(t('general.confirm_delete'))) return;
+	async function removeStation(id: number, name: string) {
+		const ok = await askConfirm({
+			title: t('library.confirm_delete_station_title', { name }),
+			confirmLabel: t('general.delete'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (!ok) return;
 		try {
 			await streams.deleteRadio(id);
 			expandedRadio = null;
@@ -201,7 +208,7 @@
 				{#if expanded}
 					<div class="px-3 pb-3 border-t border-surface-lighter">
 						<p class="text-[10px] text-text-muted font-mono py-2 truncate">{station.url}</p>
-						<button onclick={() => requireAuth(() => removeStation(station.id))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_station')}</button>
+						<button onclick={() => requireAuth(() => removeStation(station.id, station.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_station')}</button>
 					</div>
 				{/if}
 			</div>

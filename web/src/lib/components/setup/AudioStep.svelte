@@ -21,19 +21,25 @@
 	// the "no sound on first test" surprise — never blocks progress.
 	let requiresReboot = $state(false);
 
+	// Set when the box explains the failure itself (409: music is playing).
+	// A generic "did not work" there reads as a broken output.
+	let testError = $state('');
+
 	async function testAudio() {
 		if (!selectedDevice) return;
 		testing = true;
 		testResult = null;
+		testError = '';
 		try {
 			await setupApi.testAudio();
 			testResult = 'success';
-		} catch {
+		} catch (err) {
 			testResult = 'error';
+			testError = err instanceof ApiError && err.status === 409 ? err.userMessage : '';
 		} finally {
 			testing = false;
-			// Clear result after 3 seconds
-			setTimeout(() => { testResult = null; }, 3000);
+			// Clear result after 3 seconds — a sentence takes longer to read.
+			setTimeout(() => { testResult = null; testError = ''; }, testError ? 6000 : 3000);
 		}
 	}
 
@@ -133,7 +139,7 @@
 			{#if testResult === 'success'}
 				<span class="text-sm text-green-400">{t('setup.audio_test_ok')}</span>
 			{:else if testResult === 'error'}
-				<span class="text-sm text-red-400">{t('setup.audio_test_fail')}</span>
+				<span class="text-sm text-red-400">{testError || t('setup.audio_test_fail')}</span>
 			{/if}
 
 			<!-- Warm "no sound yet" reassurance — a first-time DAC overlay or a

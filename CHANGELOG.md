@@ -7,6 +7,14 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Die Box antwortet jetzt selbst.** Bisher gab sie nur einen Ton von sich, wenn der Akku schwach wurde — ein Kind ohne Handy konnte nicht erkennen, ob eine Figur nicht eingerichtet oder die Box kaputt ist. Jetzt quittiert sie eine erkannte Figur mit zwei kurzen hohen Tönen, lehnt eine unbekannte mit einem tiefen Ton ab und sagt beim Start einmal, dass sie bereit ist. Die Töne folgen der eingestellten Lautstärke und sind absichtlich leiser als die Musik. Weiterhin stumm bleiben WLAN-Probleme, Updates und allgemeine Fehler — die gehören ins Handy. Hinweis: „bereit" meint den Start des Programms; die ersten 15 bis 40 Sekunden nach dem Einschalten bleiben still.
+
+### Behoben
+
+- **Die Tonprobe im Einrichtungs-Assistenten sagt, wenn gerade Musik läuft.** Spielte die Box, scheiterte die Probe mit einer Pauschalmeldung, und der Ausgang sah defekt aus — beim zweiten Versuch ging es dann. Jetzt steht dort, was zu tun ist: Wiedergabe anhalten und noch einmal testen.
+
 ## [0.6.0-beta] — 2026-12-18
 
 ### Behoben

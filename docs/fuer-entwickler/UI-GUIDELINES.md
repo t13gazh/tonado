@@ -55,10 +55,13 @@ Meldungen bleiben stehen, bis die Ursache weg ist.
 Alle Sätze oben reden über den Bildschirm. Die Hauptbedienung ist aber eine Figur auf Holz, und das
 Kind, das sie auflegt, hat kein Handy in der Hand. Jede Aktion an der Box braucht eine Antwort, die
 man **hören oder sehen** kann: ein Ton, ein Blinken. Heute kann die Box drei Dinge (dauerhaftes
-Licht, langsames Blinken bei schwachem Akku, schnelles beim Herunterfahren) und einen Ton (Akku).
-Eine unbekannte Figur löst gar nichts aus — das Kind kann nicht unterscheiden zwischen „Figur ist
-nicht eingerichtet" und „Box ist kaputt". Der Product Owner hat entschieden, dass sich das ändert
-(Quittungston, Ablehnungston, Ton beim Bereitsein); bis dahin gilt die Regel trotzdem für alles Neue.
+Licht, langsames Blinken bei schwachem Akku, schnelles beim Herunterfahren) und vier Töne: Akku
+schwach, Figur erkannt, Figur unbekannt, Box bereit. Die drei neuen sind die Antwort auf das alte
+Problem, dass eine unbekannte Figur gar nichts auslöste — das Kind konnte nicht unterscheiden
+zwischen „Figur ist nicht eingerichtet" und „Box ist kaputt" (PO 2026-12-16). Gebaut in
+`core/services/sounds.py`, gespielt von `core/services/sound_service.py`. Es gibt bewusst keinen
+Schalter dafür (PO 2026-12-18). Weiterhin stumm bleiben: WLAN weg, Update läuft, allgemeine Fehler —
+die gehören ins Handy.
 
 ### 1.6 Nichts verstecken
 

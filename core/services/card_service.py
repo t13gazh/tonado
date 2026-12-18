@@ -163,7 +163,9 @@ class CardService(BaseService):
 
         mapping = await self.get_mapping(card_id)
         if mapping is None:
-            # Unknown card — do nothing (no sound, no notification)
+            # Unknown card — no playback. SoundService answers with the
+            # refusal tone on this event (PO 2026-12-16, replacing the
+            # earlier "nothing happens at all").
             logger.info("Unknown card: %s", card_id)
             await self._event_bus.publish("card_unknown", card_id=card_id)
             return

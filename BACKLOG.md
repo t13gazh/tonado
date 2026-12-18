@@ -55,7 +55,7 @@ Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`).
 
 ## Funktionen
 
-- [ ] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Heute antwortet sie nur bei schwachem Akku.
+- [x] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Gebaut auf `feat/box-sounds` (2026-12-18): Quittungston, Ablehnungston, Startton, kein Schalter (PO 2026-12-18). Die Ton-Erzeugung liegt jetzt einmal in `core/services/sounds.py` — der Akku-Warnton kommt dort byte-gleich heraus —, gespielt von `core/services/sound_service.py`. Belegt: 31 Tests, sechs Mutationen gegengeprüft. **Offen fürs Gerät:** wie die drei Töne klingen und ob der Quittungston über laufender Musik mischt (hängt am Mischer, siehe technische Schuld zum Testton). Die alte Festlegung „unbekannte Figur: kein Sound" ist damit abgelöst. Ursprünglicher Wortlaut: Heute antwortet sie nur bei schwachem Akku.
   Neu: Quittungston wenn eine Figur erkannt wurde, tieferer Ablehnungston bei unbekannter Figur, Ton beim
   Start („Box ist bereit“). Bewusst nicht dabei: WLAN weg, Update läuft, allgemeine Fehler — die bleiben
   im Handy. Ohne Image auslieferbar. Vorlage: `warning_tone()` in `core/services/battery_service.py:46`
@@ -123,7 +123,7 @@ Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`).
 
 ## Technische Schulden
 
-- [ ] Testton im Audio-Schritt über MPD statt über `aplay` abspielen. Heute greift `POST /api/setup/test-audio` direkt auf die Karte zu (`core/routers/setup.py:439`) und scheitert mit „Device or resource busy", solange MPD sie hält (am Pi 3B+ gesehen, 2026-12-11). Der zweite Versuch klappt, weil MPD inzwischen pausiert hat — für Eltern sieht das nach einem defekten Ausgang aus.
+- [ ] **Mischer für kurze Töne auf allen Boxen, nicht nur auf denen mit I2S-Verstärker.** Der ursprüngliche Vorschlag hieß „Testton über MPD statt über `aplay`"; die Annahme dahinter stimmt so nicht (geprüft 2026-12-18). MPD spielt immer nur eine Sache — ein Ton über MPD würde das Hörspiel unterbrechen statt daneben zu klingen, und genau das wäre bei Quittungs- und Ablehnungston falsch. Die eigentliche Ursache ist der fehlende Mischer: `system/audio-keepalive.sh` legt `/etc/asound.conf` mit `dmix` **nur** an, wenn ein `hifiberry`-Overlay aktiv ist. Auf einer Box am 3,5-mm-Klinkenausgang gibt es genau einen Tonkanal, und den hält MPD. Weg: dmix auch ohne I2S-Overlay einrichten — dann mischen Töne über die Musik und die Tonprobe klappt auch während der Wiedergabe. **Zuerst messen, dann bauen:** Eingriff in die Audio-Konfiguration einer laufenden Box, und die Testbox hat keine Tonausgabe. Zwischenlösung gebaut (`feat/box-sounds`): Die Tonprobe sagt jetzt „Die Box spielt gerade", statt einen Defekt vorzutäuschen, und ein Quittungston, der nicht mischen kann, entfällt lautlos.
 - [ ] Hardware-Watchdog mit systemd-Anbindung. Deckt den Fall ab, dass die Box gar nicht mehr durchbootet — abgegrenzt vom Rollback in der Welle oben, der den Fall „Dienst startet nach dem Update nicht" behandelt
 - [ ] Eigene Eingabe-Schicht für Gesten, Tasten und Karten
 - [ ] Ein zentrales Verzeichnis aller Konfigurationsschlüssel

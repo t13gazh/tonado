@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Die Einstellungen der Box liegen jetzt immer am selben Ort.** Je nachdem, wie eine Box aufgesetzt worden war, landete ihre Datenbank entweder neben dem Programm oder im Benutzerordner — während die Markierung „Einrichtung fertig" immer neben dem Programm lag. Für die beiden vorhandenen Boxen ändert sich nichts — sie kommen aus dem Image und lagen schon richtig. Wer seine Box selbst mit dem Skript aufgesetzt hat, behält seine Einstellungen: beim nächsten Lauf zieht die Datenbank mit um, statt dass die Box mit einer leeren anfängt.
+- **Die Einstellungen der Box kann nur noch die Box selbst lesen.** Der Ordner mit der Datenbank — darin die Eltern-PIN, das WLAN-Passwort und der Schlüssel, mit dem sich die App anmeldet — war für jedes andere Programm auf der Box mitlesbar, auch für den Musikdienst. Gilt für neu aufgesetzte Boxen; die beiden vorhandenen brauchen dafür einen Handgriff (steht im Backlog).
+
 ## [0.5.0-beta] — 2026-12-17
 
 ### Verbessert

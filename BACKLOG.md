@@ -35,11 +35,19 @@ Vollständig verglichen am 2026-12-17: Programm und Musik liegen auf beiden Inst
 
 Da beide existierenden Boxen aus dem Image stammen und niemand per Script installiert hat (PO 2026-12-17), entfällt jeder Kompatibilitätspfad: Zeile ändern, Doku durchsehen, fertig. Kein Byte zieht um. Im selben Zug `core/settings.py` geradeziehen — dort hängen `data_dir` und `media_dir` am Home-Verzeichnis des Dienst-Benutzers, `db_path` an einem absoluten Pfad. Zwei Wurzeln in einer Klasse sind der Grund, warum das überhaupt auseinanderlaufen konnte.
 
+**Gebaut auf `fix/single-database-path` (2026-12-17), noch nicht gemergt.** `CONFIG_DIR` in `system/install.sh` zeigt jetzt auf `/opt/tonado/config`, also dorthin, wo das Image es ohnehin hat und wo `wifi_service.py` und `tonado-ap.service` die Markierung `.setup-complete` per absolutem Pfad erwarten. Dazu: die tote Einstellung `data_dir` (dritte Wurzel, von nichts gelesen) ist weg, und `tests/test_paths_single_place.py` hält die vier Stellen zusammen, die diese Pfade nennen. Beim Bauen und im Review gefunden, jeweils mit eigenem Wächter: Das Verzeichnis darf erst **nach** dem `git clone` entstehen (sonst scheitert eine frische Skript-Installation an einem nicht-leeren Zielverzeichnis); es muss **sofort** dem Dienst-Benutzer gehören (der Dienst startet lange vor dem abschließenden `chown -R` neu und könnte die Datenbank sonst nicht anlegen); und eine ältere Skript-Installation nimmt ihre Datenbank mit, statt leer anzufangen — das Repo ist öffentlich, es kann solche Boxen geben, auch wenn wir keine kennen.
+
 Nebenbefund derselben Prüfung: `system/tonado.service:16` verdrahtet `/home/pi/tonado/media` hart auf den Benutzer „pi". Die Flash-Anleitung sagt beim Imager „Einstellungen: Nein", damit heißt der Benutzer immer pi und es passt. Wer dort doch einen eigenen Namen setzt, bekommt ein Medienverzeichnis, das dem Dienst nicht gehört. In der Beta harmlos, vor einer breiten Veröffentlichung eine Zeile wert.
 
 **5. Kompletter Durchlauf des flashbaren Images auf dem Pi 3B+ — die Abnahme**
 
 Auf dem Stand, der wirklich ins Image geht, also nach 1 bis 4. Umfang: Weg „ohne Internet", Kartenleser, Audio, Gyro, Update, Stromausfall. Dazu gehört der Nachweis für Radio und Podcasts auf einer frisch bespielten Karte — die Ursache (Schreibrechte am Podcast-Ordner) ist behoben, der Beleg auf einer neuen Karte fehlt.
+
+**Rechte am Einstellungs-Ordner auf den beiden vorhandenen Boxen nachziehen (Befund 2026-12-17)**
+
+Der Ordner `/opt/tonado/config` ist auf den heutigen Boxen für alle lesbar (755), die Datenbank darin ebenfalls (644) — und der Musikdienst `mpd` ist Mitglied der Gruppe des Dienst-Benutzers. Darin stehen die Eltern-PIN (als Hash), das WLAN-Passwort und der Schlüssel, mit dem die App Anmeldungen ausstellt. Wer auf der Box irgendein anderes Programm übernimmt, liest beides mit.
+
+Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`). Für die zwei laufenden Boxen braucht es eine Zeile im Weg für Systemdateien (`chmod 700` auf den Ordner, `chmod 600` auf die Datenbank) — eine Rechteverschärfung auf einem laufenden Gerät ist eine Auslieferungs-Entscheidung, deshalb liegt sie hier und nicht im Zweig.
 
 ## Funktionen
 

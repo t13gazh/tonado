@@ -13,7 +13,13 @@ export DEBIAN_FRONTEND=noninteractive
 TONADO_DIR="/opt/tonado"
 TONADO_USER="${SUDO_USER:-pi}"
 MEDIA_DIR="/home/${TONADO_USER}/tonado/media"
-CONFIG_DIR="/home/${TONADO_USER}/tonado/config"
+# Next to the program, not in the home directory: the image puts it here, the
+# systemd units look for /opt/tonado/config/.setup-complete by absolute path,
+# and wifi_service.py writes that marker to the same absolute path. With the
+# old value a box installed by script kept its database in the home directory
+# while the marker landed in /opt/tonado/config — one thing in two places, for
+# no reason anyone could name.
+CONFIG_DIR="${TONADO_DIR}/config"
 INSTALL_MARKER="/var/lib/tonado/install.done"
 
 # Which HifiBerry overlay to write into config.txt. Default covers the
@@ -99,8 +105,10 @@ apt_retry apt-get install -y -qq \
 
 echo "[2/11] Verzeichnisse erstellen..."
 mkdir -p "$TONADO_DIR"
-mkdir -p "$MEDIA_DIR" "$MEDIA_DIR/.playlists" "$CONFIG_DIR"
+mkdir -p "$MEDIA_DIR" "$MEDIA_DIR/.playlists"
 chown -R "$TONADO_USER:$TONADO_USER" "/home/${TONADO_USER}/tonado"
+# $CONFIG_DIR is NOT created here: it lives inside $TONADO_DIR, and git clone
+# refuses a destination that is not empty. It is created after the clone.
 
 echo "[3/11] Tonado installieren..."
 if [ -d "${TONADO_DIR}/.git" ]; then
@@ -109,6 +117,55 @@ if [ -d "${TONADO_DIR}/.git" ]; then
     git reset --hard origin/main
 else
     git clone https://github.com/t13gazh/tonado.git "$TONADO_DIR"
+fi
+
+# Only now, with the checkout in place: see the note in step 2.
+#
+# Everything below treats these paths as untrusted, because they are: the
+# checkout belongs to the service user, and so does the old home directory. On
+# a re-run (--force is a documented path) that user decides what is there. A
+# symbolic link would turn the next two commands into root handing one of its
+# own files to that user — /usr/local/lib/tonado, for instance, which exists
+# root-owned precisely so a sudo-granted helper cannot be rewritten.
+if [ -L "$CONFIG_DIR" ]; then
+    echo "FEHLER: $CONFIG_DIR ist eine Verknüpfung. Bitte entfernen und erneut ausführen." >&2
+    exit 1
+fi
+# install -d does directory, owner and mode in one step. The owner matters at
+# once, not only at the recursive chown at the end of this script: the service
+# is restarted long before that and cannot create its database in a root-owned
+# directory. 700, because this directory holds the parent PIN, the WiFi
+# password and this box's token secret, and the mpd user is a member of the
+# service user's group.
+install -d -o "$TONADO_USER" -g "$TONADO_USER" -m 700 "$CONFIG_DIR"
+
+# A box installed by an older version of this script kept its database in the
+# home directory. Nobody is known to have one, but this repository is public,
+# so move it instead of silently starting from an empty database. Only when
+# there is nothing at the new place — never overwrite.
+OLD_CONFIG_DIR="/home/${TONADO_USER}/tonado/config"
+OLD_DB="$OLD_CONFIG_DIR/tonado.db"
+if [ -f "$OLD_DB" ] && [ ! -L "$OLD_DB" ] \
+   && [ ! -e "$CONFIG_DIR/tonado.db" ] && [ ! -L "$CONFIG_DIR/tonado.db" ]; then
+    echo "  Datenbank aus $OLD_CONFIG_DIR nach $CONFIG_DIR verschoben."
+    mv "$OLD_DB" "$CONFIG_DIR/tonado.db"
+    # The write-ahead log and its index belong to that database.
+    # An if, not `[ -f x ] && mv`: as the last command in the loop body a
+    # false test returns 1, and `set -e` would end the installation here.
+    for suffix in -wal -shm; do
+        if [ -f "$OLD_CONFIG_DIR/tonado.db$suffix" ] \
+           && [ ! -L "$OLD_CONFIG_DIR/tonado.db$suffix" ]; then
+            mv "$OLD_CONFIG_DIR/tonado.db$suffix" "$CONFIG_DIR/tonado.db$suffix"
+        fi
+    done
+    # Named files, not a glob, and -h so no link is ever followed: a glob here
+    # takes whatever the service user put in the directory in the meantime.
+    for name in tonado.db tonado.db-wal tonado.db-shm; do
+        if [ -f "$CONFIG_DIR/$name" ] && [ ! -L "$CONFIG_DIR/$name" ]; then
+            chown -h "$TONADO_USER:$TONADO_USER" "$CONFIG_DIR/$name"
+            chmod 600 "$CONFIG_DIR/$name"
+        fi
+    done
 fi
 
 cd "$TONADO_DIR"

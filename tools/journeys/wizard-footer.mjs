@@ -33,12 +33,6 @@ const browser = await starteBrowser();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 await page.goto(APP + '/setup', { waitUntil: 'load' });
-// Auf einen echten Knopf warten, nicht auf eine feste Zeit: Beim ersten Aufruf
-// uebersetzt Vite noch, und nach 2,5 s war die Seite zweimal leer -- der Weg
-// fand dann keine Fusszeile und meldete null Schritte.
-await page.locator('footer, div button').first().waitFor({ state: 'visible', timeout: 30000 });
-await warte(1200);
-
 /** Die Fusszeile: der Kasten mit der oberen Trennlinie am unteren Rand. */
 const vermessen = () =>
 	page.evaluate(() => {
@@ -67,6 +61,12 @@ const vermessen = () =>
 			knoepfe,
 		};
 	});
+
+// Auf die Fusszeile selbst warten, nicht auf irgendeinen Knopf und schon gar
+// nicht auf eine feste Zeit: Beim ersten Aufruf uebersetzt Vite noch (gemessen:
+// bis zu 6 s), und ein frueher Knopf der Schrittanzeige reicht nicht aus. Ohne
+// das meldete der Weg dreimal null Schritte, obwohl die Seite in Ordnung war.
+for (let n = 0; n < 60 && !(await vermessen()); n++) await warte(500);
 
 const aktiverSchritt = () =>
 	page.evaluate(

@@ -48,6 +48,7 @@
 		placeholder = undefined,
 		disabled = false,
 		action = undefined,
+		digits = undefined,
 		// Swallowed on purpose: a local chain is how the 14 copies happened.
 		class: _ignoredClass = undefined,
 		style: _ignoredStyle = undefined,
@@ -67,6 +68,8 @@
 		disabled?: boolean;
 		/** Button(s) beside the input, e.g. "Anmelden". */
 		action?: Snippet;
+		/** Numeric code of at most this many digits; everything else is dropped. */
+		digits?: number;
 		class?: never;
 		/** Like `class`: an inline style would beat the shared appearance. */
 		style?: never;
@@ -81,7 +84,9 @@
 	// manual. Empty + number yields undefined, which is what Svelte's own
 	// numeric binding does -- callers already handle it.
 	function handleInput(event: Event) {
-		const raw = (event.currentTarget as HTMLInputElement).value;
+		const input = event.currentTarget as HTMLInputElement;
+		if (digits) input.value = input.value.replace(/\D/g, '').slice(0, digits);
+		const raw = input.value;
 		value = type === 'number' ? (raw === '' ? undefined : Number(raw)) : raw;
 	}
 </script>
@@ -95,6 +100,7 @@
 			{type}
 			{placeholder}
 			{disabled}
+			inputmode={digits ? 'numeric' : undefined}
 			value={value ?? ''}
 			oninput={handleInput}
 			aria-invalid={error ? 'true' : undefined}

@@ -13,7 +13,7 @@ from core.dependencies import (
     get_token,
     require_tier,
 )
-from core.services.auth_service import AuthService, AuthTier
+from core.services.auth_service import PIN_PATTERN, AuthService, AuthTier
 from core.services.setup_wizard import SetupWizard
 from core.services.timer_service import TimerService
 from core.utils.client_ip import extract_client_ip
@@ -115,7 +115,7 @@ async def auth_status(request: Request, auth: AuthService = Depends(get_auth_ser
 
 class SetPinRequest(BaseModel):
     tier: str = Field(pattern=r"^(parent|expert)$")
-    pin: str = Field(min_length=4)
+    pin: str = Field(pattern=PIN_PATTERN)
 
 
 @router.post("/pin")

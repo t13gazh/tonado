@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import re
 import secrets
 import time
 from enum import StrEnum
@@ -29,6 +30,10 @@ _JWT_ALGORITHM = "HS256"
 _JWT_EXPIRE_HOURS = 4
 _JWT_ISSUER = "tonado"
 _JWT_AUDIENCE = "tonado-api"
+
+
+# Only applies to setting a PIN: longer ones set earlier must still log in.
+PIN_PATTERN = r"^[0-9]{4}$"
 
 
 class AuthTier(StrEnum):
@@ -98,8 +103,8 @@ class AuthService(BaseService):
         are immediately invalidated — the usual reason to change a PIN is
         a suspected compromise.
         """
-        if len(pin) < 4:
-            raise ValueError("PIN muss mindestens 4 Zeichen lang sein")
+        if not re.fullmatch(PIN_PATTERN, pin):
+            raise ValueError("PIN muss aus genau 4 Ziffern bestehen")
         salt = secrets.token_hex(16)
         derived = await _derive(pin, salt)
         pin_hash = f"{salt}${derived}"

@@ -305,7 +305,7 @@
 	);
 
 	async function setParentPin() {
-		if (parentPinValue.length < 4) return;
+		if (parentPinValue.length !== 4) return;
 		parentPinLoading = true;
 		try {
 			await authApi.setPin('parent', parentPinValue);
@@ -322,7 +322,7 @@
 	}
 
 	async function setExpertPin() {
-		if (expertPinValue.length < 4) return;
+		if (expertPinValue.length !== 4) return;
 		expertPinLoading = true;
 		try {
 			await authApi.setPin('expert', expertPinValue);
@@ -650,10 +650,11 @@
 					hint={authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
 					placeholder={t('settings.pin_placeholder')}
 					bind:value={parentPinValue}
+					digits={4}
 					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setParentPin()}
 				>
 					{#snippet action()}
-						<Button onclick={setParentPin} disabled={parentPinValue.length < 4 || parentPinLoading}>
+						<Button onclick={setParentPin} disabled={parentPinValue.length !== 4 || parentPinLoading}>
 							{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
 							{t('settings.pin_set')}
 						</Button>
@@ -674,10 +675,11 @@
 					hint={authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
 					placeholder={t('settings.pin_placeholder')}
 					bind:value={expertPinValue}
+					digits={4}
 					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setExpertPin()}
 				>
 					{#snippet action()}
-						<Button onclick={setExpertPin} disabled={expertPinValue.length < 4 || expertPinLoading}>
+						<Button onclick={setExpertPin} disabled={expertPinValue.length !== 4 || expertPinLoading}>
 							{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
 							{t('settings.pin_set')}
 						</Button>

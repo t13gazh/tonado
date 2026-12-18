@@ -121,8 +121,9 @@ async def test_invalid_token(auth_service: AuthService) -> None:
 
 @pytest.mark.asyncio
 async def test_pin_min_length(auth_service: AuthService) -> None:
-    with pytest.raises(ValueError, match="mindestens 4"):
-        await auth_service.set_pin(AuthTier.PARENT, "12")
+    for bad in ("12", "12345", "abcd", "12 4"):
+        with pytest.raises(ValueError, match="genau 4 Ziffern"):
+            await auth_service.set_pin(AuthTier.PARENT, bad)
 
 
 @pytest.mark.asyncio

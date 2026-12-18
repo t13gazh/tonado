@@ -152,7 +152,16 @@ stage-tonado/
     └── 00-run.sh                # Permissions, Marker-Dateien, cleanup
 ```
 
-> Hinweis: Die Config-Dateien (nginx-Site, mpd.conf, sudoers …) werden in
+> Hinweis: Die nginx-Site ist seit 2026-12-17 **eine** Datei im Repo
+> ([`system/nginx/tonado.conf`](../../system/nginx/tonado.conf)); die Stufe
+> kopiert sie nur noch. Vorher stand sie als Here-Dokument in `install.sh` und
+> ein zweites Mal in der Stufe — die beiden liefen auseinander, die
+> Captive-Portal-Antworten gab es am Ende nur im Image. `update-system.sh`
+> erneuert sie seither ebenfalls (mit `nginx -t` und Rückfall auf die alte
+> Fassung), damit eine Korrektur eine laufende Box erreicht und nicht erst
+> das nächste Image.
+>
+> Die übrigen Config-Dateien (mpd.conf, sudoers …) werden in
 > `03-tonado-config/00-run.sh` zur Bake-Time **geschrieben**, nicht über `files/`
 > abgelegt — pi-gen kopiert `files/` nicht automatisch (nur `config.txt.append`
 > wird in `01-sys-tweaks` explizit ins ROOTFS kopiert). Die AP-Konsolidierung und

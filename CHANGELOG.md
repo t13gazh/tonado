@@ -38,6 +38,9 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ### Verbessert
 
 - **Anmeldung und Hilfe liegen jetzt richtig obenauf.** Beide Flächen waren von Hand gebaut, und keine von ihnen legte die Seite dahinter still: Man konnte mit der Tabulatortaste hinter das Fenster wandern und dort Knöpfe bedienen. Nach dem Schließen der Anmeldung sprang die Tastatur-Auswahl an den Seitenanfang statt zurück zum Knopf, und wer einmal neben das Fenster getippt hatte, bei dem schloss Escape gar nichts mehr. Das übernimmt jetzt der Browser selbst.
+### Verbessert
+
+- **Die Knopfleiste der Ersteinrichtung sieht auf jedem Schritt gleich aus.** Acht Schritte hatten fünfzehn handgebaute Varianten: unterschiedlich hohe Knöpfe, einmal Kleinschrift neben Normalschrift, und ein Schritt setzte seine eigene Aktion unter die Zurück/Weiter-Zeile statt darüber. Jetzt sitzt „Zurück" überall links, die Hauptaktion rechts, und die Aktion des Schritts in einer eigenen Zeile darüber.
 
 ## [0.5.0-beta] — 2026-12-17
 

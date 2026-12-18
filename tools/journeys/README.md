@@ -53,6 +53,13 @@ ab, bevor er zur Bibliothek weitergeht — also eine frische Wegwerf-Datenbank j
 ```bash
 TONADO_DB_PATH=/tmp/blatt.db .venv/Scripts/uvicorn core.main:app --port 8080
 TONADO_APP=http://localhost:5204 node tools/journeys/sheet.mjs
+`wizard-footer.mjs` klickt sich durch die Ersteinrichtung und braucht dafuer eine **frische**
+Wegwerf-Datenbank je Lauf: Der Assistent merkt sich seinen Schritt, ein zweiter Lauf startet also
+mitten drin und misst die ersten Schritte nicht mehr.
+
+```bash
+TONADO_DB_PATH=/tmp/wiz.db .venv/Scripts/uvicorn core.main:app --port 8080
+TONADO_APP=http://localhost:5205 node tools/journeys/wizard-footer.mjs
 ```
 
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.

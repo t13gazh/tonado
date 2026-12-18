@@ -14,6 +14,7 @@
 	import RecoveryWifiStep from '$lib/components/setup/RecoveryWifiStep.svelte';
 	import CompleteStep from '$lib/components/setup/CompleteStep.svelte';
 	import HardwareDoneStep from '$lib/components/setup/HardwareDoneStep.svelte';
+	import WizardFooter from '$lib/components/setup/WizardFooter.svelte';
 	import HelpSheet from '$lib/components/HelpSheet.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { getHelpEntry, type HelpEntry } from '$lib/help/entries';
@@ -473,188 +474,199 @@
 	</div>
 
 	<!-- Fixed bottom navigation -->
-	<div class="shrink-0 px-4 py-3 border-t border-surface-lighter bg-surface">
-		{#if currentStep === 'hardware'}
-			{#if !detectingHardware}
-				<button onclick={nextStep} disabled={backendDown}
-					class="w-full py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-					{t('setup.next')}
-				</button>
-			{/if}
+	{#if currentStep === 'hardware'}
+		<!-- No action while detecting: the empty footer keeps the border and the
+		     content height stable instead of letting the page jump. -->
+		<WizardFooter
+			primary={detectingHardware
+				? undefined
+				: { label: t('setup.next'), onclick: nextStep, disabled: backendDown }}
+		/>
 
-		{:else if currentStep === 'wifi'}
-			<div class="flex gap-3">
-				<button onclick={() => { if (internetMode === 'online') { internetMode = null; capturedWifiSsid = ''; capturedWifiPassword = ''; onClearError(); } else { prevStep(); } }}
-					class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('general.back')}
-				</button>
-				<button onclick={nextStep} disabled={backendDown || internetMode === null || (internetMode === 'online' && !capturedWifiSsid)}
-					class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-					{t('setup.next')}
-				</button>
-			</div>
+	{:else if currentStep === 'wifi'}
+		<WizardFooter
+			back={{
+				label: t('general.back'),
+				onclick: () => {
+					if (internetMode === 'online') {
+						internetMode = null;
+						capturedWifiSsid = '';
+						capturedWifiPassword = '';
+						onClearError();
+					} else {
+						void prevStep();
+					}
+				},
+			}}
+			primary={{
+				label: t('setup.next'),
+				onclick: nextStep,
+				disabled:
+					backendDown ||
+					internetMode === null ||
+					(internetMode === 'online' && !capturedWifiSsid),
+			}}
+		/>
 
-		{:else if currentStep === 'audio'}
-			<div class="flex gap-3">
-				<button onclick={prevStep}
-					class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('general.back')}
-				</button>
-				<button onclick={nextStep} disabled={backendDown}
-					class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-					{t('setup.next')}
-				</button>
-			</div>
+	{:else if currentStep === 'audio'}
+		<WizardFooter
+			back={{ label: t('general.back'), onclick: prevStep }}
+			primary={{ label: t('setup.next'), onclick: nextStep, disabled: backendDown }}
+		/>
 
-		{:else if currentStep === 'buttons'}
-			{#if buttonStep === 'idle'}
-				<div class="flex flex-col gap-2">
-					{#if freeGpios.length > 0}
-						<button onclick={() => buttonStepRef.startSelect()} disabled={backendDown}
-							class="w-full py-3 {hasExistingButtons ? 'bg-surface-light hover:bg-surface-lighter text-text-muted' : 'bg-primary hover:bg-primary-light text-white'} disabled:opacity-40 disabled:cursor-not-allowed rounded-lg font-medium transition-colors">
-							{hasExistingButtons ? t('buttons.rescan') : t('buttons.setup')}
-						</button>
-					{/if}
-					<div class="flex gap-3">
-						<button onclick={prevStep}
-							class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-							{t('general.back')}
-						</button>
-						<button onclick={nextStep}
-							class="flex-1 py-3 {hasExistingButtons ? 'bg-primary hover:bg-primary-light text-white' : freeGpios.length > 0 ? 'bg-surface-light hover:bg-surface-lighter text-text-muted' : 'bg-primary hover:bg-primary-light text-white'} rounded-lg font-medium transition-colors">
-							{hasExistingButtons ? t('setup.next') : t('buttons.skip')}
-						</button>
-					</div>
-				</div>
-			{:else if buttonStep === 'select'}
-				<div class="flex gap-3">
-					<button onclick={() => buttonStepRef.cancelScan()}
-						class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-						{t('general.back')}
-					</button>
-					<button onclick={() => buttonStepRef.startScan()} disabled={backendDown}
-						class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-						{t('buttons.start_scan')}
-					</button>
-				</div>
-			{:else if buttonStep === 'scanning'}
-				<div class="flex gap-3">
-					<button onclick={() => buttonStepRef.cancelScan()}
-						class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-						{t('general.cancel')}
-					</button>
-					{#if !error && buttonStepRef?.canSkipCurrent()}
-						<button onclick={() => buttonStepRef.skipCurrent()}
-							class="flex-1 py-3 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-							{t('setup.skip')}
-						</button>
-					{/if}
-				</div>
-			{:else if buttonStep === 'done'}
-				<div class="flex gap-3">
-					<button onclick={() => buttonStepRef.cancelScan()}
-						class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-						{t('general.back')}
-					</button>
-					<button onclick={async () => { if (buttonStepRef.isDirty()) await buttonStepRef.save(); await nextStep(); }} disabled={backendDown}
-						class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-						{t('setup.next')}
-					</button>
-				</div>
-			{:else if buttonStep === 'testing'}
-				<button onclick={() => buttonStepRef.stopTest()}
-					class="w-full py-3 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('buttons.test_stop')}
-				</button>
-			{/if}
-
-		{:else if currentStep === 'card'}
-			{#if cardStep === 'intro'}
-				<div class="flex flex-col gap-2">
-					{#if hasRfid}
-						<button onclick={() => cardStepRef.startCardScan()} disabled={backendDown}
-							class="w-full py-3 {existingCardCount > 0 ? 'bg-surface-light hover:bg-surface-lighter text-text-muted' : 'bg-primary hover:bg-primary-light text-white'} disabled:opacity-40 disabled:cursor-not-allowed rounded-lg font-medium transition-colors">
-							{existingCardCount > 0 ? t('setup.card_add_more') : t('setup.card_setup')}
-						</button>
-					{/if}
-					<div class="flex gap-3">
-						<button onclick={prevStep}
-							class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-							{t('general.back')}
-						</button>
-						<button onclick={async () => { try { await setupApi.firstCardDone(); } catch {} await nextStep(); }}
-							class="flex-1 py-3 {hasRfid && existingCardCount === 0 ? 'bg-surface-light hover:bg-surface-lighter text-text-muted' : 'bg-primary hover:bg-primary-light text-white'} rounded-lg font-medium transition-colors">
-							{hasRfid && existingCardCount === 0 ? t('setup.card_skip') : t('setup.next')}
-						</button>
-					</div>
-				</div>
-			{:else if cardStep === 'scan'}
-				<button onclick={() => cardStepRef.cancelScan()}
-					class="w-full py-3 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('general.cancel')}
-				</button>
-			{:else if cardStep === 'content'}
-				<div class="flex gap-3">
-					<button onclick={() => { cardStep = 'intro'; }}
-						class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-						{t('general.back')}
-					</button>
-					<button onclick={() => cardStepRef.saveCard()} disabled={!cardStepRef?.canSave()}
-						class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-50 text-white rounded-lg font-medium transition-colors">
-						{t('wizard.next')}
-					</button>
-				</div>
-			{:else if cardStep === 'done'}
-				<div class="flex flex-col gap-2">
-					<button onclick={async () => { try { await setupApi.firstCardDone(); } catch {} await nextStep(); }}
-						class="w-full py-3 bg-primary hover:bg-primary-light text-white rounded-lg font-medium transition-colors">
-						{t('setup.next')}
-					</button>
-					<button onclick={() => { existingCardCount++; cardStepRef.resetForNewCard(); }}
-						class="w-full py-2.5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-						{t('card.add')}
-					</button>
-				</div>
-			{/if}
-
-		{:else if currentStep === 'pin'}
-			<div class="flex gap-3">
-				<button onclick={prevStep}
-					class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('general.back')}
-				</button>
-				<button onclick={async () => { if (pinSaved) { await nextStep(); } else { await pinStepRef.submit(); } }}
-					disabled={backendDown}
-					class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-					{pinSaved ? t('setup.next') : t('general.save')}
-				</button>
-			</div>
-
-		{:else if currentStep === 'recovery'}
-			<div class="flex gap-3">
-				<button onclick={prevStep}
-					class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('general.back')}
-				</button>
-				<button onclick={async () => { if (recoverySaved) { await nextStep(); } else { await recoveryStepRef.submit(); } }}
-					disabled={backendDown}
-					class="flex-1 py-3 bg-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors">
-					{recoverySaved ? t('setup.next') : t('setup.recovery_save')}
-				</button>
-			</div>
-
-		{:else if currentStep === 'complete'}
-			<!-- CompleteStep drives its own finalisation flow (test-wifi →
-			     poll → confirm-complete → redirect). Page-level nav only
-			     offers a way back; the primary action lives inside the step. -->
-			<div class="flex gap-3">
-				<button onclick={prevStep}
-					class="py-3 px-5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-					{t('general.back')}
-				</button>
-			</div>
+	{:else if currentStep === 'buttons'}
+		{#if buttonStep === 'idle'}
+			<WizardFooter
+				action={freeGpios.length > 0
+					? {
+							label: hasExistingButtons ? t('buttons.rescan') : t('buttons.setup'),
+							onclick: () => buttonStepRef.startSelect(),
+							disabled: backendDown,
+							variant: hasExistingButtons ? 'secondary' : 'primary',
+						}
+					: undefined}
+				back={{ label: t('general.back'), onclick: prevStep }}
+				primary={{
+					label: hasExistingButtons ? t('setup.next') : t('buttons.skip'),
+					onclick: nextStep,
+					variant: !hasExistingButtons && freeGpios.length > 0 ? 'secondary' : 'primary',
+				}}
+			/>
+		{:else if buttonStep === 'select'}
+			<WizardFooter
+				back={{ label: t('general.back'), onclick: () => buttonStepRef.cancelScan() }}
+				primary={{
+					label: t('buttons.start_scan'),
+					onclick: () => buttonStepRef.startScan(),
+					disabled: backendDown,
+				}}
+			/>
+		{:else if buttonStep === 'scanning'}
+			<WizardFooter
+				back={{ label: t('general.cancel'), onclick: () => buttonStepRef.cancelScan() }}
+				primary={!error && buttonStepRef?.canSkipCurrent()
+					? {
+							label: t('setup.skip'),
+							onclick: () => buttonStepRef.skipCurrent(),
+							variant: 'secondary',
+						}
+					: undefined}
+			/>
+		{:else if buttonStep === 'done'}
+			<WizardFooter
+				back={{ label: t('general.back'), onclick: () => buttonStepRef.cancelScan() }}
+				primary={{
+					label: t('setup.next'),
+					onclick: async () => {
+						if (buttonStepRef.isDirty()) await buttonStepRef.save();
+						await nextStep();
+					},
+					disabled: backendDown,
+				}}
+			/>
+		{:else if buttonStep === 'testing'}
+			<WizardFooter
+				primary={{
+					label: t('buttons.test_stop'),
+					onclick: () => buttonStepRef.stopTest(),
+					variant: 'secondary',
+				}}
+			/>
 		{/if}
-	</div>
+
+	{:else if currentStep === 'card'}
+		{#if cardStep === 'intro'}
+			<WizardFooter
+				action={hasRfid
+					? {
+							label: existingCardCount > 0 ? t('setup.card_add_more') : t('setup.card_setup'),
+							onclick: () => cardStepRef.startCardScan(),
+							disabled: backendDown,
+							variant: existingCardCount > 0 ? 'secondary' : 'primary',
+						}
+					: undefined}
+				back={{ label: t('general.back'), onclick: prevStep }}
+				primary={{
+					label: hasRfid && existingCardCount === 0 ? t('setup.card_skip') : t('setup.next'),
+					onclick: async () => {
+						try {
+							await setupApi.firstCardDone();
+						} catch {}
+						await nextStep();
+					},
+					variant: hasRfid && existingCardCount === 0 ? 'secondary' : 'primary',
+				}}
+			/>
+		{:else if cardStep === 'scan'}
+			<WizardFooter
+				primary={{
+					label: t('general.cancel'),
+					onclick: () => cardStepRef.cancelScan(),
+					variant: 'secondary',
+				}}
+			/>
+		{:else if cardStep === 'content'}
+			<WizardFooter
+				back={{ label: t('general.back'), onclick: () => { cardStep = 'intro'; } }}
+				primary={{
+					label: t('setup.next'),
+					onclick: () => cardStepRef.saveCard(),
+					disabled: !cardStepRef?.canSave(),
+				}}
+			/>
+		{:else if cardStep === 'done'}
+			<WizardFooter
+				action={{
+					label: t('card.add'),
+					onclick: () => {
+						existingCardCount++;
+						cardStepRef.resetForNewCard();
+					},
+				}}
+				primary={{
+					label: t('setup.next'),
+					onclick: async () => {
+						try {
+							await setupApi.firstCardDone();
+						} catch {}
+						await nextStep();
+					},
+				}}
+			/>
+		{/if}
+
+	{:else if currentStep === 'pin'}
+		<WizardFooter
+			back={{ label: t('general.back'), onclick: prevStep }}
+			primary={{
+				label: pinSaved ? t('setup.next') : t('general.save'),
+				onclick: async () => {
+					if (pinSaved) await nextStep();
+					else await pinStepRef.submit();
+				},
+				disabled: backendDown,
+			}}
+		/>
+
+	{:else if currentStep === 'recovery'}
+		<WizardFooter
+			back={{ label: t('general.back'), onclick: prevStep }}
+			primary={{
+				label: recoverySaved ? t('setup.next') : t('setup.recovery_save'),
+				onclick: async () => {
+					if (recoverySaved) await nextStep();
+					else await recoveryStepRef.submit();
+				},
+				disabled: backendDown,
+			}}
+		/>
+
+	{:else if currentStep === 'complete'}
+		<!-- CompleteStep drives its own finalisation flow (test-wifi ->
+		     poll -> confirm-complete -> redirect). Page-level nav only
+		     offers a way back; the primary action lives inside the step. -->
+		<WizardFooter back={{ label: t('general.back'), onclick: prevStep }} />
+	{/if}
 </div>
 
 <HelpSheet bind:open={helpOpen} entry={helpEntry} onClose={() => { helpOpen = false; }} />

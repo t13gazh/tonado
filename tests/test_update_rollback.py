@@ -302,22 +302,16 @@ def test_the_unit_hands_over_to_the_rollback() -> None:
     assert "StartLimitBurst=5" in unit
 
 
-def test_both_install_paths_write_the_same_unit_keys() -> None:
-    """install.sh writes tonado.service from a heredoc of its own.
-
-    Two sources for one unit drift apart silently, and the one that drifts is
-    the one nobody looks at. These keys decide whether the rollback exists at
-    all, so they are compared.
+def test_the_installer_installs_that_very_unit() -> None:
+    """install.sh used to write a heredoc copy of the unit, so these keys
+    existed twice and could drift apart silently — and the copy that drifts is
+    the one nobody looks at. It now installs ``system/tonado.service`` itself
+    (see tests/test_service_user_placeholder.py), which is what keeps the keys
+    equal; a second heredoc would bring the drift back.
     """
-    repo_unit = (REPO / "system" / "tonado.service").read_text(encoding="utf-8")
     installer = (REPO / "system" / "install.sh").read_text(encoding="utf-8")
-    for key in (
-        "StartLimitIntervalSec=300",
-        "StartLimitBurst=5",
-        "OnFailure=tonado-rollback.service",
-    ):
-        assert key in repo_unit
-        assert key in installer, f"install.sh never writes {key}"
+    assert "<<SERVICE" not in installer, "install.sh writes its own unit again"
+    assert '"$TONADO_DIR/system/tonado.service"' in installer
 
 
 def test_the_rollback_unit_is_never_enabled() -> None:

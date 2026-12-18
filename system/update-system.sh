@@ -92,8 +92,24 @@ done
 for u in "${UNITS[@]}"; do
     # Real copies, never symlinks into the checkout: a symlinked unit is
     # editable by whoever owns the target.
+    #
+    # tonado.service names the service user as %TONADO_USER%. Before that
+    # placeholder existed this file said "pi" outright, so an app update
+    # overwrote the unit install.sh had generated for a differently named user
+    # and left the box with a service it could not start. The name comes from
+    # the owner of the installation, never from an argument, same as sudoers
+    # above. A copy that still held the placeholder would be just as dead, so
+    # it is checked before it replaces the running unit.
+    sed "s/%TONADO_USER%/${TONADO_USER}/g" "$SRC/$u" > "$UNIT_DIR/.$u.new"
+    if grep -q '%TONADO_USER%' "$UNIT_DIR/.$u.new"; then
+        rm -f "$UNIT_DIR/.$u.new"
+        echo "ERROR: $u still contains %TONADO_USER% — aborting, unit untouched." >&2
+        exit 1
+    fi
+    chown root:root "$UNIT_DIR/.$u.new"
+    chmod 644 "$UNIT_DIR/.$u.new"
     rm -f "$UNIT_DIR/$u"
-    install -o root -g root -m 644 "$SRC/$u" "$UNIT_DIR/$u"
+    mv -f "$UNIT_DIR/.$u.new" "$UNIT_DIR/$u"
 done
 
 install -o root -g root -m 0440 "$SUDOERS_TMP" /etc/sudoers.d/tonado
@@ -144,6 +160,28 @@ else
         rm -f "$NGINX_SITE"
         echo "ERROR: new nginx site fails nginx -t — removed again." >&2
     fi
+fi
+
+# Boxes installed before the settings directory was created with 700 still
+# have it world-readable (755, database 644) — and the mpd user is a member of
+# the service user's group, so any other program on the box reads the parent
+# PIN hash, the WiFi password and this box's token secret. New installations
+# and new images already get 700/600; nothing ever tightened the existing ones.
+#
+# Links are skipped, never followed: /opt/tonado belongs to the service user,
+# and a chmod through a link would be root relaxing a file of that user's
+# choosing.
+CONFIG_DIR=/opt/tonado/config
+if [ -L "$CONFIG_DIR" ]; then
+    echo "WARNING: $CONFIG_DIR is a link — permissions left untouched." >&2
+elif [ -d "$CONFIG_DIR" ]; then
+    chmod 700 "$CONFIG_DIR"
+    for name in tonado.db tonado.db-wal tonado.db-shm; do
+        if [ -f "$CONFIG_DIR/$name" ] && [ ! -L "$CONFIG_DIR/$name" ]; then
+            chmod 600 "$CONFIG_DIR/$name"
+        fi
+    done
+    echo "OK: settings directory is private (700, database 600)."
 fi
 
 systemctl daemon-reload

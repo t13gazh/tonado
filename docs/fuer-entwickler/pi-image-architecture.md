@@ -161,7 +161,18 @@ stage-tonado/
 > Fassung), damit eine Korrektur eine laufende Box erreicht und nicht erst
 > das nächste Image.
 >
-> Die übrigen Config-Dateien (mpd.conf, sudoers …) werden in
+> Dasselbe galt für `tonado.service`: Die Datei im Repo nannte den Benutzer
+> „pi" fest, `install.sh` schrieb daneben eine eigene Fassung mit dem wirklich
+> installierenden Benutzer — und `update-system.sh` überschrieb die beim
+> nächsten App-Update mit der Repo-Fassung. Eine Box mit anderem Benutzernamen
+> stand danach ohne lauffähigen Dienst da. Seit 2026-12-18 trägt die Unit
+> `%TONADO_USER%` (wie das sudoers-Drop-in daneben); die drei Installationswege
+> setzen den Namen ein — Image „pi", `update-system.sh` den Eigentümer von
+> `/opt/tonado`, `install.sh` den installierenden Benutzer — und jeder weist
+> eine Kopie ab, in der der Platzhalter übrig blieb. Belegt in
+> `tests/test_service_user_placeholder.py`.
+>
+> > Die übrigen Config-Dateien (mpd.conf, sudoers …) werden in
 > `03-tonado-config/00-run.sh` zur Bake-Time **geschrieben**, nicht über `files/`
 > abgelegt — pi-gen kopiert `files/` nicht automatisch (nur `config.txt.append`
 > wird in `01-sys-tweaks` explizit ins ROOTFS kopiert). Die AP-Konsolidierung und

@@ -47,6 +47,7 @@ export default {
 	'content.playlist_new': 'Neue Playlist',
 	'content.playlist_name': 'Playlist-Name',
 	'content.playlist_empty': 'Noch keine Playlisten erstellt',
+	'content.playlist_empty_hint': 'Lege oben eine Playlist an und füge ihr deine Ordner hinzu.',
 
 	// Figuren (Cards)
 	'card.title': 'Figuren',
@@ -448,11 +449,13 @@ export default {
 	'library.sort_duration': 'Spieldauer',
 	'library.sort_episodes': 'Folgen',
 	'library.no_stations': 'Noch keine Radiosender.',
+	'library.no_stations_hint': 'Füge oben einen Sender mit Namen und Adresse hinzu.',
 	'library.station_kinder': 'Kindersender',
 	'library.station_general': 'Radio',
 	'library.station_custom': 'Eigener Sender',
 	'library.delete_station': 'Sender löschen',
 	'library.no_podcasts': 'Noch keine Podcasts hinzugefügt.',
+	'library.no_podcasts_hint': 'Füge oben die Adresse eines Podcasts hinzu, dann erscheinen hier alle Folgen.',
 	'library.episodes': '{count} Folgen',
 	'library.no_episodes': 'Keine Folgen verfügbar.',
 	'library.delete_podcast': 'Podcast löschen',

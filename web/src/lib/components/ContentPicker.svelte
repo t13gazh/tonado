@@ -8,6 +8,7 @@
 	} from '$lib/api';
 	import { formatDuration, capitalize } from '$lib/utils';
 	import Spinner from '$lib/components/Spinner.svelte';
+	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { onMount } from 'svelte';
 
 	interface Props {
@@ -180,7 +181,7 @@
 				</div>
 			{/each}
 			{#if folders.length === 0}
-				<p class="text-sm text-text-muted py-4 text-center">{t('library.empty')}</p>
+				<EmptyState title={t('library.empty')} compact />
 			{/if}
 		</div>
 
@@ -206,7 +207,7 @@
 				</div>
 			{/each}
 			{#if radioStations.length === 0}
-				<p class="text-sm text-text-muted py-4 text-center">{t('content_picker.no_stations')}</p>
+				<EmptyState title={t('content_picker.no_stations')} compact />
 			{/if}
 		</div>
 
@@ -253,7 +254,7 @@
 				</div>
 			{/each}
 			{#if podcastList.length === 0}
-				<p class="text-sm text-text-muted py-4 text-center">{t('content_picker.no_podcasts')}</p>
+				<EmptyState title={t('content_picker.no_podcasts')} compact />
 			{/if}
 		</div>
 
@@ -279,7 +280,7 @@
 				</div>
 			{/each}
 			{#if playlists.length === 0}
-				<p class="text-sm text-text-muted py-4 text-center">{t('content.playlist_empty')}</p>
+				<EmptyState title={t('content.playlist_empty')} compact />
 			{/if}
 		</div>
 

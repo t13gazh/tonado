@@ -39,6 +39,14 @@ aus, als fehle der Dialog.
 `slider.mjs` meldet sich selbst an (Eltern-PIN `4711`) und misst die Trefferfläche, indem er
 **klickt** statt rechnet: `getComputedStyle` am Pseudo-Element liefert in Chromium die Werte des
 Host-Elements, eine Messung der Balkenhöhe wäre also wertlos.
+`empty-state.mjs` braucht eine **leere** Box: eigene Wegwerf-Datenbank, leeres Musikverzeichnis, und
+er löscht die fünf Beispielsender selbst, die die Box beim ersten Start anlegt. Ohne das zeigt der
+Radio-Reiter Inhalte und der Weg prüft dort nichts:
+
+```bash
+TONADO_DB_PATH=/tmp/leer.db TONADO_MEDIA_DIR=/tmp/leer-media .venv/Scripts/uvicorn core.main:app --port 8081
+TONADO_API=http://127.0.0.1:8081 TONADO_APP=http://localhost:5203 node tools/journeys/empty-state.mjs
+```
 
 Den Browser findet `../browser.mjs` selbst; sonst `TONADO_PLAYWRIGHT` setzen.
 

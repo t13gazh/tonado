@@ -2,6 +2,7 @@
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
+	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type RadioStation } from '$lib/api';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
@@ -176,13 +177,11 @@
 	</div>
 {/if}
 {#if stations.length === 0}
-	<div class="text-center py-12 text-text-muted text-sm">{t('library.no_stations')}</div>
+	<EmptyState title={t('library.no_stations')} body={t('library.no_stations_hint')} />
 {:else if sortedStations.length === 0}
 	<!-- Empty state when a search query filters everything out; distinct from
 	     the "no stations at all" state above. -->
-	<div class="text-center py-12 text-text-muted">
-		<p class="text-sm">{t('library.search_no_results', { query: searchQuery })}</p>
-	</div>
+	<EmptyState title={t('library.search_no_results', { query: searchQuery })} />
 {:else}
 	<div class="flex flex-col gap-2">
 		{#each sortedStations as station (station.id)}

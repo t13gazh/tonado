@@ -2,6 +2,7 @@
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
+	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type PodcastInfo } from '$lib/api';
 	import { getPlayerState } from '$lib/stores/player.svelte';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
@@ -211,12 +212,10 @@
 	</div>
 {/if}
 {#if podcasts.length === 0}
-	<div class="text-center py-12 text-text-muted text-sm">{t('library.no_podcasts')}</div>
+	<EmptyState title={t('library.no_podcasts')} body={t('library.no_podcasts_hint')} />
 {:else if sortedPodcasts.length === 0}
 	<!-- Search filtered out every podcast; distinct from the "no podcasts at all" state. -->
-	<div class="text-center py-12 text-text-muted">
-		<p class="text-sm">{t('library.search_no_results', { query: searchQuery })}</p>
-	</div>
+	<EmptyState title={t('library.search_no_results', { query: searchQuery })} />
 {:else}
 	<div class="flex flex-col gap-2">
 		{#each sortedPodcasts as podcast (podcast.id)}

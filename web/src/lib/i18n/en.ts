@@ -47,6 +47,7 @@ export default {
 	'content.playlist_new': 'New playlist',
 	'content.playlist_name': 'Playlist name',
 	'content.playlist_empty': 'No playlists created yet',
+	'content.playlist_empty_hint': 'Create a playlist above and add your folders to it.',
 
 	// Figures (Cards)
 	'card.title': 'Figures',
@@ -449,11 +450,13 @@ export default {
 	'library.sort_duration': 'Duration',
 	'library.sort_episodes': 'Episodes',
 	'library.no_stations': 'No radio stations yet.',
+	'library.no_stations_hint': 'Add a station above with its name and address.',
 	'library.station_kinder': 'Kids stations',
 	'library.station_general': 'Radio',
 	'library.station_custom': 'Custom station',
 	'library.delete_station': 'Delete station',
 	'library.no_podcasts': 'No podcasts added yet.',
+	'library.no_podcasts_hint': 'Add a podcast address above and all its episodes show up here.',
 	'library.episodes': '{count} episodes',
 	'library.no_episodes': 'No episodes available.',
 	'library.delete_podcast': 'Delete podcast',

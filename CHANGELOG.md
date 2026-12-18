@@ -28,6 +28,10 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Die drei Lautstärke-Regler lassen sich endlich treffen.** Sie waren acht Pixel hoch — ein Fünftel dessen, was ein Finger braucht —, weil bei einem Schieberegler der sichtbare Balken das Element selbst ist. Jetzt ist die Fläche 44 Pixel hoch, der Balken sieht aber unverändert aus. Nachgemessen im Browser: Ein Tipp drei Pixel unter der Oberkante bewegt den Regler, vorher war dort nichts.
 - **Ein Regler speichert nur noch, wenn sich etwas geändert hat.** Ein Zug schickte bisher zwei Anfragen an die Box und zeigte zweimal „Gespeichert"; ein Tipp, der den Regler gar nicht bewegte, schickte eine. Gemessen im Browser: jetzt eine beim Zug, keine beim Tipp.
 - **Zwei der Regler hatten gar keinen Namen.** Die Überschrift darüber gehörte nicht zum Bedienelement, wer sich die Oberfläche vorlesen lässt, hörte „Schieberegler" ohne zu erfahren, wofür. Jetzt heißen sie „Maximale Lautstärke" und „Lautstärke beim Start".
+### Verbessert
+
+- **Die Eingabefelder in den Einstellungen haben eine Beschriftung, die bleibt.** Vier Felder (Anmelde-PIN, Einschlafminuten, Eltern-PIN, Experten-PIN) kommen jetzt aus einem gemeinsamen Baustein: Die Beschriftung steht dauerhaft daneben und gehört technisch zum Feld, Hinweise und Fehlermeldungen ebenso — wer sich die Oberfläche vorlesen lässt, hört jetzt, worum es geht. Alle vier waren außerdem rund 36 Pixel hoch und sind jetzt mindestens 44.
+- **Ein Fehler beim Anmelden steht am Feld.** Vorher stand er darunter, lose im Block.
 
 ## [0.5.0-beta] — 2026-12-17
 

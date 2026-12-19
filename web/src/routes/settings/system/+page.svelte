@@ -41,6 +41,7 @@
 	let gyroCalibrated = $state(false);
 	// The hidden input behind the "Sicherung einspielen" button.
 	let backupFileInput = $state<HTMLInputElement | null>(null);
+	let importing = $state(false);
 
 	// Guard against state updates after the component has unmounted. The update
 	// flow polls asynchronously for several minutes — navigating away should
@@ -379,6 +380,7 @@
 	}
 
 	async function handleBackupImport(e: Event) {
+		if (importing) return;
 		const input = e.target as HTMLInputElement;
 		const file = input.files?.[0];
 		// Clear the picker either way, so picking the same file again still
@@ -397,6 +399,13 @@
 		});
 		if (!ok) return;
 
+		// The same waiting state as restart and shut down (UI-GUIDELINES 0.5.0):
+		// restoring rewrites every figure and every setting, and the page behind
+		// it must not be touched while it runs. It also closes the hole that a
+		// second click opened -- the button stayed live, and picking the same
+		// file again restored twice.
+		importing = true;
+		busy = { title: t('system.busy_restore_title'), hint: t('system.busy_restore_hint'), tone: 'busy' };
 		try {
 			const result = await systemApi.importBackup(file);
 			if (result.imported) {
@@ -417,6 +426,9 @@
 				err instanceof ApiError && err.userMessage
 					? err.userMessage
 					: t('system.backup_import_failed');
+		} finally {
+			busy = null;
+			importing = false;
 		}
 	}
 </script>
@@ -650,7 +662,9 @@
 					     this pair the same button instead of one shared component and
 					     one hand-written twin. -->
 					<div class="flex-1">
-						<Button full onclick={() => backupFileInput?.click()}>{t('system.backup_import')}</Button>
+						<Button full disabled={importing} onclick={() => backupFileInput?.click()}>
+							{t('system.backup_import')}
+						</Button>
 					</div>
 					<input
 						bind:this={backupFileInput}

@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { ApiError, setupApi, player, type HardwareAudioOutput } from '$lib/api';
+	import Button from '$lib/components/ui/Button.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
 
 	interface Props {
@@ -24,9 +27,17 @@
 	// Set when the box explains the failure itself (409: music is playing).
 	// A generic "did not work" there reads as a broken output.
 	let testError = $state('');
+	// The timer that clears a success message. Held, because without the
+	// handle the timer of one attempt wipes out the result of the next:
+	// success at t=0 (4 s), another press at t=3 s, and at t=4 s the old
+	// timer clears the fresh message.
+	let clearTimer: ReturnType<typeof setTimeout> | null = null;
+
+	onDestroy(() => { if (clearTimer) clearTimeout(clearTimer); });
 
 	async function testAudio() {
 		if (!selectedDevice) return;
+		if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
 		testing = true;
 		testResult = null;
 		testError = '';
@@ -38,8 +49,13 @@
 			testError = err instanceof ApiError && err.status === 409 ? err.userMessage : '';
 		} finally {
 			testing = false;
-			// Clear result after 3 seconds — a sentence takes longer to read.
-			setTimeout(() => { testResult = null; testError = ''; }, testError ? 6000 : 3000);
+			// Success fades, a failure does not: it names something to do
+			// ("stop the music and test again"), and whoever is looking at the
+			// box instead of the phone would never read it. It goes away with
+			// the next press, which clears it above.
+			if (testResult === 'success') {
+				clearTimer = setTimeout(() => { testResult = null; clearTimer = null; }, 4000);
+			}
 		}
 	}
 
@@ -117,17 +133,11 @@
 
 	{#if selectedDevice}
 		<div class="flex flex-col items-center gap-2">
-			<button
-				onclick={testAudio}
-				disabled={testing}
-				aria-label={t('setup.audio_test')}
-				class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-surface-light text-text hover:bg-surface-lighter disabled:opacity-50"
-			>
+			<!-- The shared button: 44 px, one hover state, one spinner. The
+			     aria-label it used to carry only repeated the text beside it. -->
+			<Button variant="secondary" onclick={testAudio} disabled={testing}>
 				{#if testing}
-					<svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-						<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-						<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-					</svg>
+					<Spinner size="sm" />
 				{:else}
 					<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 						<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -135,12 +145,16 @@
 					</svg>
 				{/if}
 				{t('setup.audio_test')}
-			</button>
-			{#if testResult === 'success'}
-				<span class="text-sm text-green-400">{t('setup.audio_test_ok')}</span>
-			{:else if testResult === 'error'}
-				<span class="text-sm text-red-400">{testError || t('setup.audio_test_fail')}</span>
-			{/if}
+			</Button>
+			<!-- Always in the tree, so a screen reader announces the result when
+			     it appears; min-h keeps the layout from jumping. -->
+			<p role="status" aria-live="polite" aria-atomic="true" class="min-h-5 text-sm text-center">
+				{#if testResult === 'success'}
+					<span class="text-green-400">{t('setup.audio_test_ok')}</span>
+				{:else if testResult === 'error'}
+					<span class="text-red-400">{testError || t('setup.audio_test_fail')}</span>
+				{/if}
+			</p>
 
 			<!-- Warm "no sound yet" reassurance — a first-time DAC overlay or a
 			     hardware swap only produces sound after the final reboot. -->

@@ -13,7 +13,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
-- **Die Tonprobe im Einrichtungs-Assistenten sagt, wenn gerade Musik läuft.** Spielte die Box, scheiterte die Probe mit einer Pauschalmeldung, und der Ausgang sah defekt aus — beim zweiten Versuch ging es dann. Jetzt steht dort, was zu tun ist: Wiedergabe anhalten und noch einmal testen.
+- **Die Tonprobe im Einrichtungs-Assistenten sagt, wenn gerade Musik läuft.** Spielte die Box, scheiterte die Probe mit einer Pauschalmeldung, und der Ausgang sah defekt aus — beim zweiten Versuch ging es dann. Jetzt steht dort, was zu tun ist: Wiedergabe anhalten und noch einmal testen. Diese Meldung bleibt jetzt stehen, bis man es erneut versucht — sie verlangt ja eine Handlung; die Erfolgsmeldung verschwindet weiterhin von selbst.
 
 ## [0.6.0-beta] — 2026-12-18
 

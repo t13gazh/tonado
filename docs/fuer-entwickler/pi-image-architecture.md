@@ -172,7 +172,7 @@ stage-tonado/
 > eine Kopie ab, in der der Platzhalter übrig blieb. Belegt in
 > `tests/test_service_user_placeholder.py`.
 >
-> > Die übrigen Config-Dateien (mpd.conf, sudoers …) werden in
+> Die übrigen Config-Dateien (mpd.conf, sudoers …) werden in
 > `03-tonado-config/00-run.sh` zur Bake-Time **geschrieben**, nicht über `files/`
 > abgelegt — pi-gen kopiert `files/` nicht automatisch (nur `config.txt.append`
 > wird in `01-sys-tweaks` explizit ins ROOTFS kopiert). Die AP-Konsolidierung und

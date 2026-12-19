@@ -63,6 +63,23 @@ zwischen „Figur ist nicht eingerichtet" und „Box ist kaputt" (PO 2026-12-16)
 Schalter dafür (PO 2026-12-18). Weiterhin stumm bleiben: WLAN weg, Update läuft, allgemeine Fehler —
 die gehören ins Handy.
 
+### 1.5a Was `Button` bewusst nicht abdeckt
+
+Vier Arten von Bedienelementen bleiben von Hand geschrieben, und zwar immer mit einem Kommentar an
+der Stelle, der auf diesen Abschnitt verweist:
+
+- **Zeilen**, die sich wie Text lesen (ein Ordner, ein Sender, eine Episode). Ein 44-px-Rechteck
+  mit Rahmen in jeder Listenzeile wäre eine andere Oberfläche.
+- **Pillen mit Auswahlzustand** — die gehören zu `Segmented`.
+- **Reine Symbolflächen in Zeilen** (Abspiel-Kreis, Chevron, Kreuz). `Button` gibt ihnen eine
+  Innenabstands-Breite, die ihre heutige Trefferfläche verkleinern würde.
+- **Knöpfe, die eine Referenz auf ihr eigenes DOM-Element brauchen** (Fokus im Sitzungs-Dialog).
+  Ein Baustein kann keine herausgeben.
+
+Alles andere geht durch `Button`. Stand 2026-12-18: 83 handgebaute Flächen in 26 Dateien, gemessen
+mit `node tools/check-button-usage.mjs` — die Zahl darf nur fallen, der Wächter meldet jeden
+Anstieg.
+
 ### 1.6 Nichts verstecken
 
 Funktionen bleiben sichtbar, auch wenn sie eine PIN brauchen. Die Anmeldung kommt bei der Interaktion,

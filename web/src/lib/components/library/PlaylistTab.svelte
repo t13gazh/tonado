@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
+	import Button from '$lib/components/ui/Button.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { library, playlistsApi, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
@@ -216,9 +217,11 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showNewPlaylist}
-		<button onclick={() => (showNewPlaylist = false)} class="text-sm text-text-muted">{t('content.close_form')}</button>
+		<Button variant="ghost" onclick={() => (showNewPlaylist = false)}>{t('content.close_form')}</Button>
 	{:else}
-		<button onclick={() => requireAuth(() => { showNewPlaylist = true; })} class="text-sm text-primary font-medium">+ {t('content.playlist_new')}</button>
+		<Button variant="link" onclick={() => requireAuth(() => { showNewPlaylist = true; })}>
+			+ {t('content.playlist_new')}
+		</Button>
 	{/if}
 	<SortSelect
 		label={t('library.sort_label')}
@@ -230,7 +233,7 @@
 {#if showNewPlaylist}
 	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">
 		<input type="text" bind:value={newPlaylistName} placeholder={t('content.playlist_name')} class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" onkeydown={(e) => e.key === 'Enter' && requireAuth(createPlaylist)} />
-		<button onclick={() => requireAuth(createPlaylist)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('general.save')}</button>
+		<Button onclick={() => requireAuth(createPlaylist)}>{t('general.save')}</Button>
 	</div>
 {/if}
 {#if allPlaylists.length === 0}
@@ -254,6 +257,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt title={pl.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => togglePlaylist(pl.id)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{pl.name}</p>
 						<p class="text-xs text-text-muted">{t('library.entries', { count: pl.item_count })}{pl.duration_seconds ? ` · ${formatDuration(pl.duration_seconds)}` : ''}</p>
@@ -277,15 +281,20 @@
 										class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
 									/>
 									<div class="flex gap-2 justify-end">
-										<button onclick={cancelRename} class="min-h-11 px-3 text-sm text-text-muted">{t('general.cancel')}</button>
-										<button onclick={() => requireAuth(() => submitRename(pl))} disabled={!renameValue.trim()} class="min-h-11 px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
+										<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
+										<Button
+											onclick={() => requireAuth(() => submitRename(pl))}
+											disabled={!renameValue.trim()}
+										>
+											{t('general.save')}
+										</Button>
 									</div>
 								</div>
 							{:else}
-								<button onclick={() => requireAuth(() => startRename(pl))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-11">
+								<Button variant="ghost" size="sm" onclick={() => requireAuth(() => startRename(pl))}>
 									<Icon name="edit" size={14} />
 									{t('library.playlist_rename')}
-								</button>
+								</Button>
 							{/if}
 						</div>
 						<div class="py-2">
@@ -295,7 +304,9 @@
 										<p class="text-[10px] text-text-muted uppercase tracking-wider">{t('library.select_folder')}</p>
 										<div class="flex flex-wrap gap-1">
 											{#each folders as f}
-												<button onclick={() => { newItemPath = f.path; newItemTitle = f.name; }}
+												<!-- A pill with a selected state, which Button
+											     deliberately does not cover (see its note). -->
+											<button onclick={() => { newItemPath = f.path; newItemTitle = f.name; }}
 													class="px-2 py-1 rounded text-xs transition-colors {newItemPath === f.path ? 'bg-primary text-white' : 'bg-surface-lighter text-text-muted hover:text-text'}"
 												>{f.name}</button>
 											{/each}
@@ -304,12 +315,22 @@
 									<input type="text" bind:value={newItemPath} placeholder={t('library.manual_path')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
 									<input type="text" bind:value={newItemTitle} placeholder={t('library.display_name_placeholder')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
 									<div class="flex gap-2 justify-end">
-										<button onclick={() => (showAddItem = false)} class="text-xs text-text-muted">{t('general.cancel')}</button>
-										<button onclick={() => requireAuth(addPlaylistItem)} disabled={!newItemPath.trim()} class="px-3 py-1 bg-primary disabled:opacity-30 text-white rounded text-xs">{t('general.save')}</button>
+										<Button variant="ghost" size="sm" onclick={() => (showAddItem = false)}>
+											{t('general.cancel')}
+										</Button>
+										<Button
+											size="sm"
+											onclick={() => requireAuth(addPlaylistItem)}
+											disabled={!newItemPath.trim()}
+										>
+											{t('general.save')}
+										</Button>
 									</div>
 								</div>
 							{:else}
-								<button onclick={() => requireAuth(() => { showAddItem = true; })} class="text-xs text-primary font-medium">{t('library.add_entry')}</button>
+								<Button variant="link" size="sm" onclick={() => requireAuth(() => { showAddItem = true; })}>
+									{t('library.add_entry')}
+								</Button>
 							{/if}
 						</div>
 						{#if expandedPlaylist && expandedPlaylist.items.length > 0}
@@ -336,6 +357,8 @@
 										</div>
 										<span class="flex-1 text-text truncate">{itemTitle}</span>
 										{#if item.duration_seconds}<span class="text-text-muted tabular-nums shrink-0">{formatDuration(item.duration_seconds)}</span>{/if}
+										<!-- Icon-only control inside a row: Button's padding
+										     would make it narrower than the 44 px it has now. -->
 										<button onclick={() => requireAuth(() => removePlaylistItem(item.id))} class="p-0.5 text-text-muted/40 hover:text-red-400 min-h-11 min-w-[44px] flex items-center justify-center">
 											<Icon name="x" size={14} />
 										</button>
@@ -346,7 +369,13 @@
 							<p class="text-xs text-text-muted py-1">{t('library.no_entries')}</p>
 						{/if}
 						<div class="mt-2 pt-2 border-t border-surface-lighter">
-							<button onclick={() => requireAuth(() => removePlaylist(pl.id, pl.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_playlist')}</button>
+							<Button
+								variant="ghost-danger"
+								size="sm"
+								onclick={() => requireAuth(() => removePlaylist(pl.id, pl.name))}
+							>
+								{t('library.delete_playlist')}
+							</Button>
 						</div>
 					</div>
 				{/if}

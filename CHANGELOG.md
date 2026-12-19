@@ -17,6 +17,12 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Ein Update macht eine selbst aufgesetzte Box nicht mehr unbrauchbar.** Wer seine Box mit dem Skript aufgesetzt und dabei einen eigenen Benutzernamen vergeben hat, bekam beim nächsten Update eine Box, die nicht mehr startete: Das Update überschrieb die Startdatei des Programms mit einer Fassung, die fest vom Benutzer „pi" ausging — samt Musikordner, der dann niemandem gehörte. Die Startdatei gibt es jetzt nur noch einmal, und jeder Installationsweg trägt den richtigen Benutzer ein. Boxen aus dem fertigen Abbild waren nie betroffen.
 - **Die Tonprobe im Einrichtungs-Assistenten sagt, wenn gerade Musik läuft.** Spielte die Box, scheiterte die Probe mit einer Pauschalmeldung, und der Ausgang sah defekt aus — beim zweiten Versuch ging es dann. Jetzt steht dort, was zu tun ist: Wiedergabe anhalten und noch einmal testen. Diese Meldung bleibt jetzt stehen, bis man es erneut versucht — sie verlangt ja eine Handlung; die Erfolgsmeldung verschwindet weiterhin von selbst.
 
+### Verbessert
+
+- **Die kleinen Textknöpfe in der Bibliothek lassen sich mit dem Finger treffen.** „Sender hinzufügen", „Playlist löschen", „Eintrag hinzufügen" und ihre Nachbarn waren 16 bis 20 Pixel hoch — ein Ziel, das man auf dem Handy eher streift als trifft. Jetzt sind sie wie jeder andere Knopf in der App 44 Pixel hoch. Dieselbe Angleichung auf der Systemseite und der Fehlerseite.
+- **Der Pfeil zum Aufklappen einer Zeile sagt jetzt, was er tut.** Fuer die Sprachausgabe war er ein namenloser Knopf; jetzt heisst er „Aufklappen“ beziehungsweise „Zuklappen“ und meldet, ob die Zeile offen ist. Er ist ausserdem etwas groesser, damit man ihn mit dem Finger sicher trifft.
+- **Sicherung einspielen ist jetzt ein Knopf wie jeder andere.** Vorher war es ein als Knopf verkleidetes Dateifeld, das sich anders verhielt und in keiner Prüfung auftauchte.
+
 ## [0.6.0-beta] — 2026-12-18
 
 ### Behoben

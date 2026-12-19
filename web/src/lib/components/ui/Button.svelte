@@ -22,6 +22,7 @@
 
 	type Variant =
 		| 'primary'
+		| 'accent'
 		| 'secondary'
 		| 'danger'
 		| 'danger-soft'
@@ -64,6 +65,12 @@
 	// clickable. A phone never shows it, which is why UAT never caught it.
 	const VARIANTS: Record<Variant, string> = {
 		primary: 'bg-primary not-disabled:hover:bg-primary-light text-white',
+		// One job: "einspielen" on the update card, where the page deliberately
+		// stands out from the primary blue of everything else. Added when that
+		// page was migrated -- without it the only choice was to change the
+		// colour of the one button a parent is looking for, which is a design
+		// decision and not a refactor.
+		accent: 'bg-accent not-disabled:hover:bg-accent/80 text-white',
 		// The border matters: a sheet is bg-surface-light too, so without it the
 		// secondary button dissolves into its own background and "Abbrechen"
 		// reads as plain text beside a solid "Speichern".

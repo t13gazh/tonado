@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
+	import Button from '$lib/components/ui/Button.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type PodcastInfo } from '$lib/api';
@@ -192,9 +193,13 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showAddPodcast}
-		<button onclick={() => { showAddPodcast = false; urlError = ''; }} class="text-sm text-text-muted">{t('content.close_form')}</button>
+		<Button variant="ghost" onclick={() => { showAddPodcast = false; urlError = ''; }}>
+			{t('content.close_form')}
+		</Button>
 	{:else}
-		<button onclick={() => requireAuth(() => { showAddPodcast = true; })} class="text-sm text-primary font-medium">+ {t('content.podcast_add')}</button>
+		<Button variant="link" onclick={() => requireAuth(() => { showAddPodcast = true; })}>
+			+ {t('content.podcast_add')}
+		</Button>
 	{/if}
 	<SortSelect
 		label={t('library.sort_label')}
@@ -208,7 +213,9 @@
 		<input type="text" bind:value={newPodcastName} placeholder={t('content.podcast_name')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" />
 		<input type="url" bind:value={newPodcastUrl} placeholder={t('content.podcast_url')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary {urlError ? 'border-red-500' : ''}" />
 		{#if urlError}<p class="text-xs text-red-400">{urlError}</p>{/if}
-		<button onclick={() => requireAuth(addPodcast)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm self-end">{t('general.save')}</button>
+		<div class="self-end">
+			<Button onclick={() => requireAuth(addPodcast)}>{t('general.save')}</Button>
+		</div>
 	</div>
 {/if}
 {#if podcasts.length === 0}
@@ -234,6 +241,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt src={podcast.logo_url ?? undefined} title={podcast.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => togglePodcast(podcast.id)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{podcast.name}</p>
 						<p class="text-xs text-text-muted">{t('library.episodes', { count: podcast.episode_count })}</p>
@@ -247,6 +255,8 @@
 						{:else if podcastEpisodes.length > 0}
 							<div class="flex flex-col">
 								{#each podcastEpisodes as ep, i}
+									<!-- Episode rows are rows too: they already keep the
+									     44 px minimum by hand (min-h-11). -->
 									<button
 										onclick={() => playPodcastEpisode(i)}
 										class="flex items-center gap-2 py-2 text-left min-h-11 {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
@@ -281,7 +291,13 @@
 							<p class="text-xs text-text-muted py-2">{t('library.no_episodes')}</p>
 						{/if}
 						<div class="mt-2 pt-2 border-t border-surface-lighter">
-							<button onclick={() => requireAuth(() => removePodcast(podcast.id, podcast.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_podcast')}</button>
+							<Button
+								variant="ghost-danger"
+								size="sm"
+								onclick={() => requireAuth(() => removePodcast(podcast.id, podcast.name))}
+							>
+								{t('library.delete_podcast')}
+							</Button>
 						</div>
 					</div>
 				{/if}

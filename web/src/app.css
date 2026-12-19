@@ -231,9 +231,13 @@ select:focus-visible {
 	.touch-active:active {
 		transform: none;
 	}
-	/* Catch-all for utility-level transitions on movement properties. */
+	/* Catch-all for utility-level transitions on movement properties.
+	 * The bracket form has to be named separately: Tailwind generates one
+	 * class per arbitrary property, and transition-[width] (the upload bar in
+	 * FolderTab) is not covered by any of the names above. */
 	.transition-transform,
-	.transition-all {
+	.transition-all,
+	.transition-\[width\] {
 		transition-property: opacity;
 	}
 }

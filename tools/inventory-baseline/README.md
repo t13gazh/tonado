@@ -1,6 +1,6 @@
 # Bezugsstand der Bedienelemente
 
-`inventory.json` ist der Stand vom **2026-12-17**, erzeugt mit
+`inventory.json` ist der Stand vom **2026-12-18**, erzeugt mit
 
 ```bash
 node tools/ui-inventory.mjs <irgendein-ordner> --seed
@@ -25,13 +25,20 @@ die Fotos wären einige Megabyte, und verglichen wird ohnehin nur die Liste.
 | | |
 |---|---|
 | Zustände | 19 |
-| Bedienelemente gesehen | 313 |
-| davon unterscheidbar | 74 |
-| unter 24 px Klickziel | 3 |
+| Bedienelemente gesehen | 362 |
+| davon unterscheidbar | 144 |
+| unter 24 px Klickziel | 0 |
 
-Die drei verbliebenen sind die **Schieberegler** (Lautstärke im Player, Lautstärke-Grenze und
-Start-Lautstärke in den Einstellungen): Sie sind 8 px hoch. Der sichtbare Balken ist schmal
-gewollt, aber die Trefferfläche ist es damit auch. Behoben ist das nicht.
+Die Schieberegler, die in der Fassung vom 17.12. noch mit 8 px Höhe hier standen, sind auf 44 px
+Trefferfläche gebracht (`fix/slider-hit-area`).
+
+**Die unterscheidbaren Bedienelemente haben sich am 18.12. verdoppelt (74 in der Fassung vom
+17.12., 72 im Vergleichslauf vom 18.12. mit demselben Werkzeug → 144), ohne dass die App
+gewachsen wäre.** Das Werkzeug suchte die Reiter der Bibliothek als `button`, sie sind aber
+seit dem Umbau auf `Segmented` ein `radiogroup` aus `radio`-Knöpfen. Es fand also keinen Reiter,
+schaltete nie um und nahm den Ordner-Reiter viermal unter vier Namen auf — Radio, Podcasts und
+Playlisten hatten überhaupt kein Netz, während der Vergleich „keine Regression" meldete. Seit dem
+18.12. bricht ein Lauf ab, wenn sich ein Reiter nicht auswählen lässt.
 
 ## Wann die Datei neu geschrieben wird
 

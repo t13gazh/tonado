@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 
 	const status = $derived(page.status);
 	const is404 = $derived(status === 404);
@@ -66,17 +67,11 @@
 	{/if}
 
 	<div class="flex gap-3 mt-4">
-		<button onclick={() => history.back()} class="px-4 py-2.5 bg-surface-light hover:bg-surface-lighter text-text-muted rounded-lg text-sm font-medium transition-colors">
-			{t('error.back')}
-		</button>
+		<Button variant="secondary" onclick={() => history.back()}>{t('error.back')}</Button>
 		{#if isOffline}
-			<button onclick={() => location.reload()} class="px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors">
-				{t('error.reload')}
-			</button>
+			<Button onclick={() => location.reload()}>{t('error.reload')}</Button>
 		{:else}
-			<a href="/" class="px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors">
-				{t('error.home')}
-			</a>
+			<Button href="/">{t('error.home')}</Button>
 		{/if}
 	</div>
 </div>

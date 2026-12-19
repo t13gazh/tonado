@@ -219,14 +219,23 @@ for (const [tab, key] of [['Ordner', 'ordner'], ['Radio', 'radio'], ['Podcasts',
   // of the four library tabs had no net at all while the diff reported "no
   // regression". Hence the assertion below: a tab that does not switch has to
   // end the run, not quietly shrink what is being watched.
-  const t = page.getByRole('radio', { name: new RegExp('^' + tab) }).first();
-  if (await t.count()) { await t.click(); await wait(1200); }
-  else {
-    const fallback = page.getByRole('button', { name: new RegExp('^' + tab) }).first();
-    if (await fallback.count()) { await fallback.click(); await wait(1200); }
-    else { throw new Error(`Reiter "${tab}" nicht gefunden -- das Netz wuerde ihn nicht sehen.`); }
+  let strip = page.getByRole('radio', { name: new RegExp('^' + tab) }).first();
+  if (!(await strip.count())) {
+    // A plain button, should the tab strip ever go back to being one.
+    strip = page.getByRole('button', { name: new RegExp('^' + tab) }).first();
   }
-  if (await t.count() && (await t.getAttribute('aria-checked')) !== 'true') {
+  if (!(await strip.count())) {
+    throw new Error(`Reiter "${tab}" nicht gefunden -- das Netz wuerde ihn nicht sehen.`);
+  }
+  await strip.click();
+  await wait(1200);
+  // Checked on whichever element was clicked, not only on the radio: the
+  // whole point of this guard is that a tab which does not switch must end
+  // the run instead of quietly recording the previous tab under a new name.
+  const gewaehlt =
+    (await strip.getAttribute('aria-checked')) === 'true' ||
+    (await strip.getAttribute('aria-selected')) === 'true';
+  if (!gewaehlt) {
     throw new Error(`Reiter "${tab}" liess sich nicht auswaehlen.`);
   }
   await record(`02-bibliothek-${key}-zu`);

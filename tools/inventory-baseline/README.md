@@ -32,8 +32,9 @@ die Fotos wären einige Megabyte, und verglichen wird ohnehin nur die Liste.
 Die Schieberegler, die in der Fassung vom 17.12. noch mit 8 px Höhe hier standen, sind auf 44 px
 Trefferfläche gebracht (`fix/slider-hit-area`).
 
-**Die unterscheidbaren Bedienelemente haben sich am 18.12. verdoppelt (72 → 144), ohne dass die
-App gewachsen wäre.** Das Werkzeug suchte die Reiter der Bibliothek als `button`, sie sind aber
+**Die unterscheidbaren Bedienelemente haben sich am 18.12. verdoppelt (74 in der Fassung vom
+17.12., 72 im Vergleichslauf vom 18.12. mit demselben Werkzeug → 144), ohne dass die App
+gewachsen wäre.** Das Werkzeug suchte die Reiter der Bibliothek als `button`, sie sind aber
 seit dem Umbau auf `Segmented` ein `radiogroup` aus `radio`-Knöpfen. Es fand also keinen Reiter,
 schaltete nie um und nahm den Ordner-Reiter viermal unter vier Namen auf — Radio, Podcasts und
 Playlisten hatten überhaupt kein Netz, während der Vergleich „keine Regression" meldete. Seit dem

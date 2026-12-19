@@ -2,6 +2,7 @@
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type RadioStation } from '$lib/api';
@@ -80,6 +81,7 @@
 	let showAddStation = $state(false);
 	let newStationName = $state('');
 	let newStationUrl = $state('');
+	let nameError = $state('');
 	let urlError = $state('');
 	let expandedRadio = $state<number | null>(null);
 
@@ -129,13 +131,18 @@
 		catch { return false; }
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function addStation() {
+		nameError = '';
 		urlError = '';
-		if (!newStationName.trim() || !newStationUrl.trim()) return;
-		if (!isValidUrl(newStationUrl)) { urlError = t('content.radio_url_invalid'); return; }
+		if (!newStationName.trim()) nameError = t('content.name_required');
+		if (!newStationUrl.trim()) urlError = t('content.url_required');
+		else if (!isValidUrl(newStationUrl)) urlError = t('content.radio_url_invalid');
+		if (nameError || urlError) return;
 		try {
 			await streams.addRadio(newStationName.trim(), newStationUrl.trim());
-			newStationName = ''; newStationUrl = ''; showAddStation = false;
+			newStationName = ''; newStationUrl = ''; nameError = ''; showAddStation = false;
 			await onReloadRadio();
 		} catch { onError(t('error.create_failed')); }
 	}
@@ -158,7 +165,7 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showAddStation}
-		<Button variant="ghost" onclick={() => { showAddStation = false; urlError = ''; }}>
+		<Button variant="ghost" onclick={() => { showAddStation = false; nameError = ''; urlError = ''; }}>
 			{t('content.close_form')}
 		</Button>
 	{:else}
@@ -175,9 +182,20 @@
 </div>
 {#if showAddStation}
 	<div class="flex flex-col gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newStationName} placeholder={t('content.radio_name')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" />
-		<input type="url" bind:value={newStationUrl} placeholder={t('content.radio_url')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary {urlError ? 'border-red-500' : ''}" />
-		{#if urlError}<p class="text-xs text-red-400">{urlError}</p>{/if}
+		<TextField
+			id="radio-name"
+			label={t('content.radio_name')}
+			bind:value={newStationName}
+			error={nameError || null}
+		/>
+		<TextField
+			id="radio-url"
+			type="url"
+			label={t('content.radio_url')}
+			hint={t('content.address_hint')}
+			bind:value={newStationUrl}
+			error={urlError || null}
+		/>
 		<div class="self-end">
 			<Button onclick={() => requireAuth(addStation)}>{t('general.save')}</Button>
 		</div>

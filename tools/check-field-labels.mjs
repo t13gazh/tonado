@@ -49,6 +49,99 @@ async function felderPruefen(wo) {
   return befunde.length;
 }
 
+// Anmelden, falls eine Eltern-PIN gesetzt ist: sonst faengt das Anmelde-Blatt
+// jeden Klick auf "Neuer Ordner" ab und die Formulare gehen nie auf.
+// PIN aus TONADO_PIN, sonst wird der Schritt uebersprungen.
+const PIN = process.env.TONADO_PIN ?? '';
+if (PIN) {
+  await page.goto(APP + '/settings', { waitUntil: 'load' });
+  await wait(1800);
+  const anmelden = page.getByRole('button', { name: /^Anmelden/ }).first();
+  if (await anmelden.count()) {
+    await anmelden.click().catch(() => {});
+    await wait(800);
+    const feld = page.locator('input[type="password"], input[inputmode="numeric"]').first();
+    if (await feld.count()) {
+      await feld.fill(PIN);
+      await wait(200);
+      const absenden = page.getByRole('button', { name: /^Anmelden/ }).last();
+      await absenden.click().catch(() => {});
+      await wait(2000);
+    }
+  }
+}
+
+// Bibliothek: jeder Reiter, jedes Anlegen-Formular geoeffnet. Die vier Reiter
+// trugen ihre Feldnamen frueher nur im Platzhalter -- der verschwindet beim
+// ersten Tastendruck und ist kein zugaenglicher Name. Ein Reiter, der sich
+// nicht auswaehlen laesst, beendet den Lauf: sonst pruefte das Netz viermal
+// denselben Reiter und meldete trotzdem "bestanden"
+// (gleiche Falle wie in tools/ui-inventory.mjs).
+const REITER = [
+  ['Ordner', /Neuer Ordner/],
+  ['Radio', /Sender hinzuf(ü|ue)gen/],
+  ['Podcasts', /Podcast hinzuf(ü|ue)gen/],
+  ['Playlisten', /Neue Playlist/],
+];
+for (const [reiter, anlegen] of REITER) {
+  await page.goto(APP + '/library', { waitUntil: 'load' });
+  await wait(1500);
+  let strip = page.getByRole('radio', { name: new RegExp('^' + reiter) }).first();
+  if (!(await strip.count())) {
+    strip = page.getByRole('button', { name: new RegExp('^' + reiter) }).first();
+  }
+  if (!(await strip.count())) {
+    console.log(`FEHL Reiter "${reiter}" nicht gefunden`);
+    fehler++;
+    continue;
+  }
+  await strip.click();
+  await wait(1000);
+  const gewaehlt =
+    (await strip.getAttribute('aria-checked')) === 'true' ||
+    (await strip.getAttribute('aria-selected')) === 'true';
+  if (!gewaehlt) {
+    console.log(`FEHL Reiter "${reiter}" liess sich nicht auswaehlen`);
+    fehler++;
+    continue;
+  }
+  const knopf = page.getByRole('button', { name: anlegen }).first();
+  if (!(await knopf.count())) {
+    console.log(`FEHL Reiter "${reiter}": Anlegen-Knopf nicht gefunden`);
+    fehler++;
+    continue;
+  }
+  await knopf.click();
+  await wait(900);
+  const n = await felderPruefen(`Bibliothek ${reiter}`);
+  pruefe(`Bibliothek ${reiter}: Formular zeigt Felder`, n > 0);
+}
+
+// Blockierende Formularfehler gehoeren ans Feld, nicht nur in das Hinweisband
+// der Seite (das sich nach 5 s selbst loescht). Probe: Sender-Formular leer
+// abschicken -- danach muss das Namensfeld als fehlerhaft markiert sein und
+// eine Meldung daneben stehen.
+await page.goto(APP + '/library', { waitUntil: 'load' });
+await wait(1500);
+const radioReiter = page.getByRole('radio', { name: /^Radio/ }).first();
+if (await radioReiter.count()) {
+  await radioReiter.click();
+  await wait(900);
+  const anlegenKnopf = page.getByRole('button', { name: /Sender hinzuf(ü|ue)gen/ }).first();
+  if (await anlegenKnopf.count()) {
+    await anlegenKnopf.click();
+    await wait(800);
+    await page.getByRole('button', { name: /^Speichern$/ }).first().click().catch(() => {});
+    await wait(700);
+    const feld = page.locator('#radio-name');
+    const markiert = (await feld.getAttribute('aria-invalid')) === 'true';
+    const beschrieben = await feld.getAttribute('aria-describedby');
+    const meldung = beschrieben ? await page.locator(`#${beschrieben}`).count() : 0;
+    pruefe('Radio: leeres Formular markiert das Namensfeld', markiert);
+    pruefe('Radio: Fehlermeldung steht am Feld', meldung > 0, beschrieben ?? 'kein aria-describedby');
+  }
+}
+
 await page.goto(APP + '/settings', { waitUntil: 'load' });
 await wait(1800);
 const n1 = await felderPruefen('Einstellungen abgemeldet');

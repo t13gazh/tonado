@@ -36,7 +36,8 @@ def aplay(monkeypatch):
     """Replaces aplay. Returns a setter for what it should report."""
     state = {"returncode": 0, "stderr": b""}
 
-    async def fake_exec(*_args, **_kwargs):
+    async def fake_exec(*_args, **kwargs):
+        state["env"] = kwargs.get("env")
         return FakeProcess(state["returncode"], state["stderr"])
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
@@ -75,3 +76,14 @@ async def test_the_error_message_never_carries_the_raw_output(aplay) -> None:
     with pytest.raises(HTTPException) as exc:
         await play_test_tone()
     assert "aplay" not in exc.value.detail
+
+
+async def test_aplay_is_asked_to_speak_english(aplay) -> None:
+    """The busy branch reads aplay's own words. On a box with a German system
+    locale it would say "Gerät oder Ressource ist belegt" and the parent would
+    get the blanket failure this exists to replace."""
+    await play_test_tone()
+    assert aplay["env"]["LC_ALL"] == "C"
+    # Not a replacement for the environment: aplay needs the one it was
+    # started with to find the sound card at all.
+    assert "PATH" in aplay["env"]

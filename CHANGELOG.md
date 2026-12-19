@@ -9,7 +9,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Hinzugefügt
 
-- **Die Box antwortet jetzt selbst.** Bisher gab sie nur einen Ton von sich, wenn der Akku schwach wurde — ein Kind ohne Handy konnte nicht erkennen, ob eine Figur nicht eingerichtet oder die Box kaputt ist. Jetzt quittiert sie eine erkannte Figur mit zwei kurzen hohen Tönen, lehnt eine unbekannte mit einem tiefen Ton ab und sagt beim Start einmal, dass sie bereit ist. Die Töne folgen der eingestellten Lautstärke und sind absichtlich leiser als die Musik. Weiterhin stumm bleiben WLAN-Probleme, Updates und allgemeine Fehler — die gehören ins Handy. Hinweis: „bereit" meint den Start des Programms; die ersten 15 bis 40 Sekunden nach dem Einschalten bleiben still.
+- **Die Box antwortet jetzt selbst.** Bisher gab sie nur einen Ton von sich, wenn der Akku schwach wurde — ein Kind ohne Handy konnte nicht erkennen, ob eine Figur nicht eingerichtet oder die Box kaputt ist. Jetzt quittiert sie eine erkannte Figur mit zwei kurzen hohen Tönen, lehnt eine unbekannte mit einem tiefen Ton ab und sagt beim Start einmal, dass sie bereit ist. Die Töne folgen der eingestellten Lautstärke und sind absichtlich leiser als die Musik. Weiterhin stumm bleiben WLAN-Probleme, Updates und allgemeine Fehler — die gehören ins Handy. Hinweis: „bereit" meint den Start des Programms; die ersten 15 bis 40 Sekunden nach dem Einschalten bleiben still. Beim Einrichten einer neuen Figur bleibt die Box still — dort ist „unbekannt“ ja der Normalfall.
 
 ### Behoben
 

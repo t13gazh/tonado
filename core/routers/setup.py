@@ -1,6 +1,7 @@
 """Setup wizard and system management API routes."""
 
 import logging
+import os
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
@@ -435,10 +436,14 @@ async def test_audio() -> dict:
         raise HTTPException(404, "Test tone file not found")
     try:
         import asyncio
+        # LC_ALL=C, because the branch below reads aplay's own words: with a
+        # German system locale it says "Gerät oder Ressource ist belegt" and
+        # the parent would get the blanket failure this is meant to replace.
         proc = await asyncio.create_subprocess_exec(
             "aplay", str(test_file),
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.PIPE,
+            env={**os.environ, "LC_ALL": "C"},
         )
         _, stderr = await asyncio.wait_for(proc.communicate(), timeout=5)
         if proc.returncode != 0:

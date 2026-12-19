@@ -9,6 +9,7 @@ player volume, and a tone nobody can hear being turned off is one setting more
 for a parent to understand.
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
 
 from core.services.base import BaseService
@@ -33,6 +34,12 @@ class SoundService(BaseService):
         self._enabled = enabled
         self._play = play
         self._subscribed = False
+        # Tones in flight. EventBus.publish awaits its handlers, and the card
+        # loop awaits publish -- so an aplay that hangs instead of returning
+        # "busy" would hold up card detection for the whole timeout. The tone
+        # is therefore started, not awaited. The set keeps a reference, which
+        # is the only thing between a task and the garbage collector.
+        self._tasks: set[asyncio.Task] = set()
 
     async def start(self) -> None:
         """Subscribe only. The ready tone is announce_ready(), further down.
@@ -59,16 +66,28 @@ class SoundService(BaseService):
             await self._tone(ready_tone)
 
     async def stop(self) -> None:
+        for task in list(self._tasks):
+            task.cancel()
+        self._tasks.clear()
         if self._subscribed:
             self._event_bus.unsubscribe("card_scanned", self._on_card_scanned)
             self._event_bus.unsubscribe("card_unknown", self._on_card_unknown)
             self._subscribed = False
 
     async def _on_card_scanned(self, **_) -> None:
-        await self._tone(ack_tone)
+        self._start(ack_tone)
 
-    async def _on_card_unknown(self, **_) -> None:
-        await self._tone(reject_tone)
+    async def _on_card_unknown(self, for_registration: bool = False, **_) -> None:
+        # Silent while the figure wizard is waiting for exactly this scan: the
+        # figure is unknown because it is being taught, and a refusal tone
+        # there says the opposite of what is happening.
+        if not for_registration:
+            self._start(reject_tone)
+
+    def _start(self, build: Callable[[int], bytes]) -> None:
+        task = asyncio.create_task(self._tone(build))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     async def _tone(self, build: Callable[[int], bytes]) -> None:
         """A tone never gets in the way of what it comments on.

@@ -8,6 +8,8 @@ every note is faded in and out. Both are easy to lose in a refactor and
 impossible to notice without a box.
 """
 
+import asyncio
+import time
 import wave
 from io import BytesIO
 
@@ -138,16 +140,50 @@ def box():
     return {"bus": bus, "service": service, "played": played}
 
 
+async def _settle() -> None:
+    """Let the started tone tasks run. They are deliberately not awaited by
+    the handler, so without this a test would look before they played."""
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+
 async def test_a_known_figure_is_acknowledged(box) -> None:
     await box["service"].start()
     await box["bus"].publish("card_scanned", card_id="04A1", mapping={})
+    await _settle()
     assert box["played"] == [ack_tone(55)]
 
 
 async def test_an_unknown_figure_is_declined(box) -> None:
     await box["service"].start()
     await box["bus"].publish("card_unknown", card_id="04A1")
+    await _settle()
     assert box["played"] == [reject_tone(55)]
+
+
+async def test_a_figure_being_registered_is_not_declined(box) -> None:
+    """A figure in the wizard is unknown because it is being taught. The
+    refusal tone there says the opposite of what is happening."""
+    await box["service"].start()
+    await box["bus"].publish("card_unknown", card_id="04A1", for_registration=True)
+    await _settle()
+    assert box["played"] == []
+
+
+async def test_a_hanging_tone_does_not_hold_up_the_card_loop(box) -> None:
+    """EventBus.publish awaits its handlers and the card scan loop awaits
+    publish, so a tone that blocks would stop the box noticing figures."""
+
+    async def slow(wav: bytes) -> str | None:
+        await asyncio.sleep(5)
+        return None
+
+    service = SoundService(box["bus"], FakePlayer(), play=slow)
+    await service.start()
+    started = time.perf_counter()
+    await box["bus"].publish("card_scanned", card_id="04A1", mapping={})
+    assert time.perf_counter() - started < 0.5
+    await service.stop()  # cancels the tone instead of waiting it out
 
 
 async def test_the_ready_tone_is_not_part_of_starting(box) -> None:
@@ -167,6 +203,7 @@ async def test_a_stopped_service_stays_quiet(box) -> None:
     await box["service"].stop()
     await box["bus"].publish("card_scanned", card_id="04A1", mapping={})
     await box["bus"].publish("card_unknown", card_id="04A1")
+    await _settle()
     assert box["played"] == []
 
 
@@ -175,6 +212,7 @@ async def test_a_restarted_service_answers_once(box) -> None:
     await box["service"].stop()
     await box["service"].start()
     await box["bus"].publish("card_scanned", card_id="04A1", mapping={})
+    await _settle()
     assert len(box["played"]) == 1
 
 
@@ -191,6 +229,7 @@ async def test_a_development_machine_makes_no_noise() -> None:
     await service.start()
     await service.announce_ready()
     await bus.publish("card_scanned", card_id="04A1", mapping={})
+    await _settle()
     assert played == []
 
 
@@ -204,6 +243,7 @@ async def test_a_tone_that_cannot_play_is_not_an_error(box) -> None:
     service = SoundService(box["bus"], FakePlayer(), play=refuse)
     await service.start()
     await box["bus"].publish("card_scanned", card_id="04A1", mapping={})
+    await _settle()
     await service.announce_ready()  # must not raise either
 
 

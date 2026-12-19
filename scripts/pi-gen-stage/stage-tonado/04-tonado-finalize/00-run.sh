@@ -58,7 +58,19 @@ for unit in firstrun.service imager-wifi-probe.service tonado.service tonado-ap.
         exit 1
     fi
     rm -f "/etc/systemd/system/\${unit}"
-    install -o root -g root -m 644 "/opt/tonado/system/\${unit}" "/etc/systemd/system/\${unit}"
+    # tonado.service names the service user as %TONADO_USER%; on an image that
+    # user is always pi (the flashing guide says "Einstellungen: Nein"). A unit
+    # that still held the placeholder would leave the box without a service, so
+    # the copy is checked before it counts as installed.
+    sed 's/%TONADO_USER%/pi/g' "/opt/tonado/system/\${unit}" \
+        > "/etc/systemd/system/.\${unit}.new"
+    if grep -q '%TONADO_USER%' "/etc/systemd/system/.\${unit}.new"; then
+        echo "ERROR: \${unit} still contains %TONADO_USER% after substitution." >&2
+        exit 1
+    fi
+    chown root:root "/etc/systemd/system/.\${unit}.new"
+    chmod 644 "/etc/systemd/system/.\${unit}.new"
+    mv -f "/etc/systemd/system/.\${unit}.new" "/etc/systemd/system/\${unit}"
 done
 
 # Enable Tonado units. firstrun + imager-wifi-probe are gated by

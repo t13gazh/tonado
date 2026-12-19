@@ -22,22 +22,26 @@ OnFailure=tonado-rollback.service
 
 [Service]
 Type=simple
-# Set to your Pi user (default: pi)
-User=pi
-Group=pi
+# %TONADO_USER% is replaced with the service user when this file is installed:
+# with "pi" by the image, with the owner of /opt/tonado by update-system.sh,
+# and with the installing user by install.sh. A copy that still contains the
+# placeholder would leave the box without a service, so each of the three
+# paths refuses one (tests/test_service_user_placeholder.py).
+User=%TONADO_USER%
+Group=%TONADO_USER%
 WorkingDirectory=/opt/tonado
 ExecStart=/opt/tonado/.venv/bin/uvicorn core.main:app --host 127.0.0.1 --port 8080
 Restart=always
 RestartSec=5
 Environment=TONADO_DB_PATH=/opt/tonado/config/tonado.db
-Environment=TONADO_MEDIA_DIR=/home/pi/tonado/media
+Environment=TONADO_MEDIA_DIR=/home/%TONADO_USER%/tonado/media
 Environment=TONADO_HARDWARE_MODE=auto
 
 # Security hardening (optional, may cause NAMESPACE errors on Pi Zero W)
 # Uncomment on Pi 3B+ or newer with systemd >= 245:
 # NoNewPrivileges=true
 # ProtectSystem=strict
-# ReadWritePaths=/opt/tonado/config /home/pi/tonado/media /tmp
+# ReadWritePaths=/opt/tonado/config /home/%TONADO_USER%/tonado/media /tmp
 # ProtectHome=true
 # PrivateTmp=true
 

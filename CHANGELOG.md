@@ -7,6 +7,11 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- **Die Einstellungen einer bereits laufenden Box werden beim nächsten Update privat.** Neu aufgesetzte Boxen bekommen den Ordner mit der Datenbank — darin Eltern-PIN, WLAN-Passwort und der Anmelde-Schlüssel der Box — seit 0.6.0 so, dass nur die Box selbst ihn lesen kann. Die beiden Boxen, die es vorher schon gab, ziehen das jetzt beim Update von allein nach; bisher war dafür ein Handgriff über die Kommandozeile nötig.
+- **Ein Update macht eine selbst aufgesetzte Box nicht mehr unbrauchbar.** Wer seine Box mit dem Skript aufgesetzt und dabei einen eigenen Benutzernamen vergeben hat, bekam beim nächsten Update eine Box, die nicht mehr startete: Das Update überschrieb die Startdatei des Programms mit einer Fassung, die fest vom Benutzer „pi" ausging — samt Musikordner, der dann niemandem gehörte. Die Startdatei gibt es jetzt nur noch einmal, und jeder Installationsweg trägt den richtigen Benutzer ein. Boxen aus dem fertigen Abbild waren nie betroffen.
+
 ## [0.6.0-beta] — 2026-12-18
 
 ### Behoben

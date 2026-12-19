@@ -330,33 +330,27 @@ if [ "$NEEDS_REBOOT" = false ]; then
 fi
 
 echo "[7/11] systemd-Service installieren..."
-cat > /etc/systemd/system/tonado.service <<SERVICE
-[Unit]
-Description=Tonado Music Box
-After=network.target mpd.service
-Wants=mpd.service
-# Rollback when a new version cannot start. Must stay identical to the keys in
-# system/tonado.service (a test compares both) — see that file for why the
-# window is 300 s and why manual restarts counting is harmless.
-StartLimitIntervalSec=300
-StartLimitBurst=5
-OnFailure=tonado-rollback.service
-
-[Service]
-Type=simple
-User=$TONADO_USER
-Group=$TONADO_USER
-WorkingDirectory=$TONADO_DIR
-ExecStart=$TONADO_DIR/.venv/bin/uvicorn core.main:app --host 127.0.0.1 --port 8080
-Restart=always
-RestartSec=5
-Environment=TONADO_DB_PATH=$CONFIG_DIR/tonado.db
-Environment=TONADO_MEDIA_DIR=$MEDIA_DIR
-Environment=TONADO_HARDWARE_MODE=auto
-
-[Install]
-WantedBy=multi-user.target
-SERVICE
+# Written from system/tonado.service, not from a copy of it. Until 0.6.0 this
+# script carried its own heredoc, and update-system.sh overwrote the result
+# with the repo's file at the next app update — two files for one unit, and the
+# box ended up with whichever ran last. The only thing that differs per box is
+# the service user, and that is what the placeholder is for.
+UNIT_SRC="$TONADO_DIR/system/tonado.service"
+if [ ! -f "$UNIT_SRC" ]; then
+    echo "FEHLER: $UNIT_SRC fehlt, Installation abgebrochen." >&2
+    exit 1
+fi
+sed "s/%TONADO_USER%/${TONADO_USER}/g" "$UNIT_SRC" > /etc/systemd/system/.tonado.service.new
+if grep -q '%TONADO_USER%' /etc/systemd/system/.tonado.service.new; then
+    # A unit that still names the placeholder has no service user and leaves
+    # the box without Tonado, so it never replaces what is there.
+    rm -f /etc/systemd/system/.tonado.service.new
+    echo "FEHLER: tonado.service enthält noch %TONADO_USER%, Installation abgebrochen." >&2
+    exit 1
+fi
+chown root:root /etc/systemd/system/.tonado.service.new
+chmod 644 /etc/systemd/system/.tonado.service.new
+mv -f /etc/systemd/system/.tonado.service.new /etc/systemd/system/tonado.service
 
 # Integrity boundary: copy every root-executed helper out of the checkout.
 # The checkout belongs to $TONADO_USER (the app pulls its own updates), so a

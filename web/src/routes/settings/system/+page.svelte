@@ -35,6 +35,14 @@
 	let checking = $state(false);
 	let loading = $state(true);
 	let message = $state('');
+	// The line carried failures in the same calm blue as a success. Colour is
+	// not the only difference either: the banner brings its own icon and, for
+	// an error, an assertive live region.
+	let messageKind = $state<'info' | 'error'>('info');
+	function setMessage(text: string, kind: 'info' | 'error' = 'info') {
+		message = text;
+		messageKind = kind;
+	}
 	let confirmShutdown = $state(false);
 	let powerAction = $state<'restart' | 'reboot' | 'shutdown' | null>(null);
 	let showGyroCalibration = $state(false);
@@ -100,13 +108,13 @@
 		try {
 			if (action === 'restart') {
 				await systemApi.restart();
-				message = t('system.restart_ok');
+				setMessage(t('system.restart_ok'));
 			} else if (action === 'reboot') {
 				await systemApi.reboot();
-				message = t('system.reboot_ok');
+				setMessage(t('system.reboot_ok'));
 			} else {
 				await systemApi.shutdown();
-				message = t('system.shutdown_ok');
+				setMessage(t('system.shutdown_ok'));
 				// Nothing comes back from a shutdown, so the screen stays on its
 				// closing words instead of waiting for an answer that never comes.
 				return;
@@ -116,11 +124,11 @@
 			if (e instanceof ApiError && e.status >= 400 && e.status < 502 && e.status !== 408) {
 				busy = null;
 				powerAction = null;
-				message = e.userMessage;
+				setMessage(e.userMessage, 'error');
 				return;
 			}
 			// Request may fail if server dies before response — that's expected
-			message = action === 'restart' ? t('system.restart_ok') : t('system.reboot_ok');
+			setMessage(action === 'restart' ? t('system.restart_ok') : t('system.reboot_ok'));
 		}
 		// Wait for server to come back, then reload
 		const ok = await waitForServer();
@@ -128,7 +136,7 @@
 			busy = { title: t('system.busy_back_title'), hint: '', tone: 'done' };
 			window.location.reload();
 		} else {
-			message = t('system.connection_lost');
+			setMessage(t('system.connection_lost'), 'error');
 			powerAction = null;
 			busy = {
 				title: t('system.busy_lost_title'),
@@ -261,7 +269,7 @@
 		updating = true;
 		updatePhase = 'applying';
 		updatePhaseError = '';
-		message = '';
+		setMessage('');
 		const expectedVersion = updateStatus?.remote_version ?? '';
 		touchSession();
 		try {
@@ -371,9 +379,9 @@
 			// 403 = kein Experten-Tier — User braucht eine explizite Anleitung,
 			// nicht die generische Fehlermeldung.
 			if (e instanceof ApiError && e.status === 403) {
-				message = t('system.setup_wizard_needs_expert');
+				setMessage(t('system.setup_wizard_needs_expert'), 'error');
 			} else {
-				message = t('system.setup_wizard_error');
+				setMessage(t('system.setup_wizard_error'), 'error');
 			}
 		}
 	}
@@ -400,23 +408,27 @@
 		try {
 			const result = await systemApi.importBackup(file);
 			if (result.imported) {
-				message = t('system.backup_done', {
-					cards: result.imported.cards,
-					config: result.imported.config,
-				});
+				setMessage(
+					t('system.backup_done', {
+						cards: result.imported.cards,
+						config: result.imported.config,
+					}),
+				);
 			} else {
 				// A reply without `imported` means the server refused the file.
-				message = t('system.backup_import_failed');
+				setMessage(t('system.backup_import_failed'), 'error');
 			}
 		} catch (err) {
 			// Without this the whole thing failed silently: no message, no hint,
 			// and the parent has no idea whether their figures survived.
 			// userMessage, nicht message: bei 400 sind beide der deutsche Satz der Box,
 			// sonst ist message der rohe Text.
-			message =
+			setMessage(
 				err instanceof ApiError && err.userMessage
 					? err.userMessage
-					: t('system.backup_import_failed');
+					: t('system.backup_import_failed'),
+				'error',
+			);
 		}
 	}
 </script>
@@ -432,7 +444,7 @@
 	</div>
 
 	{#if message}
-		<div class="mb-3 px-3 py-2 bg-primary/10 border border-primary/20 rounded-lg text-primary text-sm">{message}</div>
+		<div class="mb-3"><HealthBanner type={messageKind} message={message} /></div>
 	{/if}
 
 	{#if loading}
@@ -680,7 +692,7 @@
 				<Card>
 					{#if showGyroCalibration}
 						<GyroCalibration
-							onDone={() => { showGyroCalibration = false; gyroCalibrated = true; message = t('gyro.calibrated'); }}
+							onDone={() => { showGyroCalibration = false; gyroCalibrated = true; setMessage(t('gyro.calibrated')); }}
 							onCancel={() => { showGyroCalibration = false; }}
 						/>
 					{:else}

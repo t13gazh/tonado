@@ -34,7 +34,16 @@
 	};
 </script>
 
-<div class="health-banner flex items-start gap-2.5 px-3 py-2.5 rounded-xl border text-sm {colors[type]}">
+<!--
+  Live region, so a banner that appears after an action is read out instead of
+  only being drawn. "alert" (assertive) for an error, because it reports an
+  action that did not happen; "status" (polite) for warning and info, which
+  describe a state and must not cut into whatever is being read.
+-->
+<div
+	role={type === 'error' ? 'alert' : 'status'}
+	class="health-banner flex items-start gap-2.5 px-3 py-2.5 rounded-xl border text-sm {colors[type]}"
+>
 	<svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
 		<path stroke-linecap="round" stroke-linejoin="round" d={icons[type]} />
 	</svg>

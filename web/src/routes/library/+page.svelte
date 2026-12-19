@@ -12,7 +12,6 @@
 	import PodcastTab from '$lib/components/library/PodcastTab.svelte';
 	import PlaylistTab from '$lib/components/library/PlaylistTab.svelte';
 	import SearchBar from '$lib/components/library/SearchBar.svelte';
-	import Icon from '$lib/components/Icon.svelte';
 	import { librarySearch, normalizeForSearch } from '$lib/stores/librarySearch.svelte';
 	import { onMount } from 'svelte';
 
@@ -23,12 +22,10 @@
 	let tab = $state<Tab>('folders');
 	let error = $state('');
 
-	$effect(() => {
-		if (error) {
-			const timer = setTimeout(() => (error = ''), 5000);
-			return () => clearTimeout(timer);
-		}
-	});
+	// No timer on this one. Everything that lands here is an action that did not
+	// happen (a delete, an upload, a load) -- a message about it is worth
+	// nothing if it leaves before the parent has looked up. It goes away when
+	// dismissed or when the same kind of request works again.
 
 	// Data loaded at page level, passed to tabs
 	let folders = $state<MediaFolder[]>([]);
@@ -44,15 +41,25 @@
 
 	// Kein String(e) als Rueckfall: bei allem, was keine ApiError ist (ein TypeError
 	// etwa), stand sonst roher Entwicklertext in der Bibliothek.
-	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('error.load_failed'); }
-	function onError(msg: string) { error = msg; }
+	// Who put the message there. A load that works again clears its own message
+	// and only its own -- while every loader cleared the band, the radio list
+	// (which loads at the same moment and succeeds) wiped the folder error
+	// before anyone could read it.
+	let errorFrom = $state('');
+	function setError(e: unknown, from: string) {
+		if (isBackendOffline()) return;
+		error = e instanceof ApiError ? e.userMessage : t('error.load_failed');
+		errorFrom = from;
+	}
+	function clearError(from: string) { if (errorFrom === from) { error = ''; errorFrom = ''; } }
+	function onError(msg: string) { error = msg; errorFrom = 'tab'; }
 
 	/** Reiterbeschriftung, bei einer Suche mit der Trefferzahl dahinter. */
 	function tabLabel(name: string, hits: number) { return isSearching ? `${name} (${hits})` : name; }
-	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); } catch (e) { setError(e); } finally { loadingFolders = false; } }
-	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); } catch (e) { setError(e); } finally { loadingRadio = false; } }
-	async function loadPodcasts() { loadingPodcasts = true; try { podcasts = await streams.listPodcasts(); } catch (e) { setError(e); } finally { loadingPodcasts = false; } }
-	async function loadPlaylists() { loadingPlaylists = true; try { allPlaylists = await playlistsApi.list(); } catch (e) { setError(e); } finally { loadingPlaylists = false; } }
+	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); clearError('folders'); } catch (e) { setError(e, 'folders'); } finally { loadingFolders = false; } }
+	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); clearError('radio'); } catch (e) { setError(e, 'radio'); } finally { loadingRadio = false; } }
+	async function loadPodcasts() { loadingPodcasts = true; try { podcasts = await streams.listPodcasts(); clearError('podcasts'); } catch (e) { setError(e, 'podcasts'); } finally { loadingPodcasts = false; } }
+	async function loadPlaylists() { loadingPlaylists = true; try { allPlaylists = await playlistsApi.list(); clearError('playlists'); } catch (e) { setError(e, 'playlists'); } finally { loadingPlaylists = false; } }
 
 	// Normalized search query shared with every tab via the librarySearch store.
 	// The tabs own the actual filter logic; the page only needs a cheap name-based
@@ -178,13 +185,13 @@
 	</div>
 
 	{#if error}
-		<div class="text-sm text-red-400 mb-3 p-3 bg-red-400/10 rounded-lg flex items-center justify-between">
-			<span>{error}</span>
-			<!-- p-2, so the cross is a 32 px target instead of the bare 16 px of
-			     its icon (UI-GUIDELINES: nothing below 24 px). -->
-			<button onclick={() => (error = '')} aria-label={t('content.close_form')} class="text-red-400 hover:text-red-300 ml-2 p-2">
-				<Icon name="x" size={16} />
-			</button>
+		<div class="mb-3">
+			<HealthBanner
+				type="error"
+				message={error}
+				actionLabel={t('content.close_form')}
+				onAction={() => (error = '')}
+			/>
 		</div>
 	{/if}
 

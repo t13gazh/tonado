@@ -22,6 +22,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Die kleinen Textknöpfe in der Bibliothek lassen sich mit dem Finger treffen.** „Sender hinzufügen", „Playlist löschen", „Eintrag hinzufügen" und ihre Nachbarn waren 16 bis 20 Pixel hoch — ein Ziel, das man auf dem Handy eher streift als trifft. Jetzt sind sie wie jeder andere Knopf in der App 44 Pixel hoch. Dieselbe Angleichung auf der Systemseite und der Fehlerseite.
 - **Der Pfeil zum Aufklappen einer Zeile sagt jetzt, was er tut.** Fuer die Sprachausgabe war er ein namenloser Knopf; jetzt heisst er „Aufklappen“ beziehungsweise „Zuklappen“ und meldet, ob die Zeile offen ist. Er ist ausserdem etwas groesser, damit man ihn mit dem Finger sicher trifft.
 - **Sicherung einspielen ist jetzt ein Knopf wie jeder andere.** Vorher war es ein als Knopf verkleidetes Dateifeld, das sich anders verhielt und in keiner Prüfung auftauchte.
+- **Beim Hochladen mehrerer Titel bleibt keiner auf der Strecke.** Scheiterte eine Datei, brach der ganze Vorgang ab und es stand nur „Hochladen fehlgeschlagen" da — bei zehn ausgewählten Titeln half das niemandem. Jetzt bekommt jede Datei ihren Versuch, und am Ende steht, wie viele angekommen sind und bei welchen es nicht geklappt hat. Nur wenn die Anmeldung abgelaufen ist, hört die Box sofort auf: dort würde jede weitere Datei am selben Grund scheitern.
+- **Der Fortschrittsbalken zeigt eine Zahl und gilt für den ganzen Stapel.** Vorher lief er bei zehn Dateien zehnmal von vorne bis hinten durch, ohne zu verraten, wie weit man insgesamt ist. Die Sprachausgabe liest den Stand jetzt ebenfalls vor.
 
 ## [0.6.0-beta] — 2026-12-18
 

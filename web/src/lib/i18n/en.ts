@@ -472,6 +472,7 @@ export default {
 	'library.playlist_name_required': 'Please enter a name.',
 	'library.playlist_name_duplicate': 'A playlist with this name already exists. Please choose another.',
 	'library.upload_progress': 'File {current} of {total}...',
+	'library.upload_partial': '{ok} of {total} files arrived. These did not work: {files}',
 	'library.search_placeholder': 'Search library',
 	'library.expand_row': 'Expand',
 	'library.collapse_row': 'Collapse',

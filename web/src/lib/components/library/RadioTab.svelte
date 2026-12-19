@@ -215,13 +215,13 @@
 				{#if expanded}
 					<div class="px-3 pb-3 border-t border-surface-lighter">
 						<p class="text-[10px] text-text-muted font-mono py-2 truncate">{station.url}</p>
-						<Button
-						variant="ghost-danger"
-						size="sm"
-						onclick={() => requireAuth(() => removeStation(station.id, station.name))}
-					>
-						{t('library.delete_station')}
-					</Button>
+							<Button
+							variant="ghost-danger"
+							size="sm"
+							onclick={() => requireAuth(() => removeStation(station.id, station.name))}
+						>
+							{t('library.delete_station')}
+						</Button>
 					</div>
 				{/if}
 			</div>

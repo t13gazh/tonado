@@ -472,6 +472,8 @@ export default {
 	'library.playlist_name_duplicate': 'Diese Playlist gibt es schon. Bitte wähle einen anderen Namen.',
 	'library.upload_progress': 'Datei {current} von {total}...',
 	'library.search_placeholder': 'In der Bibliothek suchen',
+	'library.expand_row': 'Aufklappen',
+	'library.collapse_row': 'Zuklappen',
 	'library.search_clear': 'Suche löschen',
 	'library.search_no_results': 'Nichts gefunden für «{query}»',
 	'library.search_match_track': 'Treffer: {track}',

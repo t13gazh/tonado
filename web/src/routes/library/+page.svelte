@@ -99,7 +99,7 @@
 -->
 {#snippet playCircle(onclick: () => void, disabled?: boolean, nowActive?: boolean)}
 	{@const showPause = nowActive && isPlaying}
-	<button {onclick} class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors {disabled ? 'opacity-30' : ''} {showPause ? 'bg-primary text-white' : nowActive ? 'bg-primary/20 text-primary' : 'bg-primary/10 hover:bg-primary/20 text-primary'}" {disabled} aria-label={showPause ? t('player.pause_aria') : t('player.play_aria')}>
+	<button {onclick} class="touch-active w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors {disabled ? 'opacity-30' : ''} {showPause ? 'bg-primary text-white' : nowActive ? 'bg-primary/20 text-primary' : 'bg-primary/10 hover:bg-primary/20 text-primary'}" {disabled} aria-label={showPause ? t('player.pause_aria') : t('player.play_aria')}>
 		{#if showPause}
 			<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
 		{:else}
@@ -109,7 +109,15 @@
 {/snippet}
 
 {#snippet chevron(expanded: boolean, onclick: () => void)}
-	<button {onclick} class="p-1">
+	<!-- One snippet, every row of all four tabs: a name and the open/closed
+	     state here reach the whole library at once. p-2 puts the 16 px icon on
+	     a 32 px target, above the 24 px minimum it sat exactly on. -->
+	<button
+		{onclick}
+		class="p-2"
+		aria-expanded={expanded}
+		aria-label={expanded ? t('library.collapse_row') : t('library.expand_row')}
+	>
 		<svg class="w-4 h-4 text-text-muted transition-transform {expanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
 	</button>
 {/snippet}

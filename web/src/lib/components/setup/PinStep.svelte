@@ -3,6 +3,7 @@
 	import { t } from '$lib/i18n';
 	import { authApi, setupApi, ApiError } from '$lib/api';
 	import InlineError from '$lib/components/InlineError.svelte';
+	import PinInput from '$lib/components/ui/PinInput.svelte';
 
 	interface Props {
 		saved: boolean;
@@ -13,122 +14,37 @@
 
 	let { saved = $bindable(), error, onError, onSaved }: Props = $props();
 
-	// Four-digit OTP-style inputs for each PIN.
+	// Four rows of four digit boxes. The boxes themselves, with their
+	// digit-only input, auto-advance, Backspace-back and paste, live in
+	// ui/PinInput.svelte -- the settings use the same control since
+	// 2026-12-19, and the same markup stood here four times before that.
 	const PIN_LENGTH = 4;
-	const emptyPin = () => Array.from({ length: PIN_LENGTH }, () => '');
 
-	let parentDigits = $state<string[]>(emptyPin());
-	let parentRepeatDigits = $state<string[]>(emptyPin());
-	let expertDigits = $state<string[]>(emptyPin());
-	let expertRepeatDigits = $state<string[]>(emptyPin());
+	let parentPin = $state('');
+	let parentPinRepeat = $state('');
+	let expertPin = $state('');
+	let expertPinRepeat = $state('');
 
-	// Element refs for auto-focus-advance / backspace-back.
-	let parentInputs: HTMLInputElement[] = [];
-	let parentRepeatInputs: HTMLInputElement[] = [];
-	let expertInputs: HTMLInputElement[] = [];
-	let expertRepeatInputs: HTMLInputElement[] = [];
+	let parentRow = $state<PinInput | null>(null);
+	let parentRepeatRow = $state<PinInput | null>(null);
+	let expertRow = $state<PinInput | null>(null);
+	let expertRepeatRow = $state<PinInput | null>(null);
 
 	let saving = $state(false);
 	let localError = $state<string | null>(null);
 
-	// Joined strings for validation / submit.
-	const parentPin = $derived(parentDigits.join(''));
-	const parentPinRepeat = $derived(parentRepeatDigits.join(''));
-	const expertPin = $derived(expertDigits.join(''));
-	const expertPinRepeat = $derived(expertRepeatDigits.join(''));
 	const expertPairComplete = $derived(expertPin.length > 0 || expertPinRepeat.length > 0);
 
-	// Row identifiers — used to remember which row already auto-advanced once.
-	type RowId = 'parent' | 'parentRepeat' | 'expert' | 'expertRepeat';
-	// Tracks rows that already triggered the one-shot jump to the next row,
-	// so editing a digit inside a fully-filled row does NOT pull focus away.
+	// Rows that already handed the cursor on once, so editing a digit inside a
+	// full row does not pull the cursor away again.
+	type RowId = 'parentRepeat' | 'expert' | 'expertRepeat';
 	const advancedRows = new Set<RowId>();
 
-	/** Brief focus-pulse to confirm the cursor jumped to a new row. */
-	function pulseFocus(el: HTMLInputElement | undefined): void {
-		if (!el) return;
-		el.classList.remove('pin-focus-pulse');
-		// Force reflow so the animation restarts if it was already applied.
-		void el.offsetWidth;
-		el.classList.add('pin-focus-pulse');
-		window.setTimeout(() => el.classList.remove('pin-focus-pulse'), 260);
-	}
-
-	/** Accept digit-only, single char; auto-advance on input. */
-	function handleDigitInput(
-		digits: string[],
-		inputs: HTMLInputElement[],
-		index: number,
-		e: Event,
-		nextRow?: { id: RowId; inputs: HTMLInputElement[]; digits: string[] },
-	): void {
-		const el = e.target as HTMLInputElement;
-		const sanitized = el.value.replace(/\D/g, '').slice(-1);
-		digits[index] = sanitized;
-		// Write back the sanitized value (protects against paste / non-digits).
-		el.value = sanitized;
-		if (!sanitized) return;
-		if (index < PIN_LENGTH - 1) {
-			inputs[index + 1]?.focus();
-			inputs[index + 1]?.select();
-			return;
-		}
-		// Last digit of the row just got filled — try to jump into the next row.
-		if (nextRow && !advancedRows.has(nextRow.id)) {
-			const nextEmpty = nextRow.digits.every((d) => !d);
-			if (nextEmpty) {
-				advancedRows.add(nextRow.id);
-				const target = nextRow.inputs[0];
-				target?.focus();
-				target?.select();
-				pulseFocus(target);
-			}
-		}
-	}
-
-	/** Backspace on empty cell jumps back; Arrow-Left/Right navigate. */
-	function handleDigitKeydown(
-		digits: string[],
-		inputs: HTMLInputElement[],
-		index: number,
-		e: KeyboardEvent,
-	): void {
-		if (e.key === 'Backspace' && !digits[index] && index > 0) {
-			e.preventDefault();
-			inputs[index - 1]?.focus();
-			inputs[index - 1]?.select();
-			return;
-		}
-		if (e.key === 'ArrowLeft' && index > 0) {
-			e.preventDefault();
-			inputs[index - 1]?.focus();
-			inputs[index - 1]?.select();
-			return;
-		}
-		if (e.key === 'ArrowRight' && index < PIN_LENGTH - 1) {
-			e.preventDefault();
-			inputs[index + 1]?.focus();
-			inputs[index + 1]?.select();
-		}
-	}
-
-	/** Paste a 4-digit PIN at once: fill all cells, move focus to last. */
-	function handleDigitPaste(
-		digits: string[],
-		inputs: HTMLInputElement[],
-		e: ClipboardEvent,
-	): void {
-		const pasted = e.clipboardData?.getData('text')?.replace(/\D/g, '') ?? '';
-		if (!pasted) return;
-		e.preventDefault();
-		for (let i = 0; i < PIN_LENGTH; i++) {
-			digits[i] = pasted[i] ?? '';
-		}
-		const lastFilled = Math.min(pasted.length, PIN_LENGTH) - 1;
-		if (lastFilled >= 0) {
-			inputs[lastFilled]?.focus();
-			inputs[lastFilled]?.select();
-		}
+	/** Hand the cursor to the next row, once, and only while it is untouched. */
+	function advanceTo(id: RowId, row: PinInput | null): void {
+		if (!row || advancedRows.has(id) || !row.isEmpty()) return;
+		advancedRows.add(id);
+		row.focusFirst(true);
 	}
 
 	function validate(): string | null {
@@ -187,7 +103,7 @@
 	const visibleError = $derived(localError ?? (error ? error : null));
 
 	onMount(() => {
-		if (!saved) parentInputs[0]?.focus();
+		if (!saved) parentRow?.focusFirst();
 	});
 </script>
 
@@ -198,130 +114,65 @@
 	<!-- Parent PIN (required, fixed 4 digits) -->
 	<fieldset class="flex flex-col border-0 p-0 m-0" disabled={saving || saved}>
 		<legend class="text-sm text-text text-center w-full mb-3">{t('setup.pin_parent_label')}</legend>
-		<div
-			class="flex gap-2 justify-center"
-			role="group"
-			aria-label={t('setup.pin_parent_label')}
-			aria-describedby={visibleError ? 'pin-error' : undefined}
-		>
-			{#each parentDigits as digit, i (i)}
-				<input
-					bind:this={parentInputs[i]}
-					type="password"
-					inputmode="numeric"
-					autocomplete="new-password"
-					maxlength="1"
-					value={digit}
-					oninput={(e) =>
-						handleDigitInput(parentDigits, parentInputs, i, e, {
-							id: 'parentRepeat',
-							inputs: parentRepeatInputs,
-							digits: parentRepeatDigits,
-						})}
-					onkeydown={(e) => handleDigitKeydown(parentDigits, parentInputs, i, e)}
-					onpaste={(e) => handleDigitPaste(parentDigits, parentInputs, e)}
-					onfocus={(e) => (e.target as HTMLInputElement).select()}
-					aria-label={t('setup.pin_parent_digit', { n: i + 1 })}
-					aria-invalid={visibleError ? 'true' : undefined}
-					class="w-14 h-16 text-center text-2xl font-semibold tabular-nums bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
-				/>
-			{/each}
-		</div>
+		<PinInput
+			bind:this={parentRow}
+			id="setup-pin-parent"
+			label={t('setup.pin_parent_label')}
+			bind:value={parentPin}
+			disabled={saving || saved}
+			invalid={!!visibleError}
+			describedBy={visibleError ? 'pin-error' : undefined}
+			autocomplete="new-password"
+			onComplete={() => advanceTo('parentRepeat', parentRepeatRow)}
+		/>
 	</fieldset>
 
 	<!-- Parent PIN repeat -->
 	<fieldset class="flex flex-col border-0 p-0 m-0" disabled={saving || saved}>
 		<legend class="text-sm text-text text-center w-full mb-3">{t('setup.pin_confirm_label')}</legend>
-		<div
-			class="flex gap-2 justify-center"
-			role="group"
-			aria-label={t('setup.pin_confirm_label')}
-			aria-describedby={visibleError ? 'pin-error' : undefined}
-		>
-			{#each parentRepeatDigits as digit, i (i)}
-				<input
-					bind:this={parentRepeatInputs[i]}
-					type="password"
-					inputmode="numeric"
-					autocomplete="new-password"
-					maxlength="1"
-					value={digit}
-					oninput={(e) =>
-						handleDigitInput(parentRepeatDigits, parentRepeatInputs, i, e, {
-							id: 'expert',
-							inputs: expertInputs,
-							digits: expertDigits,
-						})}
-					onkeydown={(e) => handleDigitKeydown(parentRepeatDigits, parentRepeatInputs, i, e)}
-					onpaste={(e) => handleDigitPaste(parentRepeatDigits, parentRepeatInputs, e)}
-					onfocus={(e) => (e.target as HTMLInputElement).select()}
-					aria-label={t('setup.pin_parent_repeat_digit', { n: i + 1 })}
-					class="w-14 h-16 text-center text-2xl font-semibold tabular-nums bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
-				/>
-			{/each}
-		</div>
+		<PinInput
+			bind:this={parentRepeatRow}
+			id="setup-pin-parent-repeat"
+			label={t('setup.pin_confirm_label')}
+			bind:value={parentPinRepeat}
+			disabled={saving || saved}
+			invalid={!!visibleError}
+			describedBy={visibleError ? 'pin-error' : undefined}
+			autocomplete="new-password"
+			onComplete={() => advanceTo('expert', expertRow)}
+		/>
 	</fieldset>
 
 	<!-- Expert PIN (optional, also 4 digits) -->
 	<fieldset class="flex flex-col border-0 p-0 m-0" disabled={saving || saved}>
 		<legend class="text-sm text-text text-center w-full">{t('setup.pin_expert_label')}</legend>
 		<p class="text-xs text-text-muted text-center mb-3">{t('setup.pin_expert_hint')}</p>
-		<div
-			class="flex gap-2 justify-center"
-			role="group"
-			aria-label={t('setup.pin_expert_label')}
-			aria-describedby={visibleError ? 'pin-error' : undefined}
-		>
-			{#each expertDigits as digit, i (i)}
-				<input
-					bind:this={expertInputs[i]}
-					type="password"
-					inputmode="numeric"
-					autocomplete="new-password"
-					maxlength="1"
-					value={digit}
-					oninput={(e) =>
-						handleDigitInput(expertDigits, expertInputs, i, e, {
-							id: 'expertRepeat',
-							inputs: expertRepeatInputs,
-							digits: expertRepeatDigits,
-						})}
-					onkeydown={(e) => handleDigitKeydown(expertDigits, expertInputs, i, e)}
-					onpaste={(e) => handleDigitPaste(expertDigits, expertInputs, e)}
-					onfocus={(e) => (e.target as HTMLInputElement).select()}
-					aria-label={t('setup.pin_expert_digit', { n: i + 1 })}
-					class="w-14 h-16 text-center text-2xl font-semibold tabular-nums bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
-				/>
-			{/each}
-		</div>
+		<PinInput
+			bind:this={expertRow}
+			id="setup-pin-expert"
+			label={t('setup.pin_expert_label')}
+			bind:value={expertPin}
+			disabled={saving || saved}
+			invalid={!!visibleError}
+			describedBy={visibleError ? 'pin-error' : undefined}
+			autocomplete="new-password"
+			onComplete={() => advanceTo('expertRepeat', expertRepeatRow)}
+		/>
 	</fieldset>
 
 	<!-- Expert PIN repeat -->
 	<fieldset class="flex flex-col border-0 p-0 m-0" disabled={saving || saved}>
 		<legend class="text-sm text-text text-center w-full mb-3">{t('setup.pin_confirm_label')}</legend>
-		<div
-			class="flex gap-2 justify-center"
-			role="group"
-			aria-label={t('setup.pin_confirm_label')}
-			aria-describedby={visibleError ? 'pin-error' : undefined}
-		>
-			{#each expertRepeatDigits as digit, i (i)}
-				<input
-					bind:this={expertRepeatInputs[i]}
-					type="password"
-					inputmode="numeric"
-					autocomplete="new-password"
-					maxlength="1"
-					value={digit}
-					oninput={(e) => handleDigitInput(expertRepeatDigits, expertRepeatInputs, i, e)}
-					onkeydown={(e) => handleDigitKeydown(expertRepeatDigits, expertRepeatInputs, i, e)}
-					onpaste={(e) => handleDigitPaste(expertRepeatDigits, expertRepeatInputs, e)}
-					onfocus={(e) => (e.target as HTMLInputElement).select()}
-					aria-label={t('setup.pin_expert_repeat_digit', { n: i + 1 })}
-					class="w-14 h-16 text-center text-2xl font-semibold tabular-nums bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
-				/>
-			{/each}
-		</div>
+		<PinInput
+			bind:this={expertRepeatRow}
+			id="setup-pin-expert-repeat"
+			label={t('setup.pin_confirm_label')}
+			bind:value={expertPinRepeat}
+			disabled={saving || saved}
+			invalid={!!visibleError}
+			describedBy={visibleError ? 'pin-error' : undefined}
+			autocomplete="new-password"
+		/>
 	</fieldset>
 
 	{#if saved}
@@ -330,33 +181,3 @@
 
 	<InlineError message={visibleError} id="pin-error" />
 </div>
-
-<style>
-	/* Brief ring-pulse confirming an auto-advance into the next PIN row.
-	   Kept subtle: ~240ms, ease-out, no layout shift — only ring + tiny scale. */
-	:global(.pin-focus-pulse) {
-		animation: pin-focus-pulse 240ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	/* color-mix, not rgb(var(--color-primary) / x): the token holds a hex value,
-	 * so rgb(#6366f1 / 0.55) was invalid and the whole declaration was dropped --
-	 * this ring never rendered, only the scale did. */
-	@keyframes pin-focus-pulse {
-		0% {
-			box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 55%, transparent);
-			transform: scale(1);
-		}
-		60% {
-			box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 0%, transparent);
-			transform: scale(1.04);
-		}
-		100% {
-			box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 0%, transparent);
-			transform: scale(1);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		:global(.pin-focus-pulse) {
-			animation: none;
-		}
-	}
-</style>

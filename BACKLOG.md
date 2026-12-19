@@ -102,6 +102,15 @@ Im selben Zug der Nebenbefund von Punkt 4 (harter Benutzer „pi" in `system/ton
   - Einrichtungs-Assistent (noch 5 handgebaute Flächen) und die verbleibenden 26 Dateien aus dem Wächter-Bericht
   - Farb- und Schriftentscheidung: wartet auf den PO. Die Bausteine nehmen Tokens entgegen, die Werte sind davon unabhängig
   - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst)
+  - **Befunde der drei UI-Reviewer vom 2026-12-19** (Layout/Geometrie, Formulare/Rückmeldung, Motion), alle älter als die Migration und deshalb bewusst nicht in derselben Nacht gefixt:
+    - *Platzhalter statt Beschriftung* in allen vier Bibliotheks-Reitern (Sendername und -adresse, Podcastname und Feed, Playlistname, Pfad und Anzeigename, Ordnername). Dauerhafte Labels plus `aria-describedby` am Fehlertext. Trifft vier frisch migrierte Dateien — eigene Welle.
+    - *Fehlerbänder ohne Live-Region und mit Selbstlöschung*: das rote Band der Bibliothek (trägt blockierende Formularfehler aus den Reitern und löscht sich nach 5 s) und die Meldungszeile der Systemseite (immer blau, auch bei „fehlgeschlagen"). `role="status"`, Ton nach Art der Meldung, blockierende Fehler zusätzlich am Feld.
+    - *Wartezustand beim Einspielen einer Sicherung* — deckt sich mit dem Punkt unter „Updates"; der Knopf bleibt heute aktiv, ein Doppelklick spielt zweimal ein.
+    - *Upload-Balken ohne `role="progressbar"`* und ohne Prozentzahl; bei Fehlschlag bricht die ganze Schleife ab, ohne zu sagen, welche Dateien durchkamen.
+    - *Audio-Ausgang im Assistenten* sieht aus wie Optionsfelder, ist aber eine Knopfliste ohne Gruppensemantik und ohne Pfeiltasten.
+    - *Rastersprünge*: `gap-2.5` (10 px) in allen vier Reitern und der Hardware-Karte, `py-1.5` (6 px) in Titel- und Eingabezeilen, `text-[10px]` ohne Token. Systemisch, nicht auf die zehn migrierten Dateien beschränkt.
+    - *Zwei Ausrichtungen untereinander* auf der Systemseite: „Systeminformationen" setzt die Werte links, „Hardware" direkt darunter rechts; dazu fehlt der Info-Tabelle ein Spaltenabstand.
+    - *Kleinteile*: Titelzeile im Ordner-Reiter ohne `min-h-11` (die Episodenzeile daneben hat es), Zeilen ohne Hover-Zustand in drei von vier Reitern, `tabular-nums` fehlt bei den Podcast-Zeiten, die Knöpfe im Update-Vollbild sind noch handgeschrieben, `Card` verrechnet die Beschreibung per negativer Marge gegen den Titel.
   - Aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet
 
 ## Danach

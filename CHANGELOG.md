@@ -22,6 +22,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Die kleinen Textknöpfe in der Bibliothek lassen sich mit dem Finger treffen.** „Sender hinzufügen", „Playlist löschen", „Eintrag hinzufügen" und ihre Nachbarn waren 16 bis 20 Pixel hoch — ein Ziel, das man auf dem Handy eher streift als trifft. Jetzt sind sie wie jeder andere Knopf in der App 44 Pixel hoch. Dieselbe Angleichung auf der Systemseite und der Fehlerseite.
 - **Der Pfeil zum Aufklappen einer Zeile sagt jetzt, was er tut.** Fuer die Sprachausgabe war er ein namenloser Knopf; jetzt heisst er „Aufklappen“ beziehungsweise „Zuklappen“ und meldet, ob die Zeile offen ist. Er ist ausserdem etwas groesser, damit man ihn mit dem Finger sicher trifft.
 - **Sicherung einspielen ist jetzt ein Knopf wie jeder andere.** Vorher war es ein als Knopf verkleidetes Dateifeld, das sich anders verhielt und in keiner Prüfung auftauchte.
+- **Das Notfall-Passwort lässt sich schon beim Einrichten kopieren.** Es ist das Passwort, mit dem man wieder an die Box kommt, wenn das WLAN weg ist — bisher musste man es vom Handy abschreiben, und genau dabei geht eine Stelle verloren. Jetzt sitzt neben dem Feld ein Kopier-Knopf, wie ihn die Einstellungen schon haben. Nebenbei behoben: Auf der Box selbst (die über eine unverschlüsselte Adresse antwortet) meldete der Kopier-Knopf in den Einstellungen bisher jedes Mal einen Fehler — jetzt kopiert er auch dort.
 
 ## [0.6.0-beta] — 2026-12-18
 

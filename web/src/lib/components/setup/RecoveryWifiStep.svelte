@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { t } from '$lib/i18n';
+	import { copyText } from '$lib/utils/clipboard';
 	import { setupApi, ApiError } from '$lib/api';
 	import InlineError from '$lib/components/InlineError.svelte';
 	import Icon from '$lib/components/Icon.svelte';
@@ -23,11 +24,32 @@
 	let ssid = $state('');
 	let password = $state('');
 	let showPassword = $state(false);
+	let copied = $state(false);
+	let copyTimer: ReturnType<typeof setTimeout> | null = null;
 	let loadingSuggestion = $state(true);
 	let saving = $state(false);
 	let localError = $state<string | null>(null);
 
 	const passwordTooShort = $derived(password.length > 0 && password.length < MIN_PASSWORD_LENGTH);
+
+	/**
+	 * Copies the password and says so only when it really landed. The check
+	 * mark goes back to the copy sheet after two seconds -- a permanent tick
+	 * would claim the clipboard still holds it.
+	 */
+	async function copyPassword() {
+		if (!password) return;
+		const ok = await copyText(password);
+		if (!ok) {
+			onError(t('setup.recovery_copy_failed'));
+			return;
+		}
+		copied = true;
+		if (copyTimer) clearTimeout(copyTimer);
+		copyTimer = setTimeout(() => { copied = false; copyTimer = null; }, 2000);
+	}
+
+	onDestroy(() => { if (copyTimer) clearTimeout(copyTimer); });
 	const ssidEmpty = $derived(ssid.trim().length === 0);
 
 	async function loadSuggestion(): Promise<boolean> {
@@ -159,14 +181,37 @@
 					onpointerdown={(e) => e.preventDefault()}
 					onclick={() => (showPassword = !showPassword)}
 					aria-label={showPassword ? t('setup.recovery_hide_password') : t('setup.recovery_show_password')}
-					class="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-text rounded-lg transition-colors"
+					class="absolute right-13 top-1/2 -translate-y-1/2 p-2 min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-text rounded-lg transition-colors"
 				>
 					<Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
+				</button>
+				<!-- This password is what gets a family back in when the WiFi is
+				     gone. It has to be writeable down somewhere else, and typing
+				     off a phone screen is how a digit gets lost. The settings had
+				     the copy button since 0.5.0; here, where it is first shown,
+				     it was missing.
+				     Hand-written, like the eye beside it: an icon area inside a
+				     field, which Button deliberately does not cover
+				     (UI-GUIDELINES 1.5a). 44 px and the focus ring by hand. -->
+				<button
+					type="button"
+					onpointerdown={(e) => e.preventDefault()}
+					onclick={copyPassword}
+					aria-label={t('setup.recovery_copy_password')}
+					title={t('setup.recovery_copy_password')}
+					class="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-text rounded-lg transition-colors"
+				>
+					<Icon name={copied ? 'check' : 'copy'} size={18} />
 				</button>
 			</div>
 			{#if passwordTooShort}
 				<p class="text-xs text-amber-400">{t('setup.recovery_password_too_short')}</p>
 			{/if}
+			<!-- Said out loud too, not only drawn as a tick: a check mark is no
+			     message for anyone who cannot see it. -->
+			<p role="status" aria-live="polite" class="text-xs text-green-400 min-h-4">
+				{copied ? t('setup.recovery_copied') : ''}
+			</p>
 		</fieldset>
 
 		<button

@@ -15,6 +15,14 @@
 	/* Fonts */
 	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
+	/* The smallest size the app uses (10 px): the little uppercase labels over
+	 * an inline edit field and the technical address under a station. Tailwind
+	 * has no step below text-xs, so this was written as `text-[10px]` eleven
+	 * times -- a size outside the scale, repeated by hand. As a token it is one
+	 * decision in one place. Nothing below this: 10 px is the floor. */
+	--text-2xs: 0.625rem;
+	--text-2xs--line-height: 0.875rem;
+
 	/* Spacing for safe areas (mobile) */
 	--spacing-safe-top: env(safe-area-inset-top, 0px);
 	--spacing-safe-bottom: env(safe-area-inset-bottom, 0px);

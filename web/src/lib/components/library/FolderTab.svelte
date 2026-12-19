@@ -392,7 +392,7 @@
 			{@const expanded = expandedFolder === folder.path}
 			{@const reason = isSearching ? matchReason(folder, normalizedQuery) : null}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(() => playContent(folder.path), folder.track_count === 0, isNowPlaying('folder', folder.path))}
 					<!--
 					  Folder cover: resolved by `GET /api/library/cover?path=…&kind=folder`,
@@ -420,7 +420,7 @@
 							<div class="py-2">
 								{#if isRenaming}
 									<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
-										<label class="text-[10px] text-text-muted uppercase tracking-wider" for="folder-rename-{folder.path}">{t('library.folder_rename')}</label>
+										<label class="text-2xs text-text-muted uppercase tracking-wider" for="folder-rename-{folder.path}">{t('library.folder_rename')}</label>
 										<input
 											id="folder-rename-{folder.path}"
 											bind:this={renameInput}
@@ -467,7 +467,7 @@
 									<!-- Track rows are rows, not buttons. -->
 									<button
 										onclick={() => playFolderFromTrack(folder.path, i)}
-										class="flex items-center gap-2 py-1.5 text-xs w-full text-left hover:bg-surface-lighter/50 rounded transition-colors {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
+										class="flex items-center gap-2 py-2 min-h-11 text-xs w-full text-left hover:bg-surface-lighter/50 rounded transition-colors {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
 									>
 										<span class="w-5 flex-shrink-0 flex items-center justify-center">
 											{#if isNowPlaying('folder', track.path) && isPlaying}

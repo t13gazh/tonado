@@ -2,6 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { t } from '$lib/i18n';
 	import Spinner from '$lib/components/Spinner.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 
 	type OverlayPhase = 'applying' | 'restarting' | 'verifying' | 'success' | 'error';
 
@@ -99,18 +100,12 @@
 		<h2 id="update-overlay-title" class="text-lg font-bold">{t('system.update_screen_error_title')}</h2>
 		<p class="text-sm text-red-400 max-w-xs" role="alert">{error}</p>
 		<div class="w-full max-w-xs flex flex-col gap-3">
-			<button
-				onclick={onreload}
-				class="w-full px-4 py-3 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-semibold transition-colors"
-			>
-				{t('system.update_reload_page')}
-			</button>
-			<button
-				onclick={onretry}
-				class="w-full px-4 py-3 bg-accent hover:bg-accent/80 text-white rounded-lg text-sm font-semibold transition-colors"
-			>
-				{t('system.update_retry')}
-			</button>
+			<!-- The shared button, like everywhere else: 44 px, one hover state,
+			     one focus ring. "Reload" is the way out of this screen, so it
+			     leads; "retry" is the second choice. The amber it used to have
+			     was a colour no other button in the app carries. -->
+			<Button full onclick={onreload}>{t('system.update_reload_page')}</Button>
+			<Button full variant="secondary" onclick={onretry}>{t('system.update_retry')}</Button>
 		</div>
 	{:else}
 		<Spinner size="lg" />

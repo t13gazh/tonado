@@ -247,7 +247,7 @@
 			{@const expanded = expandedPlaylist?.id === pl.id}
 			{@const isRenaming = renamingId === pl.id}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(async () => { await playlistsApi.play(pl.id); goto('/'); }, pl.item_count === 0)}
 					<!--
 					  Top-level playlist row: backend has no dedicated cover field on
@@ -269,7 +269,7 @@
 						<div class="py-2">
 							{#if isRenaming}
 								<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
-									<label class="text-[10px] text-text-muted uppercase tracking-wider" for="rename-input-{pl.id}">{t('library.playlist_rename')}</label>
+									<label class="text-2xs text-text-muted uppercase tracking-wider" for="rename-input-{pl.id}">{t('library.playlist_rename')}</label>
 									<input
 										id="rename-input-{pl.id}"
 										bind:this={renameInput}
@@ -301,7 +301,7 @@
 							{#if showAddItem}
 								<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
 									{#if folders.length > 0}
-										<p class="text-[10px] text-text-muted uppercase tracking-wider">{t('library.select_folder')}</p>
+										<p class="text-2xs text-text-muted uppercase tracking-wider">{t('library.select_folder')}</p>
 										<div class="flex flex-wrap gap-1">
 											{#each folders as f}
 												<!-- A pill with a selected state, which Button
@@ -312,8 +312,8 @@
 											{/each}
 										</div>
 									{/if}
-									<input type="text" bind:value={newItemPath} placeholder={t('library.manual_path')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
-									<input type="text" bind:value={newItemTitle} placeholder={t('library.display_name_placeholder')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
+									<input type="text" bind:value={newItemPath} placeholder={t('library.manual_path')} class="px-2 py-2 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
+									<input type="text" bind:value={newItemTitle} placeholder={t('library.display_name_placeholder')} class="px-2 py-2 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
 									<div class="flex gap-2 justify-end">
 										<Button variant="ghost" size="sm" onclick={() => (showAddItem = false)}>
 											{t('general.cancel')}
@@ -350,7 +350,7 @@
 										: (item.content_type === 'stream' || item.content_type === 'podcast')
 											? (item.thumbnail_url ?? undefined)
 											: undefined}
-									<div class="flex items-center gap-2 py-1.5 text-xs {i > 0 ? 'border-t border-surface-lighter/50' : ''}">
+									<div class="flex items-center gap-2 py-2 min-h-11 text-xs {i > 0 ? 'border-t border-surface-lighter/50' : ''}">
 										<span class="w-5 text-text-muted text-right tabular-nums">{item.position}</span>
 										<div class="w-8 h-8 flex-shrink-0">
 											<CoverArt src={coverSrc} title={itemTitle} size="sm" />

@@ -197,7 +197,7 @@
 		{#if scan.selectedButtons.length > 1}
 			<div class="w-full max-w-sm bg-surface-light rounded-xl p-3 space-y-1 text-left">
 				{#each scan.selectedButtons as btn, i}
-					<div class="flex items-center gap-2 py-1.5 px-2 text-sm {i === scan.scanProgress.current ? 'text-primary font-medium' : ''}">
+					<div class="flex items-center gap-2 py-2 px-2 text-sm {i === scan.scanProgress.current ? 'text-primary font-medium' : ''}">
 						{#if btn.gpio !== null}
 							<Icon name="check" size={16} class="text-green-500" strokeWidth={2.5} />
 							<span class="flex-1 text-text">{getLabelForAction(btn)}</span>
@@ -233,7 +233,7 @@
 		<!-- Assignment summary -->
 		<div class="w-full max-w-sm bg-surface-light rounded-xl p-3 space-y-1 text-left">
 			{#each scan.selectedButtons as btn}
-				<div class="flex items-center gap-2 py-1.5 px-2 text-sm">
+				<div class="flex items-center gap-2 py-2 px-2 text-sm">
 					{#if btn.gpio !== null}
 						<Icon name="check" size={16} class="text-green-500" strokeWidth={2.5} />
 						<span class="flex-1 text-text">{getLabelForAction(btn)}</span>

@@ -53,6 +53,20 @@ ab, bevor er zur Bibliothek weitergeht — also eine frische Wegwerf-Datenbank j
 ```bash
 TONADO_DB_PATH=/tmp/blatt.db .venv/Scripts/uvicorn core.main:app --port 8080
 TONADO_APP=http://localhost:5204 node tools/journeys/sheet.mjs
+`audio-test-tone.mjs` prüft die Tonprobe im Audio-Schritt und braucht dieselbe **frische**
+Wegwerf-Datenbank je Lauf, aus demselben Grund: Ein zweiter Lauf startet sonst hinter dem
+Audio-Schritt und meldet „nicht erreichbar", obwohl nichts kaputt ist. Die Antwort der Box wird im
+Browser abgefangen (`page.route`) — „Soundkarte belegt" lässt sich auf einem Entwicklungsrechner
+nicht herstellen, geprüft wird die Oberfläche: dass der Satz der Box ankommt statt einer
+Pauschalmeldung, dass er in einer Live-Region steht, dass er **stehen bleibt** (er verlangt eine
+Handlung), dass die Erfolgsmeldung von selbst geht und dass der Ausblend-Timer des ersten Versuchs
+die Meldung des zweiten nicht wegwischt.
+
+```bash
+TONADO_DB_PATH=/tmp/ton.db .venv/Scripts/uvicorn core.main:app --port 8080
+node tools/journeys/audio-test-tone.mjs
+```
+
 `wizard-footer.mjs` klickt sich durch die Ersteinrichtung und braucht dafuer eine **frische**
 Wegwerf-Datenbank je Lauf: Der Assistent merkt sich seinen Schritt, ein zweiter Lauf startet also
 mitten drin und misst die ersten Schritte nicht mehr.

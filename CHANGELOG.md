@@ -7,10 +7,15 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Die Box antwortet jetzt selbst.** Bisher gab sie nur einen Ton von sich, wenn der Akku schwach wurde — ein Kind ohne Handy konnte nicht erkennen, ob eine Figur nicht eingerichtet oder die Box kaputt ist. Jetzt quittiert sie eine erkannte Figur mit zwei kurzen hohen Tönen, lehnt eine unbekannte mit einem tiefen Ton ab und sagt beim Start einmal, dass sie bereit ist. Die Töne folgen der eingestellten Lautstärke und sind absichtlich leiser als die Musik. Weiterhin stumm bleiben WLAN-Probleme, Updates und allgemeine Fehler — die gehören ins Handy. Hinweis: „bereit" meint den Start des Programms; die ersten 15 bis 40 Sekunden nach dem Einschalten bleiben still. Beim Einrichten einer neuen Figur bleibt die Box still — dort ist „unbekannt“ ja der Normalfall.
+
 ### Behoben
 
 - **Die Einstellungen einer bereits laufenden Box werden beim nächsten Update privat.** Neu aufgesetzte Boxen bekommen den Ordner mit der Datenbank — darin Eltern-PIN, WLAN-Passwort und der Anmelde-Schlüssel der Box — seit 0.6.0 so, dass nur die Box selbst ihn lesen kann. Die beiden Boxen, die es vorher schon gab, ziehen das jetzt beim Update von allein nach; bisher war dafür ein Handgriff über die Kommandozeile nötig.
 - **Ein Update macht eine selbst aufgesetzte Box nicht mehr unbrauchbar.** Wer seine Box mit dem Skript aufgesetzt und dabei einen eigenen Benutzernamen vergeben hat, bekam beim nächsten Update eine Box, die nicht mehr startete: Das Update überschrieb die Startdatei des Programms mit einer Fassung, die fest vom Benutzer „pi" ausging — samt Musikordner, der dann niemandem gehörte. Die Startdatei gibt es jetzt nur noch einmal, und jeder Installationsweg trägt den richtigen Benutzer ein. Boxen aus dem fertigen Abbild waren nie betroffen.
+- **Die Tonprobe im Einrichtungs-Assistenten sagt, wenn gerade Musik läuft.** Spielte die Box, scheiterte die Probe mit einer Pauschalmeldung, und der Ausgang sah defekt aus — beim zweiten Versuch ging es dann. Jetzt steht dort, was zu tun ist: Wiedergabe anhalten und noch einmal testen. Diese Meldung bleibt jetzt stehen, bis man es erneut versucht — sie verlangt ja eine Handlung; die Erfolgsmeldung verschwindet weiterhin von selbst.
 
 ## [0.6.0-beta] — 2026-12-18
 

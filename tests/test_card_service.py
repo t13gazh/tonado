@@ -182,3 +182,30 @@ async def test_resume_position(tmp_db: aiosqlite.Connection, mock_reader, event_
     assert result.resume_position == 123.5
 
     await service.stop()
+
+
+async def test_a_figure_in_the_wizard_is_marked_as_being_registered(
+    event_bus, tmp_db
+) -> None:
+    """The scan the figure wizard is waiting for is flagged, so the box does
+    not answer it with the "I do not know this one" tone while someone is
+    teaching it exactly that figure."""
+    service = CardService(MockRfidReader(), event_bus, tmp_db)
+    seen: list[dict] = []
+
+    async def on_unknown(**kwargs) -> None:
+        seen.append(kwargs)
+
+    event_bus.subscribe("card_unknown", on_unknown)
+
+    waiter = asyncio.create_task(service.wait_for_scan(timeout=2))
+    await asyncio.sleep(0.05)  # let the waiter register itself
+    await service._handle_card_placed("04A1B2C3", now=1000.0)
+    assert await waiter == "04A1B2C3"
+    assert seen == [{"card_id": "04A1B2C3", "for_registration": True}]
+
+    # The same figure a moment later, with nobody waiting: that one is a
+    # figure the box really does not know.
+    seen.clear()
+    await service._handle_card_placed("04A1B2C3", now=1100.0)
+    assert seen == [{"card_id": "04A1B2C3", "for_registration": False}]

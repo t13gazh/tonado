@@ -1,6 +1,7 @@
 """Setup wizard and system management API routes."""
 
 import logging
+import os
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
@@ -435,10 +436,14 @@ async def test_audio() -> dict:
         raise HTTPException(404, "Test tone file not found")
     try:
         import asyncio
+        # LC_ALL=C, because the branch below reads aplay's own words: with a
+        # German system locale it says "Gerät oder Ressource ist belegt" and
+        # the parent would get the blanket failure this is meant to replace.
         proc = await asyncio.create_subprocess_exec(
             "aplay", str(test_file),
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.PIPE,
+            env={**os.environ, "LC_ALL": "C"},
         )
         _, stderr = await asyncio.wait_for(proc.communicate(), timeout=5)
         if proc.returncode != 0:
@@ -446,7 +451,20 @@ async def test_audio() -> dict:
         return {"success": True}
     except Exception as e:
         logger.warning("Test audio playback failed: %s", e)
-        raise HTTPException(500, "Ton konnte nicht abgespielt werden")
+        # A box without a mixer (no I2S overlay, so no asound.conf from
+        # audio-keepalive.sh) has exactly one sound stream, and MPD holds it
+        # while music plays. The test tone then fails with "Device or resource
+        # busy" — which looked to a parent like a broken output, because the
+        # message did not say what to do. It was first seen on the Pi 3B+ on
+        # 2026-12-11 and is the reason the second attempt works: by then MPD
+        # has paused.
+        if "busy" in str(e).lower():
+            raise HTTPException(
+                409,
+                "Die Box spielt gerade. Bitte die Wiedergabe anhalten "
+                "und den Ton noch einmal testen.",
+            ) from e
+        raise HTTPException(500, "Ton konnte nicht abgespielt werden") from e
 
 
 @router.post("/buttons-done")

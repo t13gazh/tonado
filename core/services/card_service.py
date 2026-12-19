@@ -155,7 +155,11 @@ class CardService(BaseService):
         self._last_card_id = card_id
         self._last_scan_time = now
 
-        # Notify any wizard waiters
+        # Notify any wizard waiters. Remember that there were some: a figure
+        # being registered is unknown by definition, and without this the box
+        # would answer every registration with its "I do not know this one"
+        # tone at the very moment someone teaches it the figure.
+        for_registration = any(not f.done() for f in self._scan_waiters)
         for future in self._scan_waiters:
             if not future.done():
                 future.set_result(card_id)
@@ -163,9 +167,13 @@ class CardService(BaseService):
 
         mapping = await self.get_mapping(card_id)
         if mapping is None:
-            # Unknown card — do nothing (no sound, no notification)
+            # Unknown card — no playback. SoundService answers with the
+            # refusal tone on this event (PO 2026-12-16, replacing the
+            # earlier "nothing happens at all").
             logger.info("Unknown card: %s", card_id)
-            await self._event_bus.publish("card_unknown", card_id=card_id)
+            await self._event_bus.publish(
+                "card_unknown", card_id=card_id, for_registration=for_registration
+            )
             return
 
         logger.info("Card scanned: %s → %s", card_id, mapping.name)

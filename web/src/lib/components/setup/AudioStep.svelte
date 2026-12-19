@@ -6,6 +6,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import InlineError from '$lib/components/InlineError.svelte';
+	import { handleRadioKeydown } from '$lib/utils/radiogroup';
 
 	interface Props {
 		hardwareAudio: HardwareAudioOutput[];
@@ -76,6 +77,25 @@
 		bluetooth: 'Bluetooth',
 	};
 
+	// Roving tabindex: exactly one entry is reachable with Tab, the arrow keys
+	// move within the group. If the stored device matches nothing -- a fresh
+	// box, a swapped sound card -- the first entry stands in, otherwise the
+	// whole group would drop out of the keyboard order.
+	let refs = $state<Record<string, HTMLButtonElement | null>>({});
+	const bekannt = $derived(outputs.some((o) => o.device === selectedDevice));
+
+	function onKeydown(event: KeyboardEvent) {
+		handleRadioKeydown(event, {
+			options: outputs.map((o) => o.device),
+			current: selectedDevice ?? '',
+			onChange: (device) => {
+				const treffer = outputs.find((o) => o.device === device);
+				if (treffer) void selectAudio(treffer);
+			},
+			onFocus: (device) => refs[device]?.focus(),
+		});
+	}
+
 	async function selectAudio(output: HardwareAudioOutput) {
 		try {
 			const result = await setupApi.setupAudio(output.device);
@@ -109,11 +129,27 @@
 	{#if outputs.length === 0}
 		<p class="text-sm text-text-muted py-4 text-center">{t('setup.audio_no_outputs')}</p>
 	{:else}
-		<div class="space-y-2">
-			{#each outputs as output}
+		<!--
+		  A radiogroup, not a stack of buttons. It draws radio dots and behaves
+		  like a choice, so it has to answer like one: the group has a name, each
+		  entry says whether it is the chosen one, and the arrow keys walk the
+		  list. Selection follows focus, as in every other choice in the app
+		  (see utils/radiogroup.ts) -- which here also applies the output, the
+		  same as a tap does.
+		-->
+		<div class="space-y-2" role="radiogroup" aria-label={t('setup.audio_select')}>
+			{#each outputs as output, index}
 				{@const isSelected = selectedDevice === output.device}
-				<button onclick={() => selectAudio(output)}
-					class="w-full bg-surface-light rounded-xl p-4 flex items-center gap-3 text-left transition-colors {isSelected ? 'ring-2 ring-primary' : 'hover:bg-surface-lighter'}">
+				{@const erreichbar = isSelected || (!bekannt && index === 0)}
+				<button
+					bind:this={refs[output.device]}
+					type="button"
+					role="radio"
+					aria-checked={isSelected}
+					tabindex={erreichbar ? 0 : -1}
+					onkeydown={onKeydown}
+					onclick={() => selectAudio(output)}
+					class="w-full bg-surface-light rounded-xl p-4 flex items-center gap-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {isSelected ? 'ring-2 ring-primary' : 'hover:bg-surface-lighter'}">
 					<div class="w-5 h-5 rounded-full border-2 flex items-center justify-center {isSelected ? 'border-primary' : 'border-surface-lighter'}">
 						{#if isSelected}<div class="w-2.5 h-2.5 rounded-full bg-primary"></div>{/if}
 					</div>

@@ -57,7 +57,15 @@
 			}
 			node = node.parentElement;
 		}
-		return () => blocked.forEach((el) => el.removeAttribute('inert'));
+		// Where the focus goes back to when this screen disappears. Restart and
+		// shut down reload the page afterwards, so nobody noticed; restoring a
+		// backup leaves the page standing, and without this the focus lands at
+		// the top of it.
+		const previous = document.activeElement as HTMLElement | null;
+		return () => {
+			blocked.forEach((el) => el.removeAttribute('inert'));
+			if (previous && document.contains(previous)) previous.focus();
+		};
 	});
 
 	// Move focus on every change of state so a screen reader hears the new one

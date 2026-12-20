@@ -563,6 +563,7 @@ export default {
 
 	// System (additional)
 	'system.connection_lost': 'Connection lost',
+	'system.busy_restore_failed': 'The backup was not restored',
 	'system.busy_restore_title': 'Restoring the backup',
 	'system.busy_restore_hint': 'Your figures and settings are being written back. Please keep this window open — it only takes a moment.',
 	'system.busy_restart_title': 'The box is restarting',
@@ -695,6 +696,7 @@ export default {
 	'general.dismiss': 'Dismiss message',
 	'general.restore': 'Restore',
 	'general.save': 'Save',
+	'general.close': 'Close',
 	'general.cancel': 'Cancel',
 	'general.delete': 'Delete',
 	'general.back': 'Back',

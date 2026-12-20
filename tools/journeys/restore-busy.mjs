@@ -20,7 +20,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const APP = process.env.TONADO_APP ?? 'http://localhost:5199';
-const PIN = process.env.TONADO_PIN ?? '4711';
+const PIN = process.env.TONADO_PIN ?? '';
+if (!PIN) {
+	// Ohne Anmeldung ist die Systemseite zu. Das stillschweigend zu
+	// ueberspringen hiesse, einen gruenen Lauf zu melden, der nichts geprueft
+	// hat -- und ein Fehlschlag hier liest sich wie ein Produktfehler.
+	console.log('FEHL TONADO_PIN fehlt -- die Systemseite ist nur angemeldet erreichbar');
+	process.exit(1);
+}
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 let fehler = 0;
 const pruefe = (n, ok, d) => {
@@ -92,6 +99,40 @@ if (!(await knopf.count())) {
 
 	await warte(5000);
 	pruefe('der Wartezustand verschwindet wieder', (await page.locator('[role="alertdialog"]').count()) === 0);
+
+	// --- Zweiter Fall: die Box lehnt die Datei ab --------------------------
+	// Ein Fehlschlag darf nicht aussehen wie ein Erfolg: frueher verschwand
+	// das Vollbild in beiden Faellen, und das einzige Wort dazu stand in einem
+	// Band am Seitenanfang, an dem man vorbeigescrollt ist.
+	await page.unroute('**/api/system/restore*');
+	await page.route('**/api/system/restore*', async (route) => {
+		await warte(800);
+		await route.fulfill({
+			status: 400,
+			contentType: 'application/json',
+			body: JSON.stringify({ detail: 'Diese Datei stammt nicht von Tonado.' }),
+		});
+	});
+	const knopf2 = page.getByRole('button', { name: /wiederherstellen|einspielen/i }).first();
+	const [auswahl2] = await Promise.all([page.waitForEvent('filechooser'), knopf2.click()]);
+	await auswahl2.setFiles(datei);
+	await warte(1200);
+	const ja2 = page.getByRole('button', { name: /^Wiederherstellen$|^Einspielen$|^Ja/ }).first();
+	if (await ja2.count()) await ja2.click();
+	await warte(3000);
+	const fehlerBild = page.locator('[role="alertdialog"]');
+	pruefe('der Fehlschlag bleibt stehen', (await fehlerBild.count()) > 0);
+	if ((await fehlerBild.count()) > 0) {
+		const text = (await fehlerBild.first().innerText()).trim();
+		pruefe('er nennt den Grund der Box', /stammt nicht von Tonado/.test(text), text.replace(/\s+/g, ' ').slice(0, 70));
+		const weg = fehlerBild.getByRole('button').first();
+		pruefe('es gibt einen Weg heraus', (await weg.count()) > 0);
+		if (await weg.count()) {
+			await weg.click();
+			await warte(800);
+			pruefe('und der fuehrt zurueck auf die Seite', (await page.locator('[role="alertdialog"]').count()) === 0);
+		}
+	}
 }
 
 await browser.close();

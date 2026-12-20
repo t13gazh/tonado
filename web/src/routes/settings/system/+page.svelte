@@ -380,13 +380,13 @@
 	}
 
 	async function handleBackupImport(e: Event) {
-		if (importing) return;
 		const input = e.target as HTMLInputElement;
 		const file = input.files?.[0];
 		// Clear the picker either way, so picking the same file again still
-		// fires a change event after a cancel or a failure.
+		// fires a change event after a cancel or a failure. Before the
+		// in-flight guard below, which would otherwise skip the clearing.
 		input.value = '';
-		if (!file) return;
+		if (!file || importing) return;
 
 		// Restoring overwrites every figure assignment and setting there is.
 		// It used to happen the instant a file was picked, with no way back.
@@ -399,13 +399,14 @@
 		});
 		if (!ok) return;
 
-		// The same waiting state as restart and shut down (UI-GUIDELINES 0.5.0):
-		// restoring rewrites every figure and every setting, and the page behind
-		// it must not be touched while it runs. It also closes the hole that a
-		// second click opened -- the button stayed live, and picking the same
-		// file again restored twice.
+		// The same waiting state as restart and shut down (UI-GUIDELINES, the
+		// BusyOverlay row): restoring rewrites every figure and every setting,
+		// and the page behind it must not be touched while it runs. It also
+		// closes the hole that a second click opened -- the button stayed live,
+		// and picking the same file again restored twice.
 		importing = true;
 		busy = { title: t('system.busy_restore_title'), hint: t('system.busy_restore_hint'), tone: 'busy' };
+		let fehler = '';
 		try {
 			const result = await systemApi.importBackup(file);
 			if (result.imported) {
@@ -415,20 +416,33 @@
 				});
 			} else {
 				// A reply without `imported` means the server refused the file.
-				message = t('system.backup_import_failed');
+				fehler = t('system.backup_import_failed');
 			}
 		} catch (err) {
-			// Without this the whole thing failed silently: no message, no hint,
-			// and the parent has no idea whether their figures survived.
-			// userMessage, nicht message: bei 400 sind beide der deutsche Satz der Box,
-			// sonst ist message der rohe Text.
-			message =
+			// userMessage, not message: on 400 both are the box's German
+			// sentence, otherwise message is the raw text.
+			fehler =
 				err instanceof ApiError && err.userMessage
 					? err.userMessage
 					: t('system.backup_import_failed');
 		} finally {
-			busy = null;
 			importing = false;
+			// A failure keeps the full screen, in the error tone and with a way
+			// out. Dropping the overlay either way made a refused file look
+			// exactly like a restored one, with the only word about it in a
+			// banner at the top of a page the parent has scrolled past.
+			if (fehler) {
+				message = fehler;
+				busy = {
+					title: t('system.busy_restore_failed'),
+					hint: fehler,
+					tone: 'error',
+					actionLabel: t('general.close'),
+					action: () => (busy = null),
+				};
+			} else {
+				busy = null;
+			}
 		}
 	}
 </script>

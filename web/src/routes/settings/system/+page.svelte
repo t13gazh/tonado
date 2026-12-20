@@ -443,9 +443,15 @@
 		<h1 class="text-xl font-bold">{t('system.title')}</h1>
 	</div>
 
-	{#if message}
-		<div class="mb-3"><HealthBanner type={messageKind} message={message} /></div>
-	{/if}
+	<!-- Always in the page, like the band in the library: a live region that is
+	     inserted together with its text is often not announced. Polite, because
+	     the message follows an action the parent just triggered; that it failed
+	     is carried by the colour and the icon. -->
+	<div role="status" class="mb-3 empty:hidden empty:mb-0">
+		{#if message}
+			<HealthBanner type={messageKind} message={message} />
+		{/if}
+	</div>
 
 	{#if loading}
 		<div class="flex justify-center py-12">

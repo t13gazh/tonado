@@ -213,14 +213,15 @@ Countdown, Lautstärke), brauchen `tabular-nums` — sonst springt der Text beim
 | `npx svelte-check` | Typfehler | nein |
 | `node tools/check-reduced-motion.mjs` | Animationen, die „Bewegung reduzieren" ignorieren | nein |
 | `node tools/check-field-labels.mjs` | Eingabefelder ohne dauerhafte Beschriftung | nein |
+| `node tools/check-error-regions.mjs` | Fehlermeldungen, die stumm bleiben, sich selbst löschen oder wie ein Erfolg aussehen | nein |
 | `node tools/check-settings-controls.mjs` | Schalter und Wahlreihen, die zwar aussehen wie vorher, aber nichts mehr speichern | nein |
 | `node tools/journeys/*.mjs` | Die Wege, auf denen die behobenen Fehler steckten (siehe [`tools/journeys/README.md`](../../tools/journeys/README.md)) | nein |
 | `node tools/ui-inventory.mjs` + `ui-inventory-diff.mjs` | Bedienelemente, die bei einem Umbau verschwinden oder gesperrt werden | nein |
 
-> **Lies die letzte Spalte.** Sechs dieser sieben Prüfungen sind Handarbeit. Sie brauchen beide
+> **Lies die letzte Spalte.** Sieben dieser acht Prüfungen sind Handarbeit. Sie brauchen beide
 > Entwicklungsserver, eine Wegwerf-Datenbank, gesetzte PINs und einen Browser (`tools/browser.mjs`
 > findet ihn, sonst `TONADO_PLAYWRIGHT` setzen) — und genau deshalb erzwingt sie nichts, weder ein
-> Hook noch eine CI. Wer nur committet, hat **ein** Netz, nicht sieben. Ob die übrigen sechs in
+> Hook noch eine CI. Wer nur committet, hat **ein** Netz, nicht acht. Ob die übrigen sieben in
 > eine CI gehören, ist offen; bis dahin gilt: vor einem Umbau an der Oberfläche von Hand laufen
 > lassen, und zwar alle.
 >

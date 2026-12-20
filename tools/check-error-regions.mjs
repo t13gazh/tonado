@@ -12,7 +12,9 @@
  * gestellt: ein von Hand gesetzter Zustand beweist nichts ueber den Weg
  * dorthin.
  *
- * Aufruf (Vite auf 5199, Backend auf 8080):
+ * Aufruf (Vite auf 5199, Backend auf 8080). TONADO_PIN ist Pflicht: die
+ * Systemseite ist nur angemeldet erreichbar, und ohne sie wird die Haelfte
+ * der Proben nie ausgefuehrt.
  *   TONADO_PLAYWRIGHT=... TONADO_CHROMIUM=... TONADO_HEADLESS=1 \
  *     node tools/check-error-regions.mjs
  */
@@ -67,7 +69,11 @@ if (await band.count()) {
 // blauen Zeile stehen wie "Sicherung erstellt". Probe: die Box weist das
 // Zuruecksetzen des Assistenten ab.
 const PIN = process.env.TONADO_PIN ?? '';
-if (PIN) {
+if (!PIN) {
+	// Nicht stillschweigend ueberspringen: sonst endet der Lauf mit "ALLE
+	// PRUEFUNGEN BESTANDEN", obwohl die Haelfte nie geprueft wurde.
+	pruefe('System: TONADO_PIN gesetzt (sonst bleibt die Systemseite zu)', false);
+} else {
 	await page.unroute('**/api/library/folders*');
 	await page.goto(APP + '/settings', { waitUntil: 'load' });
 	await wait(1800);
@@ -96,12 +102,20 @@ if (PIN) {
 		// Feld": die Systemseite zeigt darunter schon ein rotes Band, wenn der
 		// Musikdienst fehlt — damit bestand die Probe auch ohne den Fix.
 		const meldung = /Experten-PIN|zur(ü|ue)ckgesetzt werden/;
-		const rot = page.locator('[role="alert"]').filter({ hasText: meldung });
-		const blau = page.locator('[role="status"]').filter({ hasText: meldung });
-		pruefe('System: abgewiesene Aktion erscheint als Alarm, nicht als Hinweis', (await rot.count()) > 0);
-		pruefe('System: abgewiesene Aktion steht nicht mehr im ruhigen Blau', (await blau.count()) === 0);
+		// Zwei getrennte Fragen: steht die Meldung in einer Live-Region (damit
+		// sie angesagt wird), und sieht man ihr an, dass es ein Fehlschlag war
+		// (rote Flaeche statt des ruhigen Blaus der Erfolgsmeldung)?
+		const region = page.locator('[role="status"], [role="alert"]').filter({ hasText: meldung });
+		pruefe('System: abgewiesene Aktion steht in einer Live-Region', (await region.count()) > 0);
+		const rot = page.locator('.text-red-400').filter({ hasText: meldung });
+		const blau = page.locator('.text-blue-400').filter({ hasText: meldung });
+		pruefe('System: sie ist rot gezeichnet', (await rot.count()) > 0);
+		pruefe('System: und nicht mehr im ruhigen Blau', (await blau.count()) === 0);
 	} else {
-		console.log('HINW System: "Hardware neu einrichten" nicht sichtbar (Experten-Stufe?) — Probe ausgelassen');
+		// Auch das ist ein Fehlschlag, kein Hinweis: eine Probe, die nicht
+		// laeuft, darf den Lauf nicht gruen lassen. TONADO_PIN muss die
+		// Experten-PIN sein, sonst fehlt der Knopf.
+		pruefe('System: "Hardware neu einrichten" sichtbar (Experten-PIN noetig)', false);
 	}
 }
 

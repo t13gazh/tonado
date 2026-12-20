@@ -51,7 +51,13 @@
 		error = e instanceof ApiError ? e.userMessage : t('error.load_failed');
 		errorFrom = from;
 	}
-	function clearError(from: string) { if (errorFrom === from) { error = ''; errorFrom = ''; } }
+	// A 'tab' message is cleared too: a tab reports its failure and reloads
+	// once the next attempt worked. Without that, "name already taken" stood
+	// above the folder that had just been created -- the 5 s timer used to
+	// take it away.
+	function clearError(from: string) {
+		if (errorFrom === from || errorFrom === 'tab') { error = ''; errorFrom = ''; }
+	}
 	function onError(msg: string) { error = msg; errorFrom = 'tab'; }
 
 	/** Reiterbeschriftung, bei einer Suche mit der Trefferzahl dahinter. */
@@ -184,16 +190,19 @@
 		</div>
 	</div>
 
-	{#if error}
-		<div class="mb-3">
+	<!-- The region stays in the page and only its content changes: a live
+	     region that appears together with its text is often not read out at
+	     all. empty:hidden keeps it from taking space while it is empty. -->
+	<div role="alert" class="mb-3 empty:hidden empty:mb-0">
+		{#if error}
 			<HealthBanner
 				type="error"
 				message={error}
 				actionLabel={t('content.close_form')}
 				onAction={() => (error = '')}
 			/>
-		</div>
-	{/if}
+		{/if}
+	</div>
 
 	{#if tab === 'folders'}
 		{#if loadingFolders}

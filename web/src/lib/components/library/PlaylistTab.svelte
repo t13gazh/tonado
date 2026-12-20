@@ -350,7 +350,10 @@
 										: (item.content_type === 'stream' || item.content_type === 'podcast')
 											? (item.thumbnail_url ?? undefined)
 											: undefined}
-									<div class="flex items-center gap-2 py-2 min-h-11 text-xs {i > 0 ? 'border-t border-surface-lighter/50' : ''}">
+									<!-- Kein py hier: der Loesch-Knopf in der Zeile bringt
+									     schon 44 px mit, mit Innenabstand waere die Zeile 60 px
+									     hoch und damit hoeher als jede andere Zeile. -->
+									<div class="flex items-center gap-2 min-h-11 text-xs {i > 0 ? 'border-t border-surface-lighter/50' : ''}">
 										<span class="w-5 text-text-muted text-right tabular-nums">{item.position}</span>
 										<div class="w-8 h-8 flex-shrink-0">
 											<CoverArt src={coverSrc} title={itemTitle} size="sm" />

@@ -60,10 +60,15 @@ if (PIN) {
 // auseinander; am Mehrteil-Koerper laesst sich der Name nicht zuverlaessig
 // ablesen.
 let hochgeladen = 0;
+// 'fehler' = zweite Datei bekommt 500, 'limit' = zweite Datei bekommt 429
+// (die Box nimmt fuenf Uploads je Minute, bei einem Album ist das ab der
+// sechsten Datei der Normalfall).
+let modus = 'fehler';
 await page.route('**/api/library/upload/**', async (route) => {
 	hochgeladen++;
 	if (hochgeladen === 2) {
-		await route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"kaputt"}' });
+		const status = modus === 'limit' ? 429 : 500;
+		await route.fulfill({ status, contentType: 'application/json', body: '{"detail":"kaputt"}' });
 	} else {
 		// Kurz warten, damit der Balken ueberhaupt einmal zu sehen ist.
 		await wait(1200);
@@ -125,6 +130,34 @@ if (!(await dateifeld.count())) {
 	}
 	pruefe('Meldung nennt die Datei, die nicht durchkam', bandText.length > 0);
 	pruefe('Meldung nennt, wie viele angekommen sind', /1 von 2/.test(bandText), bandText.slice(0, 80));
+
+	// --- Zweiter Durchgang: die Box nimmt nichts mehr an (429) --------------
+	// Die fuenf Dateien nach dem Limit duerfen nicht als "hat nicht geklappt"
+	// aufgelistet werden -- das gaebe den Dateien die Schuld.
+	modus = 'limit';
+	hochgeladen = 0;
+	await page.reload({ waitUntil: 'load' });
+	await wait(2000);
+	const chevron2 = page.locator('button[aria-expanded="false"]').first();
+	if (await chevron2.count()) { await chevron2.click(); await wait(1000); }
+	const feld2 = page.locator('input[type="file"]').first();
+	if (!(await feld2.count())) {
+		pruefe('Ordner laesst sich fuer den zweiten Durchgang oeffnen', false);
+	} else {
+		await feld2.setInputFiles([dateiA, dateiB]);
+		const limitBand = page.locator('div', { hasText: /einer Minute/ }).last();
+		let limitText = '';
+		for (let i = 0; i < 40; i++) {
+			if ((await limitBand.count()) > 0) {
+				limitText = (await limitBand.first().innerText()).trim();
+				break;
+			}
+			await wait(300);
+		}
+		pruefe('Limit: die Meldung sagt, dass die Box pausiert', limitText.length > 0, limitText.slice(0, 70));
+		pruefe('Limit: sie nennt trotzdem, was angekommen ist', /1 von 2/.test(limitText));
+		pruefe('Limit: keine Datei wird beschuldigt', !/zweite\.mp3/.test(limitText), limitText.slice(0, 70));
+	}
 }
 
 await browser.close();

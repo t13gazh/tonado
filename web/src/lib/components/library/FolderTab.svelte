@@ -338,16 +338,22 @@
 	 * and the only way to find out was to open the folder and count. Now every
 	 * file gets its turn and the message names the ones that did not work.
 	 *
-	 * One exception: a refused login ends the run at once. Every remaining file
-	 * would fail the same way, and ten identical refusals are not a report.
+	 * Two exceptions end the run at once, because every remaining file would
+	 * fail for the same reason and ten identical refusals are not a report:
+	 *  - a refused login (403),
+	 *  - the box's upload limit (429). It takes five uploads per minute, so
+	 *    picking a ten-track album runs into it from the sixth file. Listing
+	 *    those five as "did not work" would blame the files; the message says
+	 *    what arrived and that the rest works in a minute.
 	 */
-	async function handleFiles(folderName: string, files: FileList) {
+	async function handleFiles(folderName: string, files: File[]) {
 		if (isStorageCritical()) { onError(t('health.storage_critical')); return; }
 		uploadFolder = folderName; uploading = true;
 		uploadTotal = files.length; uploadCurrent = 0;
 		const failed: string[] = [];
-		let tooLarge = false;
+		const zuGross: string[] = [];
 		let abbruch = '';
+		let listeNeuLaden = false;
 		try {
 			for (let i = 0; i < files.length; i++) {
 				uploadCurrent = i + 1; uploadProgress = 0;
@@ -369,29 +375,51 @@
 						abbruch = t('error.upload_auth_required');
 						break;
 					}
-					if (err instanceof ApiError && err.status === 413) tooLarge = true;
-					failed.push(file.name);
+					if (err instanceof ApiError && err.status === 429) {
+						abbruch = t('library.upload_rate_limited');
+						break;
+					}
+					if (err instanceof ApiError && err.status === 413) zuGross.push(file.name);
+					else failed.push(file.name);
 				}
 			}
+			listeNeuLaden = true;
 			try {
 				await onReloadFolders();
 				if (expandedFolder === folderName) folderTracks = await library.tracks(folderName);
-			} catch { /* the list stays as it was; the upload report below matters more */ }
+				listeNeuLaden = false;
+			} catch { /* reported below -- the upload report comes first */ }
 		} finally {
 			uploading = false; uploadFolder = '';
 		}
-		if (abbruch) { onError(abbruch); return; }
-		if (failed.length === 0) return;
-		if (failed.length === files.length) {
-			onError(tooLarge ? t('error.upload_too_large') : t('error.upload_failed'));
-			return;
+
+		// Der Bericht nennt immer, wie viele angekommen sind -- auch bei einem
+		// Abbruch. "Anmeldung abgelaufen" allein verschweigt die vier Dateien,
+		// die vorher durchgingen.
+		const gescheitert = failed.length + zuGross.length;
+		const angekommen = uploadCurrent - gescheitert - (abbruch ? 1 : 0);
+		const teile: string[] = [];
+		if (abbruch) {
+			teile.push(abbruch);
+			if (angekommen > 0) teile.push(t('library.upload_arrived', { ok: angekommen, total: files.length }));
+		} else if (gescheitert > 0) {
+			if (gescheitert === files.length) {
+				teile.push(zuGross.length === files.length ? t('error.upload_too_large') : t('error.upload_failed'));
+			} else {
+				teile.push(t('library.upload_partial', {
+					ok: files.length - gescheitert,
+					total: files.length,
+					files: [...failed, ...zuGross].join(', '),
+				}));
+			}
+			// Zu grosse Dateien beim Namen nennen: "Datei ist zu gross" ohne
+			// Bezug half bei zehn Dateien niemandem.
+			if (zuGross.length > 0 && gescheitert !== files.length) {
+				teile.push(t('library.upload_too_large_files', { files: zuGross.join(', ') }));
+			}
 		}
-		const bericht = t('library.upload_partial', {
-			ok: files.length - failed.length,
-			total: files.length,
-			files: failed.join(', '),
-		});
-		onError(tooLarge ? `${bericht} ${t('error.upload_too_large')}` : bericht);
+		if (listeNeuLaden) teile.push(t('error.load_failed'));
+		if (teile.length > 0) onError(teile.join(' '));
 	}
 </script>
 
@@ -490,7 +518,16 @@
 									<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
 									{t('library.upload')}
 								</Button>
-								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => { const el = e.target as HTMLInputElement; if (el.files) handleFiles(folder.path, el.files); }} />
+								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => {
+										const el = e.target as HTMLInputElement;
+										// Erst kopieren, dann leeren: el.value = '' leert auch
+										// el.files. Geleert wird es, damit dieselbe Auswahl nach
+										// einem Fehlschlag erneut ein change-Ereignis ausloest --
+										// sonst passiert beim zweiten Versuch gar nichts.
+										const dateien = Array.from(el.files ?? []);
+										el.value = '';
+										if (dateien.length) handleFiles(folder.path, dateien);
+									}} />
 							</div>
 						{#if uploading && uploadFolder === folder.path}
 							<div class="flex items-center justify-between mb-1">

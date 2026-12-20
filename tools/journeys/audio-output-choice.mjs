@@ -124,11 +124,26 @@ if (erreicht) {
 			const ersterAn = await wahl.nth(0).getAttribute('aria-checked');
 			pruefe('ein Klick setzt "ausgewaehlt"', ersterAn === 'true');
 
+			// Pfeiltaste bewegt nur den Fokus. Sie darf NICHT auswaehlen: ein
+			// ueberquerter Verstaerker-Eintrag schreibt sonst die Firmware-Datei
+			// um und merkt einen Neustart vor, und der naechste Eintrag nimmt
+			// das nicht zurueck.
 			await wahl.nth(0).focus();
 			await page.keyboard.press('ArrowDown');
+			await warte(1200);
+			const fokusAufZwei = await wahl.nth(1).evaluate((el) => el === document.activeElement);
+			pruefe('die Pfeiltaste bewegt den Fokus', fokusAufZwei);
+			pruefe(
+				'die Pfeiltaste waehlt noch nicht aus',
+				(await wahl.nth(1).getAttribute('aria-checked')) === 'false',
+				'aria-checked=' + (await wahl.nth(1).getAttribute('aria-checked')),
+			);
+
+			// Erst Enter waehlt.
+			await page.keyboard.press('Enter');
 			await warte(1500);
 			const zweiterAn = await wahl.nth(1).getAttribute('aria-checked');
-			pruefe('die Pfeiltaste waehlt den naechsten Ausgang', zweiterAn === 'true');
+			pruefe('Enter waehlt den Ausgang unter dem Fokus', zweiterAn === 'true');
 
 			const tabbar = await page.evaluate(() => {
 				const r = [...document.querySelectorAll('[role="radio"]')];

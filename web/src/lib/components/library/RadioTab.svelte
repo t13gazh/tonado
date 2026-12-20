@@ -144,7 +144,9 @@
 			await streams.addRadio(newStationName.trim(), newStationUrl.trim());
 			newStationName = ''; newStationUrl = ''; nameError = ''; showAddStation = false;
 			await onReloadRadio();
-		} catch { onError(t('error.create_failed')); }
+			// Auch der Fehlschlag der Box bleibt am Formular: es steht offen und
+			// wartet, und das Hinweisband oben loescht sich nach fuenf Sekunden.
+		} catch { nameError = t('error.create_failed'); }
 	}
 
 	async function removeStation(id: number, name: string) {

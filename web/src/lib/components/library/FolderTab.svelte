@@ -443,9 +443,13 @@
 							<div class="py-2">
 								{#if isRenaming}
 									<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
-										<label class="text-[10px] text-text-muted uppercase tracking-wider" for="folder-rename-{folder.path}">{t('library.folder_rename')}</label>
+										<!-- Feste Kennung statt Ordnerpfad: ein Pfad mit Leerzeichen
+										     ("Meine Musik") ergibt in aria-describedby zwei Kennungen,
+										     die es beide nicht gibt -- die Meldung wird dann nie
+										     vorgelesen. Es ist immer nur eine Zeile im Umbenennen. -->
+										<label class="text-[10px] text-text-muted uppercase tracking-wider" for="folder-rename">{t('library.folder_rename')}</label>
 										<input
-											id="folder-rename-{folder.path}"
+											id="folder-rename"
 											bind:this={renameInput}
 											bind:value={renameValue}
 											onkeydown={(e) => onRenameKeydown(e, folder)}
@@ -453,10 +457,10 @@
 											maxlength="200"
 											placeholder={t('content.folder_name')}
 											aria-invalid={renameError ? 'true' : undefined}
-											aria-describedby={renameError ? `folder-rename-error-${folder.path}` : undefined}
+											aria-describedby={renameError ? "folder-rename-error" : undefined}
 											class="min-h-11 px-3 py-2 bg-surface-light border rounded-lg text-text text-sm focus:outline-none focus:border-primary {renameError ? 'border-red-500/60' : 'border-surface-lighter'}"
 										/>
-										<InlineError message={renameError} id="folder-rename-error-{folder.path}" />
+										<InlineError message={renameError} id="folder-rename-error" />
 										<div class="flex gap-2 justify-end">
 											<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
 											<Button

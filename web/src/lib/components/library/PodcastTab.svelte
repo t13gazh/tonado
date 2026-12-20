@@ -163,7 +163,8 @@
 			await streams.addPodcast(newPodcastName.trim(), newPodcastUrl.trim());
 			newPodcastName = ''; newPodcastUrl = ''; nameError = ''; showAddPodcast = false;
 			await onReloadPodcasts();
-		} catch { onError(t('error.create_failed')); }
+			// Wie im Radio-Reiter: der Fehlschlag bleibt am offenen Formular.
+		} catch { nameError = t('error.create_failed'); }
 	}
 
 	async function removePodcast(id: number, name: string) {

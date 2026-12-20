@@ -6,7 +6,7 @@
 	import InlineError from '$lib/components/InlineError.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import { library, playlistsApi, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
+	import { library, playlistsApi, ApiError, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -141,7 +141,15 @@
 			await playlistsApi.create(trimmed);
 			newPlaylistName = ''; showNewPlaylist = false;
 			await onReloadPlaylists();
-		} catch { newPlaylistError = t('error.create_failed'); }
+		} catch (err) {
+			// 409 kommt von der Box, wenn die Liste hier veraltet ist (zweites
+			// Handy hat den Namen gerade vergeben). "Anlegen fehlgeschlagen"
+			// verschweigt genau den einen Grund, den man beheben kann.
+			newPlaylistError =
+				err instanceof ApiError && err.status === 409
+					? t('library.playlist_name_duplicate')
+					: t('error.create_failed');
+		}
 	}
 
 	async function removePlaylist(id: number, name: string) {

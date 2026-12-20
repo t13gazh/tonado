@@ -123,22 +123,40 @@ for (const [reiter, anlegen] of REITER) {
 // eine Meldung daneben stehen.
 await page.goto(APP + '/library', { waitUntil: 'load' });
 await wait(1500);
+// Jeder Schritt meldet sich, wenn er nicht geht: ein stilles "nicht gefunden"
+// haette den Lauf mit "ALLE PRUEFUNGEN BESTANDEN" enden lassen, ohne dass
+// irgendetwas geprueft wurde.
 const radioReiter = page.getByRole('radio', { name: /^Radio/ }).first();
-if (await radioReiter.count()) {
+if (!(await radioReiter.count())) {
+  pruefe('Radio-Reiter fuer die Fehlerprobe gefunden', false);
+} else {
   await radioReiter.click();
   await wait(900);
   const anlegenKnopf = page.getByRole('button', { name: /Sender hinzuf(ü|ue)gen/ }).first();
-  if (await anlegenKnopf.count()) {
+  if (!(await anlegenKnopf.count())) {
+    pruefe('Anlegen-Knopf fuer die Fehlerprobe gefunden', false, 'Anmelde-Blatt im Weg? TONADO_PIN setzen');
+  } else {
     await anlegenKnopf.click();
     await wait(800);
     await page.getByRole('button', { name: /^Speichern$/ }).first().click().catch(() => {});
     await wait(700);
     const feld = page.locator('#radio-name');
-    const markiert = (await feld.getAttribute('aria-invalid')) === 'true';
-    const beschrieben = await feld.getAttribute('aria-describedby');
-    const meldung = beschrieben ? await page.locator(`#${beschrieben}`).count() : 0;
-    pruefe('Radio: leeres Formular markiert das Namensfeld', markiert);
-    pruefe('Radio: Fehlermeldung steht am Feld', meldung > 0, beschrieben ?? 'kein aria-describedby');
+    // Erst auf Vorhandensein pruefen: getAttribute auf einem fehlenden Feld
+    // laeuft 30 s in den Timeout und beendet das Skript ohne Ergebniszeile.
+    if ((await feld.count()) === 0) {
+      pruefe('Radio: das Namensfeld ist da', false, 'Formular hat sich nicht geoeffnet');
+    } else {
+      const markiert = (await feld.getAttribute('aria-invalid')) === 'true';
+      const beschrieben = (await feld.getAttribute('aria-describedby')) ?? '';
+      // aria-describedby darf mehrere Kennungen tragen (Hinweis + Fehler);
+      // gesucht wird die, hinter der wirklich ein Element steht.
+      let meldung = 0;
+      for (const kennung of beschrieben.split(/\s+/).filter(Boolean)) {
+        meldung += await page.locator(`[id="${kennung}"]`).count();
+      }
+      pruefe('Radio: leeres Formular markiert das Namensfeld', markiert);
+      pruefe('Radio: Fehlermeldung steht am Feld', meldung > 0, beschrieben || 'kein aria-describedby');
+    }
   }
 }
 

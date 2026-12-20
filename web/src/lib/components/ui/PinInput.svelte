@@ -32,6 +32,7 @@
 		invalid = false,
 		describedBy = undefined,
 		onComplete = undefined,
+		onSubmit = undefined,
 		autocomplete = 'off',
 	}: {
 		/** Used for the boxes' ids, so a label can point at the first one. */
@@ -45,6 +46,8 @@
 		describedBy?: string;
 		/** Called once the last box has been filled. */
 		onComplete?: () => void;
+		/** Called on Enter -- the form's main action. */
+		onSubmit?: () => void;
 		autocomplete?: 'off' | 'new-password' | 'current-password' | 'one-time-code';
 	} = $props();
 
@@ -60,8 +63,11 @@
 	// A caller that sets the value itself -- clearing it after a save, filling
 	// it from storage -- is followed here. Our own edits set `value` to exactly
 	// this join first, so they never trip this.
+	// Compared against the first four characters only: a longer string from
+	// outside (an older, longer PIN) would never match the join and the effect
+	// would loop until Svelte aborts it.
 	$effect(() => {
-		if (value !== digits.join('')) digits = toBoxes(value);
+		if (value.slice(0, LENGTH) !== digits.join('')) digits = toBoxes(value);
 	});
 
 	function setDigit(index: number, digit: string): void {
@@ -76,12 +82,21 @@
 
 	function onInput(index: number, event: Event): void {
 		const el = event.currentTarget as HTMLInputElement;
-		// slice(-1): typing into a full box replaces the digit instead of
-		// silently keeping the old one.
-		const sanitized = el.value.replace(/\D/g, '').slice(-1);
-		el.value = sanitized;
-		setDigit(index, sanitized);
-		if (!sanitized) return;
+		const typed = el.value.replace(/\D/g, '');
+
+		// More than one digit in a single box means the whole PIN arrived at
+		// once: autofill, a keyboard suggestion, a password manager. Keeping
+		// just the last character (which is what a naive slice(-1) does) threw
+		// the other three away and left the parent with a disabled button.
+		if (typed.length > 1) {
+			fillFrom(index, typed);
+			return;
+		}
+
+		// A single character: typing into a full box replaces the digit.
+		el.value = typed;
+		setDigit(index, typed);
+		if (!typed) return;
 		if (index < LENGTH - 1) {
 			focusBox(index + 1);
 			return;
@@ -89,7 +104,28 @@
 		if (digits.every((d) => d)) onComplete?.();
 	}
 
+	/** Writes `typed` into the boxes from `from` onwards and focuses the last
+	 *  one it filled. Used by autofill and by pasting. */
+	function fillFrom(from: number, typed: string): void {
+		const next = [...digits];
+		for (let i = 0; i < typed.length && from + i < LENGTH; i++) {
+			next[from + i] = typed[i];
+		}
+		digits = next;
+		value = digits.join('');
+		const lastFilled = Math.min(from + typed.length, LENGTH) - 1;
+		if (lastFilled >= 0) focusBox(lastFilled);
+		if (digits.every((d) => d)) onComplete?.();
+	}
+
 	function onKeydown(index: number, event: KeyboardEvent): void {
+		// Enter submits, like in every other form of the app. The settings had
+		// that on their text field and lost it when the boxes arrived.
+		if (event.key === 'Enter') {
+			event.preventDefault();
+			onSubmit?.();
+			return;
+		}
 		if (event.key === 'Backspace' && !digits[index] && index > 0) {
 			event.preventDefault();
 			focusBox(index - 1);
@@ -130,15 +166,21 @@
 		return value.length === 0;
 	}
 
-	function onPaste(event: ClipboardEvent): void {
+	function onPaste(index: number, event: ClipboardEvent): void {
 		const pasted = event.clipboardData?.getData('text')?.replace(/\D/g, '') ?? '';
 		if (!pasted) return;
 		event.preventDefault();
-		digits = toBoxes(pasted.slice(0, LENGTH));
-		value = digits.join('');
-		const lastFilled = Math.min(pasted.length, LENGTH) - 1;
-		if (lastFilled >= 0) focusBox(lastFilled);
-		if (value.length === LENGTH) onComplete?.();
+		if (pasted.length >= LENGTH) {
+			// A whole PIN replaces the row, wherever it was dropped.
+			digits = toBoxes(pasted.slice(0, LENGTH));
+			value = digits.join('');
+			focusBox(LENGTH - 1);
+			if (digits.every((d) => d)) onComplete?.();
+			return;
+		}
+		// A shorter paste fills from the box it was dropped into and leaves the
+		// others alone -- pasting a single "9" into box 3 used to wipe the row.
+		fillFrom(index, pasted);
 	}
 </script>
 
@@ -155,7 +197,7 @@
 			value={digit}
 			oninput={(e) => onInput(i, e)}
 			onkeydown={(e) => onKeydown(i, e)}
-			onpaste={onPaste}
+			onpaste={(e) => onPaste(i, e)}
 			onfocus={(e) => (e.currentTarget as HTMLInputElement).select()}
 			aria-label={`${label} — ${i + 1}`}
 			aria-invalid={invalid ? 'true' : undefined}

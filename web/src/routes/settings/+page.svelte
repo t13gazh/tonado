@@ -656,6 +656,7 @@
 					bind:value={parentPinValue}
 					disabled={parentPinLoading}
 					describedBy="parent-pin-hint"
+					onSubmit={setParentPin}
 				/>
 				<p id="parent-pin-hint" class="text-xs text-text-muted mt-2 text-center">
 					{authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
@@ -681,6 +682,7 @@
 					bind:value={expertPinValue}
 					disabled={expertPinLoading}
 					describedBy="expert-pin-hint"
+					onSubmit={setExpertPin}
 				/>
 				<p id="expert-pin-hint" class="text-xs text-text-muted mt-2 text-center">
 					{authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}

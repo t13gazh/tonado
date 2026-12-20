@@ -133,7 +133,7 @@
 		<PinInput
 			bind:this={parentRepeatRow}
 			id="setup-pin-parent-repeat"
-			label={t('setup.pin_confirm_label')}
+			label={t('setup.pin_parent_repeat_label')}
 			bind:value={parentPinRepeat}
 			disabled={saving || saved}
 			invalid={!!visibleError}
@@ -166,7 +166,7 @@
 		<PinInput
 			bind:this={expertRepeatRow}
 			id="setup-pin-expert-repeat"
-			label={t('setup.pin_confirm_label')}
+			label={t('setup.pin_expert_repeat_label')}
 			bind:value={expertPinRepeat}
 			disabled={saving || saved}
 			invalid={!!visibleError}

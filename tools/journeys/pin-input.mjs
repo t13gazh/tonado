@@ -96,8 +96,30 @@ if (erreicht) {
 	const fokus = await page.evaluate(() => document.activeElement?.id ?? '');
 	pruefe('der Cursor springt in die Wiederholung', fokus === 'setup-pin-parent-repeat', `Fokus: ${fokus || 'keiner'}`);
 
-	await page.keyboard.type(PIN, { delay: 120 });
-	await warte(500);
+	// Die Wiederholung kommt in einem Rutsch an -- so verhalten sich Autofill
+	// und der Vorschlag der Handytastatur. Frueher blieb davon nur die letzte
+	// Ziffer uebrig, und der Weiter-Knopf blieb gesperrt.
+	// Nachgestellt, nicht getippt: echtes Autofill setzt den Wert direkt und
+	// meldet ein input-Ereignis. Playwrights fill() geht ueber insertText und
+	// wird von maxlength="1" auf eine Ziffer gekappt -- genau der Weg, den
+	// Autofill NICHT nimmt.
+	await page.locator('#setup-pin-parent-repeat').evaluate((el, pin) => {
+		const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+		setter.call(el, pin);
+		el.dispatchEvent(new Event('input', { bubbles: true }));
+	}, PIN);
+	await warte(700);
+	// Je Kaestchen geprueft, nicht die Summe: ohne die Verteilung stuende die
+	// ganze PIN im ersten Kaestchen, und ein zusammengefuegter Vergleich waere
+	// trotzdem gruen.
+	const wiederholung = await page.evaluate(() =>
+		[...document.querySelectorAll('[id^="setup-pin-parent-repeat"]')].map((e) => e.value),
+	);
+	pruefe(
+		'eine auf einmal eingefuegte PIN verteilt sich auf die Kaestchen',
+		wiederholung.length === 4 && wiederholung.every((v) => v.length === 1) && wiederholung.join('') === PIN,
+		JSON.stringify(wiederholung),
+	);
 
 	// Weiter -> speichern. Danach muss die Box die PIN wirklich haben.
 	await weiter();
@@ -131,6 +153,15 @@ if (erreicht) {
 		await warte(400);
 		const setzen = page.getByRole('button', { name: /^PIN setzen$|^Setzen$|^Speichern$/ }).first();
 		pruefe('der Knopf zum Setzen ist nach vier Ziffern bedienbar', (await setzen.count()) > 0 && (await setzen.isEnabled()));
+
+		// Eingabetaste loest das Setzen aus, wie vorher im Textfeld. Nach einem
+		// erfolgreichen Setzen leert die Seite die Kaestchen wieder.
+		await page.keyboard.press('Enter');
+		await warte(2000);
+		const leer = await page.evaluate(() =>
+			[...document.querySelectorAll('input[id^="parent-pin"]')].map((e) => e.value).join(''),
+		);
+		pruefe('die Eingabetaste setzt die PIN', leer === '', `Felder: "${leer}"`);
 	}
 }
 

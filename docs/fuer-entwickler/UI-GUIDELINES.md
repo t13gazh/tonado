@@ -73,10 +73,14 @@ der Stelle, der auf diesen Abschnitt verweist:
 - **Pillen mit Auswahlzustand** — die gehören zu `Segmented`.
 - **Reine Symbolflächen in Zeilen** (Abspiel-Kreis, Chevron, Kreuz). `Button` gibt ihnen eine
   Innenabstands-Breite, die ihre heutige Trefferfläche verkleinern würde.
+- **Symbolflächen *im* Eingabefeld** (Auge zum Aufdecken, Kopieren beim Notfall-Passwort). Sie
+  liegen absolut im Feld und richten sich an dessen Innenkante aus; ein Baustein mit eigener
+  Breite und eigenem Abstand kann das nicht. 44 px und Fokusring werden hier von Hand gesetzt,
+  und das Feld bekommt so viel `pr-`, dass der Text nicht unter die Symbole läuft.
 - **Knöpfe, die eine Referenz auf ihr eigenes DOM-Element brauchen** (Fokus im Sitzungs-Dialog).
   Ein Baustein kann keine herausgeben.
 
-Alles andere geht durch `Button`. Stand 2026-12-18: 83 handgebaute Flächen in 26 Dateien, gemessen
+Alles andere geht durch `Button`. Stand 2026-12-19: 83 handgebaute Flächen in 26 Dateien, gemessen
 mit `node tools/check-button-usage.mjs` — die Zahl darf nur fallen, der Wächter meldet jeden
 Anstieg.
 

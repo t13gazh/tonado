@@ -109,6 +109,7 @@ const ctx1 = await browser.newContext({
 });
 const page1 = await bisZumSchritt(ctx1);
 pruefe('der Notfall-WLAN-Schritt ist durch Klicken erreichbar', !!page1);
+if (!page1) await ctx1.close();
 
 if (page1) {
 	const passwort = await page1.locator('#recovery-password').inputValue();
@@ -118,6 +119,23 @@ if (page1) {
 	if (await knopf.count()) {
 		const masse = await knopf.boundingBox();
 		pruefe('der Kopier-Knopf ist mindestens 44 px hoch', (masse?.height ?? 0) >= 44, `${Math.round(masse?.height ?? 0)} px`);
+
+		// Der Text darf nicht unter die beiden Symbole laufen: das Feld nimmt
+		// bis zu 63 Zeichen, und der Innenabstand rechts muss beide Knoepfe
+		// freihalten.
+		const platz = await page1.evaluate(() => {
+			const feld = document.querySelector('#recovery-password');
+			if (!feld) return null;
+			const r = feld.getBoundingClientRect();
+			const pr = parseFloat(getComputedStyle(feld).paddingRight);
+			const knoepfe = [...feld.parentElement.querySelectorAll('button')].map((b) => b.getBoundingClientRect().left);
+			return { textEndet: r.right - pr, knopfBeginnt: Math.min(...knoepfe) };
+		});
+		pruefe(
+			'der Text endet vor den Symbolen im Feld',
+			!!platz && platz.textEndet <= platz.knopfBeginnt + 1,
+			platz ? `Text bis ${Math.round(platz.textEndet)} px, Symbole ab ${Math.round(platz.knopfBeginnt)} px` : 'Feld nicht gefunden',
+		);
 		await knopf.click();
 		await warte(600);
 		const zwischenablage = await page1.evaluate(() => navigator.clipboard.readText());

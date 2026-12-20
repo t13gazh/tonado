@@ -25,6 +25,7 @@
 	let password = $state('');
 	let showPassword = $state(false);
 	let copied = $state(false);
+	let copyError = $state('');
 	let copyTimer: ReturnType<typeof setTimeout> | null = null;
 	let loadingSuggestion = $state(true);
 	let saving = $state(false);
@@ -39,9 +40,13 @@
 	 */
 	async function copyPassword() {
 		if (!password) return;
+		// Der Fehler bleibt hier, nicht im Seiten-Fehler: der wird von nichts
+		// geloescht, und nach einem gelungenen zweiten Versuch stand das rote
+		// "hat nicht geklappt" neben dem gruenen "kopiert".
+		copyError = '';
 		const ok = await copyText(password);
 		if (!ok) {
-			onError(t('setup.recovery_copy_failed'));
+			copyError = t('setup.recovery_copy_failed');
 			return;
 		}
 		copied = true;
@@ -172,7 +177,7 @@
 					autocomplete="off"
 					aria-describedby={visibleError ? 'recovery-error' : undefined}
 					aria-invalid={passwordTooShort ? 'true' : undefined}
-					class="w-full px-3 py-2.5 pr-12 bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
+					class="w-full px-3 py-2.5 pr-24 bg-surface border-2 border-surface-lighter rounded-xl text-text focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none transition-colors"
 				/>
 				<!-- preventDefault on pointerdown keeps focus in the input, so the
 					 on-screen keyboard stays open (same fix as in WifiStep). -->
@@ -197,6 +202,7 @@
 					type="button"
 					onpointerdown={(e) => e.preventDefault()}
 					onclick={copyPassword}
+					disabled={!password}
 					aria-label={t('setup.recovery_copy_password')}
 					title={t('setup.recovery_copy_password')}
 					class="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-text rounded-lg transition-colors"
@@ -209,8 +215,8 @@
 			{/if}
 			<!-- Said out loud too, not only drawn as a tick: a check mark is no
 			     message for anyone who cannot see it. -->
-			<p role="status" aria-live="polite" class="text-xs text-green-400 min-h-4">
-				{copied ? t('setup.recovery_copied') : ''}
+			<p role="status" aria-live="polite" class="text-xs min-h-4 {copyError ? 'text-red-400' : 'text-green-400'}">
+				{copyError || (copied ? t('setup.recovery_copied') : '')}
 			</p>
 		</fieldset>
 

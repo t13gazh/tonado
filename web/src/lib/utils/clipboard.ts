@@ -26,21 +26,40 @@ export async function copyText(text: string): Promise<boolean> {
 		// Permission refused or no clipboard -- fall through to the old way.
 	}
 	if (typeof document === 'undefined') return false;
-	const feld = document.createElement('textarea');
-	feld.value = text;
+	const field = document.createElement('textarea');
+	field.value = text;
 	// Off-screen rather than hidden: a display:none element cannot be selected.
-	feld.setAttribute('readonly', '');
-	feld.style.position = 'fixed';
-	feld.style.top = '-1000px';
-	feld.style.opacity = '0';
-	document.body.appendChild(feld);
+	field.style.position = 'fixed';
+	field.style.top = '-1000px';
+	field.style.opacity = '0';
+	// iOS ignores select() on a readonly field and refuses to select a plain
+	// textarea at all; it wants an editable element and an explicit range.
+	// Everywhere else readonly is the better choice, because it keeps the
+	// on-screen keyboard from flashing up.
+	const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent ?? '');
+	if (iOS) {
+		field.contentEditable = 'true';
+		field.readOnly = false;
+	} else {
+		field.setAttribute('readonly', '');
+	}
+	document.body.appendChild(field);
 	try {
-		feld.select();
-		feld.setSelectionRange(0, text.length);
+		if (iOS) {
+			const range = document.createRange();
+			range.selectNodeContents(field);
+			const selection = window.getSelection();
+			selection?.removeAllRanges();
+			selection?.addRange(range);
+			field.setSelectionRange(0, text.length);
+		} else {
+			field.select();
+			field.setSelectionRange(0, text.length);
+		}
 		return document.execCommand('copy');
 	} catch {
 		return false;
 	} finally {
-		feld.remove();
+		field.remove();
 	}
 }

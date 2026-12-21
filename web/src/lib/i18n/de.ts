@@ -521,8 +521,6 @@ export default {
 	'auth.login_button': 'Anmelden',
 	'auth.wrong_pin': 'PIN ist falsch',
 	'auth.cancel': 'Abbrechen',
-	'auth.long_pin': 'Längere PIN eingeben',
-	'auth.short_pin': 'Vierstellige PIN eingeben',
 	'auth.pin_placeholder': 'PIN',
 
 	// Player (additional)

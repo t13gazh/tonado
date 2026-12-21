@@ -10,7 +10,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 ### Befunde aus dem Gerätetest
 
 - **Ein ganzes Album lässt sich wieder in einem Rutsch hochladen.** Die Box hat nach fünf Dateien je Minute abgewiesen; die Grenze liegt jetzt so hoch, dass auch ein Hörbuch durchgeht.
-- **Freischalten geht mit denselben vier Kästchen wie das Setzen der PIN.** Wer noch eine längere PIN hat, tippt auf „Längere PIN eingeben".
+- **Freischalten geht mit denselben vier Kästchen wie das Setzen der PIN.** Eine längere PIN aus der Zeit vor 0.6.0 lässt sich damit nicht mehr eingeben.
 - **Nach dem Einspielen einer Sicherung bleibt die Erfolgsmeldung stehen**, bis man sie schließt. Vorher blitzte der Wartebildschirm nur kurz auf.
 
 ### Hinzugefügt

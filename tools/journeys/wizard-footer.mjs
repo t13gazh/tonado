@@ -72,7 +72,7 @@ const aktiverSchritt = () =>
 	page.evaluate(
 		() =>
 			[...document.querySelectorAll('span')]
-				.find((s) => s.className.includes('text-primary') && s.className.includes('text-[10px]'))
+				.find((s) => s.className.includes('text-primary') && (s.className.includes('text-2xs') || s.className.includes('text-[10px]')))
 				?.textContent?.trim() ?? '?',
 	);
 

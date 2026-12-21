@@ -17,7 +17,6 @@
 	"lib/components/setup/RecoveryWifiStep.svelte": 2,
 	"lib/components/setup/WifiStep.svelte": 4,
 	"lib/components/ToastContainer.svelte": 1,
-	"lib/components/UpdateOverlay.svelte": 2,
 	"routes/+page.svelte": 11,
 	"routes/cards/+page.svelte": 1,
 	"routes/cards/wizard/+page.svelte": 6,

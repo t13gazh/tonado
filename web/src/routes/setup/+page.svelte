@@ -321,7 +321,7 @@
 				disabled={!clickable}
 			>
 				<div class="w-full h-1.5 rounded-full transition-colors {isActive ? 'bg-primary' : isCompleted ? 'bg-primary/60' : 'bg-surface-lighter'}"></div>
-				<span class="text-[10px] transition-colors {isActive ? 'text-primary font-medium' : clickable ? 'text-text-muted hover:text-text' : 'text-text-muted'}">{STEP_LABELS[step]()}</span>
+				<span class="text-2xs transition-colors {isActive ? 'text-primary font-medium' : clickable ? 'text-text-muted hover:text-text' : 'text-text-muted'}">{STEP_LABELS[step]()}</span>
 			</button>
 		{/each}
 	</div>

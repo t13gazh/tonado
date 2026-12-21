@@ -159,7 +159,7 @@
 						{/if}
 					</div>
 					{#if folderAssignee}
-						<p class="text-[10px] text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: folderAssignee })}>
+						<p class="text-2xs text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: folderAssignee })}>
 							{t('content_picker.assigned_to', { name: folderAssignee })}
 						</p>
 					{/if}
@@ -168,7 +168,7 @@
 							{#each folderTracks[f.path] as track}
 								<button
 									onclick={() => select(track.path, f.name + ' \u2014 ' + track.filename.replace(/\.[^.]+$/, ''))}
-									class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-left transition-colors
+									class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors
 										{contentPath === track.path ? 'bg-primary text-white' : 'bg-surface text-text-muted hover:text-text hover:bg-surface-light'}"
 								>
 									<svg class="w-3.5 h-3.5 flex-shrink-0 opacity-40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55C7.79 13 6 14.79 6 17s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
@@ -200,7 +200,7 @@
 						{#if s.category}<span class="text-xs opacity-50 ml-auto">{capitalize(s.category)}</span>{/if}
 					</button>
 					{#if streamAssignee}
-						<p class="text-[10px] text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: streamAssignee })}>
+						<p class="text-2xs text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: streamAssignee })}>
 							{t('content_picker.assigned_to', { name: streamAssignee })}
 						</p>
 					{/if}
@@ -233,7 +233,7 @@
 						{/if}
 					</div>
 					{#if podcastAssignee}
-						<p class="text-[10px] text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: podcastAssignee })}>
+						<p class="text-2xs text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: podcastAssignee })}>
 							{t('content_picker.assigned_to', { name: podcastAssignee })}
 						</p>
 					{/if}
@@ -242,7 +242,7 @@
 							{#each podcastEpisodes[p.id] as ep}
 								<button
 									onclick={() => select(ep.audio_url, p.name + ' \u2014 ' + ep.title)}
-									class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-left transition-colors
+									class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors
 										{contentPath === ep.audio_url ? 'bg-primary text-white' : 'bg-surface text-text-muted hover:text-text hover:bg-surface-light'}"
 								>
 									<svg class="w-3.5 h-3.5 flex-shrink-0 opacity-40" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -273,7 +273,7 @@
 						<span class="text-xs opacity-60 ml-auto flex-shrink-0">{t('content_picker.tracks', { count: pl.item_count })}</span>
 					</button>
 					{#if playlistAssignee}
-						<p class="text-[10px] text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: playlistAssignee })}>
+						<p class="text-2xs text-text-muted mt-0.5 ml-9 truncate" aria-label={t('content_picker.assigned_aria', { name: playlistAssignee })}>
 							{t('content_picker.assigned_to', { name: playlistAssignee })}
 						</p>
 					{/if}
@@ -303,7 +303,7 @@
 <!-- Expert: manual path input -->
 {#if expertMode}
 	<div class="pt-2 border-t border-surface-lighter">
-		<p class="text-[10px] text-text-muted mb-1">{t('wizard.content_path')}</p>
+		<p class="text-2xs text-text-muted mb-1">{t('wizard.content_path')}</p>
 		<input
 			type="text"
 			value={contentPath}

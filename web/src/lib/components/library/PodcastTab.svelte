@@ -247,7 +247,7 @@
 		{#each sortedPodcasts as podcast (podcast.id)}
 			{@const expanded = expandedPodcast === podcast.id}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(async () => {
 						if (expandedPodcast !== podcast.id) await togglePodcast(podcast.id);
 						if (podcastEpisodes.length > 0) await playPodcastEpisode(0);
@@ -299,7 +299,10 @@
 										</div>
 										<span class="flex-1 min-w-0">
 											<span class="text-xs block truncate {isNowPlaying(ep.audio_url) ? 'text-primary font-medium' : 'text-text'}">{ep.title}</span>
-											<span class="text-[10px] text-text-muted">
+											<!-- tabular-nums: date and running time are digits in a
+											     list; without it the columns of neighbouring rows
+											     sit at different widths. -->
+											<span class="text-2xs text-text-muted tabular-nums">
 												{#if ep.published}{formatDate(ep.published)}{/if}{#if ep.published && formatDuration(ep.duration)}{' · '}{/if}{#if formatDuration(ep.duration)}{formatDuration(ep.duration)}{/if}
 											</span>
 										</span>

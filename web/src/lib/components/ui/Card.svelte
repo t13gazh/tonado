@@ -25,11 +25,14 @@
 </script>
 
 <section class="bg-surface-light rounded-xl p-4">
+	<!-- The title's own gap shrinks when a description follows, instead of the
+	     description pulling itself up with a negative margin: same 4 px as
+	     before, but one value decides it instead of two cancelling out. -->
 	{#if title}
-		<h2 class="text-sm font-semibold text-text mb-3">{title}</h2>
+		<h2 class="text-sm font-semibold text-text {description ? 'mb-1' : 'mb-3'}">{title}</h2>
 	{/if}
 	{#if description}
-		<p class="text-xs text-text-muted -mt-2 mb-3">{description}</p>
+		<p class="text-xs text-text-muted mb-3">{description}</p>
 	{/if}
 	{@render children()}
 </section>

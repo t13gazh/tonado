@@ -461,23 +461,26 @@
 		<div class="flex flex-col gap-4">
 			<!-- System info -->
 			<Card title={t('system.info')}>
-				<div class="grid grid-cols-2 gap-y-2 text-sm">
+				<!-- gap-x-4 and right-aligned values: the Hardware card right below puts
+				     its values on the right edge, and two tables under each other with
+				     different alignment read as two unrelated things. -->
+				<div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
 					<span class="text-text-muted">{t('system.version')}</span>
-					<span>{info.tonado_version}</span>
+					<span class="text-right">{info.tonado_version}</span>
 					<span class="text-text-muted">{t('system.hostname')}</span>
-					<span>{info.hostname || '—'}</span>
+					<span class="text-right">{info.hostname || '—'}</span>
 					<span class="text-text-muted">{t('system.model')}</span>
-					<span>{info.pi_model || '—'}</span>
+					<span class="text-right">{info.pi_model || '—'}</span>
 					<span class="text-text-muted">{t('system.ip')}</span>
-					<span>{info.ip_address || '—'}</span>
+					<span class="text-right">{info.ip_address || '—'}</span>
 					<span class="text-text-muted">{t('system.uptime')}</span>
-					<span>{info.uptime_seconds ? formatUptime(info.uptime_seconds) : '—'}</span>
+					<span class="text-right">{info.uptime_seconds ? formatUptime(info.uptime_seconds) : '—'}</span>
 					<span class="text-text-muted">{t('system.cpu_temp')}</span>
-					<span>{info.cpu_temp ? `${info.cpu_temp.toFixed(1)} °C` : '—'}</span>
+					<span class="text-right">{info.cpu_temp ? `${info.cpu_temp.toFixed(1)} °C` : '—'}</span>
 					<span class="text-text-muted">{t('system.ram')}</span>
-					<span>{info.ram_total_mb ? `${info.ram_used_mb} / ${info.ram_total_mb} MB` : '—'}</span>
+					<span class="text-right">{info.ram_total_mb ? `${info.ram_used_mb} / ${info.ram_total_mb} MB` : '—'}</span>
 					<span class="text-text-muted">{t('system.disk')}</span>
-					<span>{info.disk_total_gb ? `${info.disk_used_gb} / ${info.disk_total_gb} GB` : '—'}</span>
+					<span class="text-right">{info.disk_total_gb ? `${info.disk_used_gb} / ${info.disk_total_gb} GB` : '—'}</span>
 				</div>
 			</Card>
 
@@ -503,7 +506,7 @@
 			<!-- Hardware -->
 			{#if hardware}
 				<Card title={t('system.hardware')}>
-					<div class="flex flex-col gap-2.5 text-sm">
+					<div class="flex flex-col gap-2 text-sm">
 						{#if hardware.pi.model !== 'unknown'}
 							<div class="flex items-center justify-between">
 								<span class="text-text-muted">{t('system.model')}</span>

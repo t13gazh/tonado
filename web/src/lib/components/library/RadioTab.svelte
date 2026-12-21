@@ -214,7 +214,7 @@
 		{#each sortedStations as station (station.id)}
 			{@const expanded = expandedRadio === station.id}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(() => playContent(station.url), false, isNowPlaying(station.url))}
 					<!--
 					  Radio station logo: `logo_url` is populated for preset stations
@@ -234,7 +234,7 @@
 				</div>
 				{#if expanded}
 					<div class="px-3 pb-3 border-t border-surface-lighter">
-						<p class="text-[10px] text-text-muted font-mono py-2 truncate">{station.url}</p>
+						<p class="text-2xs text-text-muted font-mono py-2 truncate">{station.url}</p>
 							<Button
 							variant="ghost-danger"
 							size="sm"

@@ -39,7 +39,7 @@
 
 		<div class="bg-surface-light rounded-xl p-4 space-y-3 text-left">
 			<!-- Pi Model -->
-			<div class="flex items-center justify-between py-1.5 border-b border-surface-lighter">
+			<div class="flex items-center justify-between py-2 border-b border-surface-lighter">
 				<span class="text-sm text-text-muted">{t('setup.pi_model')}</span>
 				<span class="text-sm text-text">
 					{#if hardware.pi.model !== 'unknown'}
@@ -53,7 +53,7 @@
 			</div>
 
 			<!-- Audio -->
-			<div class="flex items-center justify-between py-1.5 border-b border-surface-lighter">
+			<div class="flex items-center justify-between py-2 border-b border-surface-lighter">
 				<span class="text-sm text-text-muted">{t('setup.audio_outputs')}</span>
 				<span class="text-sm text-text">
 					{#if hardware.audio.length > 0}
@@ -66,7 +66,7 @@
 			</div>
 
 			<!-- RFID Reader -->
-			<div class="flex items-center justify-between py-1.5 border-b border-surface-lighter">
+			<div class="flex items-center justify-between py-2 border-b border-surface-lighter">
 				<span class="text-sm text-text-muted">{t('setup.rfid_reader')}</span>
 				<span class="text-sm">
 					{#if hardware.rfid.reader !== 'none'}
@@ -81,7 +81,7 @@
 			</div>
 
 			<!-- Gyro -->
-			<div class="flex items-center justify-between py-1.5 {sysInfo || hardware.battery_detected ? 'border-b border-surface-lighter' : ''}">
+			<div class="flex items-center justify-between py-2 {sysInfo || hardware.battery_detected ? 'border-b border-surface-lighter' : ''}">
 				<span class="text-sm text-text-muted">{t('setup.gyro_sensor')}</span>
 				<span class="text-sm">
 					{#if hardware.gyro_detected}
@@ -97,7 +97,7 @@
 
 			<!-- Battery (optional part, only listed when present) -->
 			{#if hardware.battery_detected}
-				<div class="flex items-center justify-between py-1.5 {sysInfo ? 'border-b border-surface-lighter' : ''}">
+				<div class="flex items-center justify-between py-2 {sysInfo ? 'border-b border-surface-lighter' : ''}">
 					<span class="text-sm text-text-muted">{t('settings.battery')}</span>
 					<span class="inline-flex items-center gap-1 text-sm text-text">
 						<Icon name="check" size={16} class="text-green-500" strokeWidth={2.5} />
@@ -108,7 +108,7 @@
 
 			<!-- Storage -->
 			{#if sysInfo}
-				<div class="flex items-center justify-between py-1.5">
+				<div class="flex items-center justify-between py-2">
 					<span class="text-sm text-text-muted">{t('system.disk')}</span>
 					<span class="text-sm text-text">
 						{sysInfo.disk_used_gb.toFixed(1)} / {sysInfo.disk_total_gb.toFixed(1)} GB

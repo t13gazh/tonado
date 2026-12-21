@@ -12,6 +12,7 @@
 	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import PinInput from '$lib/components/ui/PinInput.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -399,6 +400,10 @@
 		<div class="mb-4">
 			<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
+			<!-- Deliberately NOT the four boxes: a box set up before 0.6.0 may
+			     carry a longer PIN, and that one still has to get its owner in
+			     (see CHANGELOG 0.6.0). Four boxes would lock those families out.
+			     Setting a PIN is fixed at four digits and uses PinInput. -->
 			<TextField
 				id="login-pin"
 				type="password"
@@ -643,53 +648,56 @@
 			{#if !canChangePin}
 				<p class="text-xs text-text-muted">{t('settings.login_required_pin')}</p>
 			{:else}
-				<TextField
+				<!-- The wizard's four boxes, here too (PO, 2026-12-18). -->
+				<p class="text-xs text-text-muted mb-2">{t('settings.pin_parent')}</p>
+				<PinInput
 					id="parent-pin"
-					type="password"
 					label={t('settings.pin_parent')}
-					hint={authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
-					placeholder={t('settings.pin_placeholder')}
 					bind:value={parentPinValue}
-					digits={4}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setParentPin()}
-				>
-					{#snippet action()}
-						<Button onclick={setParentPin} disabled={parentPinValue.length !== 4 || parentPinLoading}>
-							{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
-							{t('settings.pin_set')}
+					disabled={parentPinLoading}
+					describedBy="parent-pin-hint"
+					onSubmit={setParentPin}
+				/>
+				<p id="parent-pin-hint" class="text-xs text-text-muted mt-2 text-center">
+					{authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
+				</p>
+				<div class="flex gap-2 justify-center mt-3">
+					<Button onclick={setParentPin} disabled={parentPinValue.length !== 4 || parentPinLoading}>
+						{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
+						{t('settings.pin_set')}
+					</Button>
+					{#if authStatus?.parent_pin_set}
+						<Button variant="danger-soft" onclick={removeParentPin}>
+							{t('settings.pin_remove')}
 						</Button>
-						{#if authStatus?.parent_pin_set}
-							<Button variant="danger-soft" onclick={removeParentPin}>
-								{t('settings.pin_remove')}
-							</Button>
-						{/if}
-					{/snippet}
-				</TextField>
+					{/if}
+				</div>
 
 			{#if isExpert}
 			<div class="mt-4">
-				<TextField
+				<p class="text-xs text-text-muted mb-2">{t('settings.pin_expert')}</p>
+				<PinInput
 					id="expert-pin"
-					type="password"
 					label={t('settings.pin_expert')}
-					hint={authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
-					placeholder={t('settings.pin_placeholder')}
 					bind:value={expertPinValue}
-					digits={4}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setExpertPin()}
-				>
-					{#snippet action()}
-						<Button onclick={setExpertPin} disabled={expertPinValue.length !== 4 || expertPinLoading}>
-							{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
-							{t('settings.pin_set')}
+					disabled={expertPinLoading}
+					describedBy="expert-pin-hint"
+					onSubmit={setExpertPin}
+				/>
+				<p id="expert-pin-hint" class="text-xs text-text-muted mt-2 text-center">
+					{authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
+				</p>
+				<div class="flex gap-2 justify-center mt-3">
+					<Button onclick={setExpertPin} disabled={expertPinValue.length !== 4 || expertPinLoading}>
+						{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
+						{t('settings.pin_set')}
+					</Button>
+					{#if authStatus?.expert_pin_set}
+						<Button variant="danger-soft" onclick={removeExpertPin}>
+							{t('settings.pin_remove')}
 						</Button>
-						{#if authStatus?.expert_pin_set}
-							<Button variant="danger-soft" onclick={removeExpertPin}>
-								{t('settings.pin_remove')}
-							</Button>
-						{/if}
-					{/snippet}
-				</TextField>
+					{/if}
+				</div>
 			</div>
 			{/if}
 			{/if}

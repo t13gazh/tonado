@@ -702,6 +702,7 @@
 		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.idle_shutdown')}</h2>
 			<select
+				aria-label={t('settings.idle_shutdown')}
 				bind:value={idleMinutes}
 				onchange={() => saveSetting('system.idle_shutdown_minutes', idleMinutes, () => (idleMinutes = (bestaetigt['system.idle_shutdown_minutes'] as number) ?? idleMinutes))}
 				class="w-full px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"

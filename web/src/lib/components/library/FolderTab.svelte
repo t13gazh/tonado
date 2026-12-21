@@ -4,6 +4,8 @@
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
+	import InlineError from '$lib/components/InlineError.svelte';
 	import { library, player, ApiError, type MediaFolder, type MediaTrack } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { getPlayerState } from '$lib/stores/player.svelte';
@@ -169,6 +171,7 @@
 
 	let showNewFolder = $state(false);
 	let newFolderName = $state('');
+	let newFolderError = $state('');
 	let expandedFolder = $state<string | null>(null);
 	let folderTracks = $state<MediaTrack[]>([]);
 	let uploadFolder = $state('');
@@ -181,6 +184,7 @@
 	// Rename state — mirrors the inline-edit pattern from PlaylistTab.
 	let renamingPath = $state<string | null>(null);
 	let renameValue = $state('');
+	let renameError = $state('');
 	let renameInput = $state<HTMLInputElement | null>(null);
 
 	// Login sheet state
@@ -232,14 +236,21 @@
 		} catch { onError(t('error.play_failed')); }
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function createFolder() {
-		if (!newFolderName.trim()) return;
+		newFolderError = '';
+		if (!newFolderName.trim()) { newFolderError = t('library.folder_name_required'); return; }
 		try {
 			await library.createFolder(newFolderName.trim());
 			newFolderName = '';
 			showNewFolder = false;
 			await onReloadFolders();
-		} catch { onError(t('error.create_failed')); }
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 409) newFolderError = t('library.folder_name_duplicate');
+			else if (err instanceof ApiError && err.status === 400) newFolderError = t('library.folder_name_invalid');
+			else newFolderError = t('error.create_failed');
+		}
 	}
 
 	async function deleteFolder(name: string) {
@@ -261,6 +272,7 @@
 	async function startRename(folder: MediaFolder) {
 		renamingPath = folder.path;
 		renameValue = folder.name;
+		renameError = '';
 		await tick();
 		renameInput?.focus();
 		renameInput?.select();
@@ -269,22 +281,24 @@
 	function cancelRename() {
 		renamingPath = null;
 		renameValue = '';
+		renameError = '';
 	}
 
 	async function submitRename(folder: MediaFolder) {
 		const trimmed = renameValue.trim();
-		if (!trimmed) { onError(t('library.folder_name_required')); return; }
+		renameError = '';
+		if (!trimmed) { renameError = t('library.folder_name_required'); return; }
 		if (trimmed === folder.name) { cancelRename(); return; }
 		// Duplicate check (client-side; backend enforces too). Folder `path`
 		// equals the folder name, so we compare against it case-insensitively.
 		const duplicate = folders.some(
 			(f) => f.path !== folder.path && f.name.trim().toLowerCase() === trimmed.toLowerCase(),
 		);
-		if (duplicate) { onError(t('library.folder_name_duplicate')); return; }
+		if (duplicate) { renameError = t('library.folder_name_duplicate'); return; }
 		// Simple client-side invalid-char guard — same character class the
 		// backend rejects. Backend remains source of truth.
 		if (/[\\/:\x00-\x1f\x7f<>:"|?*]/.test(trimmed)) {
-			onError(t('library.folder_name_invalid'));
+			renameError = t('library.folder_name_invalid');
 			return;
 		}
 		const oldPath = folder.path;
@@ -297,11 +311,11 @@
 			addToast(t('library.folder_renamed'), 'success');
 		} catch (err) {
 			if (err instanceof ApiError) {
-				if (err.status === 409) onError(t('library.folder_name_duplicate'));
-				else if (err.status === 400) onError(t('library.folder_name_invalid'));
-				else onError(t('error.save_failed'));
+				if (err.status === 409) renameError = t('library.folder_name_duplicate');
+				else if (err.status === 400) renameError = t('library.folder_name_invalid');
+				else renameError = t('error.save_failed');
 			} else {
-				onError(t('error.save_failed'));
+				renameError = t('error.save_failed');
 			}
 		}
 	}
@@ -365,7 +379,7 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showNewFolder}
-		<Button variant="ghost" onclick={() => (showNewFolder = false)}>{t('content.close_form')}</Button>
+		<Button variant="ghost" onclick={() => { showNewFolder = false; newFolderError = ''; }}>{t('content.close_form')}</Button>
 	{:else}
 		<Button variant="link" onclick={() => requireAuth(() => { showNewFolder = true; })}>+ {t('content.new_folder')}</Button>
 	{/if}
@@ -377,9 +391,18 @@
 	/>
 </div>
 {#if showNewFolder}
-	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newFolderName} placeholder={t('content.folder_name')} class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" onkeydown={(e) => e.key === 'Enter' && requireAuth(createFolder)} />
-		<Button onclick={() => requireAuth(createFolder)}>{t('general.save')}</Button>
+	<div class="mb-4 p-3 bg-surface-light rounded-xl">
+		<TextField
+			id="new-folder-name"
+			label={t('content.folder_name')}
+			bind:value={newFolderName}
+			error={newFolderError || null}
+			onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && requireAuth(createFolder)}
+		>
+			{#snippet action()}
+				<Button onclick={() => requireAuth(createFolder)}>{t('general.save')}</Button>
+			{/snippet}
+		</TextField>
 	</div>
 {/if}
 {#if folders.length === 0}
@@ -420,17 +443,24 @@
 							<div class="py-2">
 								{#if isRenaming}
 									<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
-										<label class="text-[10px] text-text-muted uppercase tracking-wider" for="folder-rename-{folder.path}">{t('library.folder_rename')}</label>
+										<!-- Feste Kennung statt Ordnerpfad: ein Pfad mit Leerzeichen
+										     ("Meine Musik") ergibt in aria-describedby zwei Kennungen,
+										     die es beide nicht gibt -- die Meldung wird dann nie
+										     vorgelesen. Es ist immer nur eine Zeile im Umbenennen. -->
+										<label class="text-[10px] text-text-muted uppercase tracking-wider" for="folder-rename">{t('library.folder_rename')}</label>
 										<input
-											id="folder-rename-{folder.path}"
+											id="folder-rename"
 											bind:this={renameInput}
 											bind:value={renameValue}
 											onkeydown={(e) => onRenameKeydown(e, folder)}
 											type="text"
 											maxlength="200"
 											placeholder={t('content.folder_name')}
-											class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
+											aria-invalid={renameError ? 'true' : undefined}
+											aria-describedby={renameError ? "folder-rename-error" : undefined}
+											class="min-h-11 px-3 py-2 bg-surface-light border rounded-lg text-text text-sm focus:outline-none focus:border-primary {renameError ? 'border-red-500/60' : 'border-surface-lighter'}"
 										/>
+										<InlineError message={renameError} id="folder-rename-error" />
 										<div class="flex gap-2 justify-end">
 											<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
 											<Button

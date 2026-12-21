@@ -2,6 +2,7 @@
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type PodcastInfo } from '$lib/api';
@@ -83,6 +84,7 @@
 	let showAddPodcast = $state(false);
 	let newPodcastName = $state('');
 	let newPodcastUrl = $state('');
+	let nameError = $state('');
 	let urlError = $state('');
 	let expandedPodcast = $state<number | null>(null);
 	let podcastEpisodes = $state<{ title: string; audio_url: string; published: string | null; duration: string | null; image_url?: string | null }[]>([]);
@@ -148,15 +150,21 @@
 		catch { return false; }
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function addPodcast() {
+		nameError = '';
 		urlError = '';
-		if (!newPodcastName.trim() || !newPodcastUrl.trim()) return;
-		if (!isValidUrl(newPodcastUrl)) { urlError = t('content.radio_url_invalid'); return; }
+		if (!newPodcastName.trim()) nameError = t('content.name_required');
+		if (!newPodcastUrl.trim()) urlError = t('content.url_required');
+		else if (!isValidUrl(newPodcastUrl)) urlError = t('content.radio_url_invalid');
+		if (nameError || urlError) return;
 		try {
 			await streams.addPodcast(newPodcastName.trim(), newPodcastUrl.trim());
-			newPodcastName = ''; newPodcastUrl = ''; showAddPodcast = false;
+			newPodcastName = ''; newPodcastUrl = ''; nameError = ''; showAddPodcast = false;
 			await onReloadPodcasts();
-		} catch { onError(t('error.create_failed')); }
+			// Wie im Radio-Reiter: der Fehlschlag bleibt am offenen Formular.
+		} catch { nameError = t('error.create_failed'); }
 	}
 
 	async function removePodcast(id: number, name: string) {
@@ -193,7 +201,7 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showAddPodcast}
-		<Button variant="ghost" onclick={() => { showAddPodcast = false; urlError = ''; }}>
+		<Button variant="ghost" onclick={() => { showAddPodcast = false; nameError = ''; urlError = ''; }}>
 			{t('content.close_form')}
 		</Button>
 	{:else}
@@ -210,9 +218,20 @@
 </div>
 {#if showAddPodcast}
 	<div class="flex flex-col gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newPodcastName} placeholder={t('content.podcast_name')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" />
-		<input type="url" bind:value={newPodcastUrl} placeholder={t('content.podcast_url')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary {urlError ? 'border-red-500' : ''}" />
-		{#if urlError}<p class="text-xs text-red-400">{urlError}</p>{/if}
+		<TextField
+			id="podcast-name"
+			label={t('content.podcast_name')}
+			bind:value={newPodcastName}
+			error={nameError || null}
+		/>
+		<TextField
+			id="podcast-url"
+			type="url"
+			label={t('content.podcast_url')}
+			hint={t('content.address_hint')}
+			bind:value={newPodcastUrl}
+			error={urlError || null}
+		/>
 		<div class="self-end">
 			<Button onclick={() => requireAuth(addPodcast)}>{t('general.save')}</Button>
 		</div>

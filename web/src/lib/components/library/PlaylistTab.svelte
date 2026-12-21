@@ -2,9 +2,11 @@
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
 	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
+	import InlineError from '$lib/components/InlineError.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import { library, playlistsApi, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
+	import { library, playlistsApi, ApiError, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -87,6 +89,7 @@
 
 	let showNewPlaylist = $state(false);
 	let newPlaylistName = $state('');
+	let newPlaylistError = $state('');
 	let expandedPlaylist = $state<PlaylistDetail | null>(null);
 	let showAddItem = $state(false);
 	let newItemPath = $state('');
@@ -95,6 +98,7 @@
 	// Rename state
 	let renamingId = $state<number | null>(null);
 	let renameValue = $state('');
+	let renameError = $state('');
 	let renameInput = $state<HTMLInputElement | null>(null);
 
 	// Login sheet state
@@ -123,13 +127,29 @@
 		pendingAction = null;
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function createPlaylist() {
-		if (!newPlaylistName.trim()) return;
+		const trimmed = newPlaylistName.trim();
+		newPlaylistError = '';
+		if (!trimmed) { newPlaylistError = t('library.playlist_name_required'); return; }
+		if (allPlaylists.some((p) => p.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+			newPlaylistError = t('library.playlist_name_duplicate');
+			return;
+		}
 		try {
-			await playlistsApi.create(newPlaylistName.trim());
+			await playlistsApi.create(trimmed);
 			newPlaylistName = ''; showNewPlaylist = false;
 			await onReloadPlaylists();
-		} catch { onError(t('error.create_failed')); }
+		} catch (err) {
+			// 409 kommt von der Box, wenn die Liste hier veraltet ist (zweites
+			// Handy hat den Namen gerade vergeben). "Anlegen fehlgeschlagen"
+			// verschweigt genau den einen Grund, den man beheben kann.
+			newPlaylistError =
+				err instanceof ApiError && err.status === 409
+					? t('library.playlist_name_duplicate')
+					: t('error.create_failed');
+		}
 	}
 
 	async function removePlaylist(id: number, name: string) {
@@ -151,6 +171,7 @@
 	async function startRename(pl: PlaylistSummary) {
 		renamingId = pl.id;
 		renameValue = pl.name;
+		renameError = '';
 		await tick();
 		renameInput?.focus();
 		renameInput?.select();
@@ -159,15 +180,17 @@
 	function cancelRename() {
 		renamingId = null;
 		renameValue = '';
+		renameError = '';
 	}
 
 	async function submitRename(pl: PlaylistSummary) {
 		const trimmed = renameValue.trim();
-		if (!trimmed) { onError(t('library.playlist_name_required')); return; }
+		renameError = '';
+		if (!trimmed) { renameError = t('library.playlist_name_required'); return; }
 		if (trimmed === pl.name) { cancelRename(); return; }
 		// Duplicate check (client side; backend enforces too)
 		if (allPlaylists.some(p => p.id !== pl.id && p.name.trim().toLowerCase() === trimmed.toLowerCase())) {
-			onError(t('library.playlist_name_duplicate'));
+			renameError = t('library.playlist_name_duplicate');
 			return;
 		}
 		const id = pl.id;
@@ -181,7 +204,7 @@
 			await onReloadPlaylists();
 			addToast(t('library.playlist_renamed'), 'success');
 		} catch {
-			onError(t('error.save_failed'));
+			renameError = t('error.save_failed');
 		}
 	}
 
@@ -217,7 +240,7 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showNewPlaylist}
-		<Button variant="ghost" onclick={() => (showNewPlaylist = false)}>{t('content.close_form')}</Button>
+		<Button variant="ghost" onclick={() => { showNewPlaylist = false; newPlaylistError = ''; }}>{t('content.close_form')}</Button>
 	{:else}
 		<Button variant="link" onclick={() => requireAuth(() => { showNewPlaylist = true; })}>
 			+ {t('content.playlist_new')}
@@ -231,9 +254,18 @@
 	/>
 </div>
 {#if showNewPlaylist}
-	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newPlaylistName} placeholder={t('content.playlist_name')} class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" onkeydown={(e) => e.key === 'Enter' && requireAuth(createPlaylist)} />
-		<Button onclick={() => requireAuth(createPlaylist)}>{t('general.save')}</Button>
+	<div class="mb-4 p-3 bg-surface-light rounded-xl">
+		<TextField
+			id="new-playlist-name"
+			label={t('content.playlist_name')}
+			bind:value={newPlaylistName}
+			error={newPlaylistError || null}
+			onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && requireAuth(createPlaylist)}
+		>
+			{#snippet action()}
+				<Button onclick={() => requireAuth(createPlaylist)}>{t('general.save')}</Button>
+			{/snippet}
+		</TextField>
 	</div>
 {/if}
 {#if allPlaylists.length === 0}
@@ -278,8 +310,11 @@
 										type="text"
 										maxlength="100"
 										placeholder={t('content.playlist_name')}
-										class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
+										aria-invalid={renameError ? 'true' : undefined}
+										aria-describedby={renameError ? `rename-error-${pl.id}` : undefined}
+										class="min-h-11 px-3 py-2 bg-surface-light border rounded-lg text-text text-sm focus:outline-none focus:border-primary {renameError ? 'border-red-500/60' : 'border-surface-lighter'}"
 									/>
+									<InlineError message={renameError} id="rename-error-{pl.id}" />
 									<div class="flex gap-2 justify-end">
 										<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
 										<Button
@@ -312,8 +347,16 @@
 											{/each}
 										</div>
 									{/if}
-									<input type="text" bind:value={newItemPath} placeholder={t('library.manual_path')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
-									<input type="text" bind:value={newItemTitle} placeholder={t('library.display_name_placeholder')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
+									<TextField
+										id="playlist-item-path-{pl.id}"
+										label={t('library.manual_path')}
+										bind:value={newItemPath}
+									/>
+									<TextField
+										id="playlist-item-title-{pl.id}"
+										label={t('library.display_name_placeholder')}
+										bind:value={newItemTitle}
+									/>
 									<div class="flex gap-2 justify-end">
 										<Button variant="ghost" size="sm" onclick={() => (showAddItem = false)}>
 											{t('general.cancel')}

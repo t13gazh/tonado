@@ -179,6 +179,14 @@
 	let uploading = $state(false);
 	let uploadCurrent = $state(0);
 	let uploadTotal = $state(0);
+	// Progress over the whole selection, not over the current file: with ten
+	// files picked, a bar that ran to 100 % ten times told nobody how far along
+	// the upload actually was.
+	const uploadPercent = $derived(
+		uploadTotal === 0
+			? 0
+			: Math.min(100, Math.round((((uploadCurrent - 1) + uploadProgress / 100) / uploadTotal) * 100)),
+	);
 	let fileInputs = $state<Record<string, HTMLInputElement | null>>({});
 
 	// Rename state — mirrors the inline-edit pattern from PlaylistTab.
@@ -336,39 +344,96 @@
 		}
 	}
 
-	async function handleFiles(folderName: string, files: FileList) {
+	/**
+	 * Uploads a whole selection and keeps going when one file fails.
+	 *
+	 * It used to abort the loop on the first error and say "upload failed" --
+	 * with ten files picked, nobody could tell whether two or nine had made it,
+	 * and the only way to find out was to open the folder and count. Now every
+	 * file gets its turn and the message names the ones that did not work.
+	 *
+	 * Two exceptions end the run at once, because every remaining file would
+	 * fail for the same reason and ten identical refusals are not a report:
+	 *  - a refused login (403),
+	 *  - the box's upload limit (429). It takes five uploads per minute, so
+	 *    picking a ten-track album runs into it from the sixth file. Listing
+	 *    those five as "did not work" would blame the files; the message says
+	 *    what arrived and that the rest works in a minute.
+	 */
+	async function handleFiles(folderName: string, files: File[]) {
 		if (isStorageCritical()) { onError(t('health.storage_critical')); return; }
 		uploadFolder = folderName; uploading = true;
 		uploadTotal = files.length; uploadCurrent = 0;
+		const failed: string[] = [];
+		const zuGross: string[] = [];
+		let abbruch = '';
+		let listeNeuLaden = false;
 		try {
 			for (let i = 0; i < files.length; i++) {
 				uploadCurrent = i + 1; uploadProgress = 0;
 				const file = files[i];
-				// Image drops should land as folder cover, not as a track file.
-				// Without this branch the file ends up as `IMG_1234.jpg` in the
-				// folder and the scanner never surfaces it as cover art (embedded
-				// ID3 art would win). The cover endpoint renames to `cover.{ext}`
-				// so on-disk art beats ID3 as documented in the library service.
-				if (file.type.startsWith('image/')) {
-					await library.uploadCover(folderName, file);
-					uploadProgress = 100;
-				} else {
-					await library.upload(folderName, file, (pct) => { uploadProgress = pct; });
+				try {
+					// Image drops should land as folder cover, not as a track file.
+					// Without this branch the file ends up as `IMG_1234.jpg` in the
+					// folder and the scanner never surfaces it as cover art (embedded
+					// ID3 art would win). The cover endpoint renames to `cover.{ext}`
+					// so on-disk art beats ID3 as documented in the library service.
+					if (file.type.startsWith('image/')) {
+						await library.uploadCover(folderName, file);
+						uploadProgress = 100;
+					} else {
+						await library.upload(folderName, file, (pct) => { uploadProgress = pct; });
+					}
+				} catch (err) {
+					if (err instanceof ApiError && err.status === 403) {
+						abbruch = t('error.upload_auth_required');
+						break;
+					}
+					if (err instanceof ApiError && err.status === 429) {
+						abbruch = t('library.upload_rate_limited');
+						break;
+					}
+					if (err instanceof ApiError && err.status === 413) zuGross.push(file.name);
+					else failed.push(file.name);
 				}
 			}
-			await onReloadFolders();
-			if (expandedFolder === folderName) folderTracks = await library.tracks(folderName);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 413) {
-				onError(t('error.upload_too_large'));
-			} else if (err instanceof ApiError && err.status === 403) {
-				onError(t('error.upload_auth_required'));
-			} else {
-				onError(t('error.upload_failed'));
-			}
+			listeNeuLaden = true;
+			try {
+				await onReloadFolders();
+				if (expandedFolder === folderName) folderTracks = await library.tracks(folderName);
+				listeNeuLaden = false;
+			} catch { /* reported below -- the upload report comes first */ }
 		} finally {
 			uploading = false; uploadFolder = '';
 		}
+
+		// Der Bericht nennt immer, wie viele angekommen sind -- auch bei einem
+		// Abbruch. "Anmeldung abgelaufen" allein verschweigt die vier Dateien,
+		// die vorher durchgingen.
+		const gescheitert = failed.length + zuGross.length;
+		const angekommen = uploadCurrent - gescheitert - (abbruch ? 1 : 0);
+		const teile: string[] = [];
+		if (abbruch) {
+			teile.push(abbruch);
+			if (angekommen > 0) teile.push(t('library.upload_arrived', { ok: angekommen, total: files.length }));
+		} else if (gescheitert > 0) {
+			if (gescheitert === files.length) {
+				teile.push(zuGross.length === files.length ? t('error.upload_too_large') : t('error.upload_failed'));
+			} else {
+				teile.push(t('library.upload_partial', {
+					ok: files.length - gescheitert,
+					total: files.length,
+					files: [...failed, ...zuGross].join(', '),
+				}));
+			}
+			// Zu grosse Dateien beim Namen nennen: "Datei ist zu gross" ohne
+			// Bezug half bei zehn Dateien niemandem.
+			if (zuGross.length > 0 && gescheitert !== files.length) {
+				teile.push(t('library.upload_too_large_files', { files: zuGross.join(', ') }));
+			}
+		}
+		if (listeNeuLaden) teile.push(t('error.load_failed'));
+		if (teile.length > 0) onError(teile.join(' '));
 	}
 </script>
 
@@ -483,13 +548,40 @@
 									<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
 									{t('library.upload')}
 								</Button>
-								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => { const el = e.target as HTMLInputElement; if (el.files) handleFiles(folder.path, el.files); }} />
+								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => {
+										const el = e.target as HTMLInputElement;
+										// Erst kopieren, dann leeren: el.value = '' leert auch
+										// el.files. Geleert wird es, damit dieselbe Auswahl nach
+										// einem Fehlschlag erneut ein change-Ereignis ausloest --
+										// sonst passiert beim zweiten Versuch gar nichts.
+										const dateien = Array.from(el.files ?? []);
+										el.value = '';
+										if (dateien.length) handleFiles(folder.path, dateien);
+									}} />
 							</div>
 						{#if uploading && uploadFolder === folder.path}
-							{#if uploadTotal > 1}
-								<p class="text-xs text-text-muted mb-1">{t('library.upload_progress', { current: uploadCurrent, total: uploadTotal })}</p>
-							{/if}
-							<div class="mb-2 h-1.5 bg-surface-lighter rounded-full overflow-hidden"><div class="h-full bg-primary transition-[width] duration-200" style="width: {uploadProgress}%"></div></div>
+							<div class="flex items-center justify-between mb-1">
+								{#if uploadTotal > 1}
+									<p class="text-xs text-text-muted">{t('library.upload_progress', { current: uploadCurrent, total: uploadTotal })}</p>
+								{:else}
+									<p class="text-xs text-text-muted">{t('library.upload')}</p>
+								{/if}
+								<!-- tabular-nums: the number counts upwards and must not
+								     shift the line sideways while it does. -->
+								<p class="text-xs text-text-muted tabular-nums">{uploadPercent} %</p>
+							</div>
+							<!-- A real progressbar, not a coloured div: the number is
+							     measured (bytes sent), so the screen reader gets it too. -->
+							<div
+								class="mb-2 h-1.5 bg-surface-lighter rounded-full overflow-hidden"
+								role="progressbar"
+								aria-label={t('library.upload')}
+								aria-valuemin="0"
+								aria-valuemax="100"
+								aria-valuenow={uploadPercent}
+							>
+								<div class="h-full bg-primary transition-[width] duration-200" style="width: {uploadPercent}%"></div>
+							</div>
 						{/if}
 						{#if folderTracks.length > 0}
 							<div class="flex flex-col">

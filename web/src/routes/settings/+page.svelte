@@ -404,11 +404,13 @@
 		<div class="mb-4">
 			<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
-			<LoginPinField id="login-pin" bind:value={loginPin} error={loginError} onSubmit={login} />
-			<Button full onclick={login} disabled={loginLoading || !loginPin}>
-				{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
-				{t('settings.login')}
-			</Button>
+			<div class="flex flex-col gap-4">
+				<LoginPinField id="login-pin" bind:value={loginPin} error={loginError} onSubmit={login} />
+				<Button full onclick={login} disabled={loginLoading || !loginPin}>
+					{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
+					{t('settings.login')}
+				</Button>
+			</div>
 			</Card>
 		</div>
 	{/if}

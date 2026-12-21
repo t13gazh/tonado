@@ -355,10 +355,8 @@
 	 * Two exceptions end the run at once, because every remaining file would
 	 * fail for the same reason and ten identical refusals are not a report:
 	 *  - a refused login (403),
-	 *  - the box's upload limit (429). It takes five uploads per minute, so
-	 *    picking a ten-track album runs into it from the sixth file. Listing
-	 *    those five as "did not work" would blame the files; the message says
-	 *    what arrived and that the rest works in a minute.
+	 *  - the box's upload limit (429). Listing the rest as "did not work" would
+	 *    blame the files; the message says what arrived and when to retry.
 	 */
 	async function handleFiles(folderName: string, files: File[]) {
 		if (isStorageCritical()) { onError(t('health.storage_critical')); return; }

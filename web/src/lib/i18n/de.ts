@@ -473,7 +473,7 @@ export default {
 	'library.playlist_name_required': 'Bitte gib einen Namen ein.',
 	'library.playlist_name_duplicate': 'Diese Playlist gibt es schon. Bitte wähle einen anderen Namen.',
 	'library.upload_progress': 'Datei {current} von {total}...',
-	'library.upload_rate_limited': 'Die Box nimmt gerade keine weiteren Dateien an. In einer Minute geht es weiter.',
+	'library.upload_rate_limited': 'Die Box nimmt gerade keine weiteren Dateien an. Bitte lade die restlichen in einer Minute noch einmal hoch.',
 	'library.upload_arrived': '{ok} von {total} Dateien sind angekommen.',
 	'library.upload_too_large_files': 'Zu groß sind: {files}',
 	'library.upload_partial': '{ok} von {total} Dateien sind angekommen. Nicht geklappt hat es bei: {files}',
@@ -521,6 +521,8 @@ export default {
 	'auth.login_button': 'Anmelden',
 	'auth.wrong_pin': 'PIN ist falsch',
 	'auth.cancel': 'Abbrechen',
+	'auth.long_pin': 'Längere PIN eingeben',
+	'auth.short_pin': 'Vierstellige PIN eingeben',
 	'auth.pin_placeholder': 'PIN',
 
 	// Player (additional)
@@ -569,6 +571,7 @@ export default {
 	// System (additional)
 	'system.connection_lost': 'Verbindung verloren',
 	'system.busy_restore_failed': 'Die Sicherung wurde nicht eingespielt',
+	'system.busy_restore_done': 'Die Sicherung ist eingespielt',
 	'system.busy_restore_title': 'Die Sicherung wird eingespielt',
 	'system.busy_restore_hint': 'Deine Figuren und Einstellungen werden zurückgeschrieben. Bitte das Fenster offen lassen — es dauert nur einen Moment.',
 	'system.busy_restart_title': 'Die Box startet neu',

@@ -474,7 +474,7 @@ export default {
 	'library.playlist_name_required': 'Please enter a name.',
 	'library.playlist_name_duplicate': 'A playlist with this name already exists. Please choose another.',
 	'library.upload_progress': 'File {current} of {total}...',
-	'library.upload_rate_limited': 'The box is not taking more files right now. It continues in a minute.',
+	'library.upload_rate_limited': 'The box is not taking more files right now. Please upload the rest again in a minute.',
 	'library.upload_arrived': '{ok} of {total} files arrived.',
 	'library.upload_too_large_files': 'Too large: {files}',
 	'library.upload_partial': '{ok} of {total} files arrived. These did not work: {files}',
@@ -522,6 +522,8 @@ export default {
 	'auth.login_button': 'Log in',
 	'auth.wrong_pin': 'Wrong PIN',
 	'auth.cancel': 'Cancel',
+	'auth.long_pin': 'Enter a longer PIN',
+	'auth.short_pin': 'Enter a four-digit PIN',
 	'auth.pin_placeholder': 'PIN',
 
 	// Player (additional)
@@ -570,6 +572,7 @@ export default {
 	// System (additional)
 	'system.connection_lost': 'Connection lost',
 	'system.busy_restore_failed': 'The backup was not restored',
+	'system.busy_restore_done': 'Backup restored',
 	'system.busy_restore_title': 'Restoring the backup',
 	'system.busy_restore_hint': 'Your figures and settings are being written back. Please keep this window open — it only takes a moment.',
 	'system.busy_restart_title': 'The box is restarting',

@@ -62,7 +62,7 @@ if (PIN) {
     await wait(800);
     const feld = page.locator('input[type="password"], input[inputmode="numeric"]').first();
     if (await feld.count()) {
-      await feld.fill(PIN);
+      await feld.pressSequentially(PIN);
       await wait(200);
       const absenden = page.getByRole('button', { name: /^Anmelden/ }).last();
       await absenden.click().catch(() => {});

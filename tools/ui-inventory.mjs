@@ -271,7 +271,7 @@ if (await help.count()) { await help.click().catch(() => {}); await record('09-h
 await go('/settings');
 const pinField = page.locator('input[type="password"], input[inputmode="numeric"]').first();
 if (await pinField.count()) {
-  await pinField.fill(PARENT_PIN);
+  await pinField.pressSequentially(PARENT_PIN);
   await clickText(/Anmelden/, { nth: 0 });
   await wait(2600);
 }
@@ -301,7 +301,7 @@ page = expertPage;
 await go('/settings');
 const expertField = page.locator('input[type="password"], input[inputmode="numeric"]').first();
 if (await expertField.count()) {
-  await expertField.fill(EXPERT_PIN);
+  await expertField.pressSequentially(EXPERT_PIN);
   await page.getByRole('button', { name: /Anmelden/ }).first().click().catch(() => {});
   await wait(2800);
 }

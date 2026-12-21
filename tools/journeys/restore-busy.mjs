@@ -48,7 +48,7 @@ await page.goto(APP + '/settings', { waitUntil: 'load' });
 await warte(1800);
 const feld = page.locator('#login-pin, input[type="password"], input[inputmode="numeric"]').first();
 if (await feld.count()) {
-	await feld.fill(PIN);
+	await feld.pressSequentially(PIN);
 	await page.getByRole('button', { name: /^Anmelden/ }).first().click().catch(() => {});
 	await warte(2500);
 }
@@ -98,7 +98,11 @@ if (!(await knopf.count())) {
 	}
 
 	await warte(5000);
-	pruefe('der Wartezustand verschwindet wieder', (await page.locator('[role="alertdialog"]').count()) === 0);
+	const erfolg = page.locator('[role="alertdialog"]');
+	pruefe('die Erfolgsmeldung bleibt stehen', (await erfolg.count()) > 0 && /eingespielt/.test(await erfolg.first().innerText()));
+	await erfolg.getByRole('button').first().click().catch(() => {});
+	await warte(800);
+	pruefe('und laesst sich schliessen', (await erfolg.count()) === 0);
 
 	// --- Zweiter Fall: die Box lehnt die Datei ab --------------------------
 	// Ein Fehlschlag darf nicht aussehen wie ein Erfolg: frueher verschwand

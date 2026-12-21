@@ -3,8 +3,9 @@
 Sliding window: each client IP keeps a list of request timestamps; old
 entries are discarded on every call. GET/HEAD/OPTIONS are exempt (they
 either serve the SPA or query read-only state) and the long-lived
-audio stream proxy is skipped explicitly. Upload paths get a much
-stricter bucket because they accept 500 MB bodies.
+audio stream proxy is skipped explicitly. Uploads get their own, generous
+bucket: the app sends one request per file, so an audio book is a few
+hundred requests in a row.
 """
 
 from __future__ import annotations
@@ -85,7 +86,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         *,
         default_limit: int = 100,
         default_window: int = 60,
-        upload_limit: int = 5,
+        upload_limit: int = 600,
         upload_window: int = 60,
         login_limit: int = 5,
         login_window: int = 60,

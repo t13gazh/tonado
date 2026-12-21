@@ -139,9 +139,9 @@ if (erreicht) {
 	await page.goto(APP + '/settings', { waitUntil: 'load' });
 	await warte(1800);
 	const anmeldefeld = page.locator('#login-pin');
-	pruefe('das Anmeldefeld bleibt ein Textfeld', (await anmeldefeld.count()) === 1);
+	pruefe('das Anmeldefeld hat vier Kaestchen', (await page.locator('input[id^="login-pin"]').count()) === 4);
 	if (await anmeldefeld.count()) {
-		await anmeldefeld.fill(PIN);
+		await anmeldefeld.pressSequentially(PIN);
 		await page.getByRole('button', { name: /^Anmelden/ }).first().click().catch(() => {});
 		await warte(2500);
 	}

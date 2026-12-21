@@ -7,6 +7,12 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Befunde aus dem Gerätetest
+
+- **Ein ganzes Album lässt sich wieder in einem Rutsch hochladen.** Die Box hat nach fünf Dateien je Minute abgewiesen; die Grenze liegt jetzt so hoch, dass auch ein Hörbuch durchgeht.
+- **Freischalten geht mit denselben vier Kästchen wie das Setzen der PIN.** Wer noch eine längere PIN hat, tippt auf „Längere PIN eingeben".
+- **Nach dem Einspielen einer Sicherung bleibt die Erfolgsmeldung stehen**, bis man sie schließt. Vorher blitzte der Wartebildschirm nur kurz auf.
+
 ### Hinzugefügt
 
 - **Die Box antwortet jetzt selbst.** Bisher gab sie nur einen Ton von sich, wenn der Akku schwach wurde — ein Kind ohne Handy konnte nicht erkennen, ob eine Figur nicht eingerichtet oder die Box kaputt ist. Jetzt quittiert sie eine erkannte Figur mit zwei kurzen hohen Tönen, lehnt eine unbekannte mit einem tiefen Ton ab und sagt beim Start einmal, dass sie bereit ist. Die Töne folgen der eingestellten Lautstärke und sind absichtlich leiser als die Musik. Weiterhin stumm bleiben WLAN-Probleme, Updates und allgemeine Fehler — die gehören ins Handy. Hinweis: „bereit" meint den Start des Programms; die ersten 15 bis 40 Sekunden nach dem Einschalten bleiben still. Beim Einrichten einer neuen Figur bleibt die Box still — dort ist „unbekannt“ ja der Normalfall.

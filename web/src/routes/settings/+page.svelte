@@ -13,6 +13,7 @@
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import PinInput from '$lib/components/ui/PinInput.svelte';
+	import LoginPinField from '$lib/components/LoginPinField.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -403,25 +404,11 @@
 		<div class="mb-4">
 			<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
-			<!-- Deliberately NOT the four boxes: a box set up before 0.6.0 may
-			     carry a longer PIN, and that one still has to get its owner in
-			     (see CHANGELOG 0.6.0). Four boxes would lock those families out.
-			     Setting a PIN is fixed at four digits and uses PinInput. -->
-			<TextField
-				id="login-pin"
-				type="password"
-				label={t('settings.pin_label')}
-				bind:value={loginPin}
-				error={loginError}
-				onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && login()}
-			>
-				{#snippet action()}
-					<Button onclick={login} disabled={loginLoading}>
-						{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
-						{t('settings.login')}
-					</Button>
-				{/snippet}
-			</TextField>
+			<LoginPinField id="login-pin" bind:value={loginPin} error={loginError} onSubmit={login} />
+			<Button full onclick={login} disabled={loginLoading || !loginPin}>
+				{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
+				{t('settings.login')}
+			</Button>
 			</Card>
 		</div>
 	{/if}

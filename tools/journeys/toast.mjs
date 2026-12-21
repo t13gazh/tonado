@@ -19,7 +19,7 @@ await wait(1600);
 // Anmelden, damit Einstellungen speicherbar sind.
 const pin = page.locator('input[type="password"], input[inputmode="numeric"]').first();
 if (await pin.count()) {
-  await pin.fill('4711');
+  await pin.pressSequentially('4711');
   await page.getByRole('button', { name: /Anmelden/ }).first().click().catch(() => {});
   await wait(2600);
 }

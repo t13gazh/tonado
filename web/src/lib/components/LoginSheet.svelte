@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import Sheet from '$lib/components/ui/Sheet.svelte';
-	import InlineError from '$lib/components/InlineError.svelte';
+	import LoginPinField from '$lib/components/LoginPinField.svelte';
 	import { authApi, ApiError } from '$lib/api';
 	import { refreshAuth } from '$lib/stores/auth.svelte';
 
@@ -17,7 +17,7 @@
 	let error = $state('');
 	let loading = $state(false);
 	let shake = $state(false);
-	let pinInput = $state<HTMLInputElement | null>(null);
+	let pinField = $state<LoginPinField>();
 
 	$effect(() => {
 		if (open) {
@@ -26,7 +26,7 @@
 			loading = false;
 			shake = false;
 			// Auto-focus after DOM update
-			requestAnimationFrame(() => pinInput?.focus());
+			requestAnimationFrame(() => pinField?.focus());
 		}
 	});
 
@@ -46,7 +46,7 @@
 			}
 			shake = true;
 			setTimeout(() => { shake = false; }, 500);
-			pinInput?.focus();
+			pinField?.focus();
 		} finally {
 			loading = false;
 		}
@@ -59,29 +59,8 @@
 		<h2 id="login-sheet-title" class="text-lg font-bold mb-1">{t('auth.enter_parent_pin')}</h2>
 
 		<form onsubmit={(e) => { e.preventDefault(); submit(); }} class="flex flex-col gap-4 mt-3">
-			<div>
-				<!-- The placeholder was the only label: it disappeared on the first
-				     keypress and a screen reader announced an unnamed box. The error
-				     is tied to the field so it is read out with it, not somewhere
-				     else on the page. -->
-				<label for="login-sheet-pin" class="block text-xs text-text-muted mb-1">{t('settings.pin_label')}</label>
-				<input
-					id="login-sheet-pin"
-					bind:this={pinInput}
-					bind:value={pin}
-					type="password"
-					inputmode="numeric"
-					maxlength="10"
-					autocomplete="off"
-					aria-invalid={error ? 'true' : undefined}
-					aria-describedby={error ? 'login-sheet-pin-error' : undefined}
-					class="w-full px-4 py-3 bg-surface border rounded-lg text-text text-center text-lg tracking-widest focus:outline-none focus:border-primary {error ? 'border-red-400' : 'border-surface-lighter'} {shake ? 'animate-shake' : ''}"
-				/>
-				{#if error}
-					<div id="login-sheet-pin-error" class="mt-2">
-						<InlineError message={error} />
-					</div>
-				{/if}
+			<div class={shake ? 'animate-shake' : ''}>
+				<LoginPinField id="login-sheet-pin" bind:this={pinField} bind:value={pin} {error} onSubmit={submit} />
 			</div>
 
 			<button

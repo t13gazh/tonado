@@ -48,7 +48,7 @@ if (PIN) {
 		await wait(800);
 		const feld = page.locator('input[type="password"], input[inputmode="numeric"]').first();
 		if (await feld.count()) {
-			await feld.fill(PIN);
+			await feld.pressSequentially(PIN);
 			await wait(200);
 			await page.getByRole('button', { name: /^Anmelden/ }).last().click().catch(() => {});
 			await wait(2000);
@@ -85,7 +85,7 @@ if (await neuerOrdner.count()) {
 	await neuerOrdner.click();
 	await wait(600);
 	const feld = page.locator('input[type="text"]').last();
-	await feld.fill('Probe-' + Date.now().toString().slice(-5));
+	await feld.pressSequentially('Probe-' + Date.now().toString().slice(-5));
 	await page.getByRole('button', { name: /^Speichern$/ }).first().click();
 	await wait(1800);
 }

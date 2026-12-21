@@ -415,15 +415,15 @@
 		importing = true;
 		busy = { title: t('system.busy_restore_title'), hint: t('system.busy_restore_hint'), tone: 'busy' };
 		let failure = '';
+		let done = '';
 		try {
 			const result = await systemApi.importBackup(file);
 			if (result.imported) {
-				setMessage(
-					t('system.backup_done', {
-						cards: result.imported.cards,
-						config: result.imported.config,
-					}),
-				);
+				done = t('system.backup_done', {
+					cards: result.imported.cards,
+					config: result.imported.config,
+				});
+				setMessage(done);
 			} else {
 				// A reply without `imported` means the server refused the file.
 				failure = t('system.backup_import_failed');
@@ -437,10 +437,9 @@
 					: t('system.backup_import_failed');
 		} finally {
 			importing = false;
-			// A failure keeps the full screen, in the error tone and with a way
-			// out. Dropping the overlay either way made a refused file look
-			// exactly like a restored one, with the only word about it in a
-			// banner at the top of a page the parent has scrolled past.
+			// Success and failure both keep the full screen until the parent closes
+			// it. A restore takes under a second, and the banner sits at the top of a
+			// page they have scrolled past.
 			if (failure) {
 				setMessage(failure, 'error');
 				busy = {
@@ -451,7 +450,13 @@
 					action: () => (busy = null),
 				};
 			} else {
-				busy = null;
+				busy = {
+					title: t('system.busy_restore_done'),
+					hint: done,
+					tone: 'done',
+					actionLabel: t('general.close'),
+					action: () => (busy = null),
+				};
 			}
 		}
 	}

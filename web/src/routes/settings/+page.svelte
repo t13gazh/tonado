@@ -16,6 +16,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
+	import { copyText } from '$lib/utils/clipboard';
 
 	let authStatus = $state<AuthStatus | null>(null);
 	let allConfig = $state<Record<string, unknown>>({});
@@ -231,15 +232,17 @@
 		}
 	}
 
+	// copyText, not navigator.clipboard directly: the box answers over plain
+	// HTTP, where the modern clipboard API does not exist -- so on the very
+	// device this button is for, it reported a failure every time.
 	async function copyApPassword() {
 		if (!apCredentials) return;
-		try {
-			await navigator.clipboard.writeText(apCredentials.password);
+		if (await copyText(apCredentials.password)) {
 			apPasswordCopied = true;
 			addToast(t('settings.wlan_rescue_ap_copied'), 'success');
 			setTimeout(() => { apPasswordCopied = false; }, 2000);
-		} catch {
-			addToast(t('error.save_failed'), 'error');
+		} else {
+			addToast(t('setup.recovery_copy_failed'), 'error');
 		}
 	}
 

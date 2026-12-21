@@ -14,7 +14,7 @@
 	"lib/components/setup/CardStep.svelte": 1,
 	"lib/components/setup/CompleteStep.svelte": 7,
 	"lib/components/setup/HardwareDoneStep.svelte": 2,
-	"lib/components/setup/RecoveryWifiStep.svelte": 2,
+	"lib/components/setup/RecoveryWifiStep.svelte": 3,
 	"lib/components/setup/WifiStep.svelte": 4,
 	"lib/components/ToastContainer.svelte": 1,
 	"routes/+page.svelte": 11,

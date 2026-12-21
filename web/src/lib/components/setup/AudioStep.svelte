@@ -76,6 +76,42 @@
 		bluetooth: 'Bluetooth',
 	};
 
+	/**
+	 * Roving tabindex: exactly one entry is reachable with Tab, the arrow keys
+	 * move within the group.
+	 *
+	 * Here the arrows move the focus only -- they do NOT select, unlike every
+	 * other choice in the app. Picking an output is not a harmless value
+	 * change: for the plug-on amplifier it rewrites the firmware's config.txt
+	 * and flags a pending reboot, and moving on to HDMI does not undo that.
+	 * Arrowing past that entry would leave a box that boots with the DAC
+	 * overlay while the app says HDMI -- no sound, and no hint either, because
+	 * the last answer clears the reboot notice. WAI-ARIA allows exactly this
+	 * variant when selecting has side effects: move with the arrows, choose
+	 * with Enter, Space or a tap.
+	 */
+	let refs = $state<Record<string, HTMLButtonElement | null>>({});
+	let focusIndex = $state(0);
+	const selectedIndex = $derived(outputs.findIndex((o) => o.device === selectedDevice));
+
+	// The focus follows a selection made elsewhere (a tap, the stored value),
+	// so Tab always lands on something sensible.
+	$effect(() => {
+		if (selectedIndex >= 0) focusIndex = selectedIndex;
+	});
+
+	function onKeydown(event: KeyboardEvent) {
+		const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+		const back = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+		if (!forward && !back) return;
+		event.preventDefault();
+		const n = outputs.length;
+		if (n === 0) return;
+		focusIndex = (focusIndex + (forward ? 1 : -1) + n) % n;
+		const target = outputs[focusIndex];
+		refs[target.device]?.focus();
+	}
+
 	async function selectAudio(output: HardwareAudioOutput) {
 		try {
 			const result = await setupApi.setupAudio(output.device);
@@ -109,11 +145,26 @@
 	{#if outputs.length === 0}
 		<p class="text-sm text-text-muted py-4 text-center">{t('setup.audio_no_outputs')}</p>
 	{:else}
-		<div class="space-y-2">
-			{#each outputs as output}
+		<!--
+		  A radiogroup, not a stack of buttons. It draws radio dots and behaves
+		  like a choice, so it has to answer like one: the group has a name, each
+		  entry says whether it is the chosen one, and the arrow keys walk the
+		  list. Unlike the other choices in the app, selection does NOT follow
+		  focus here -- the note at onKeydown says why.
+		-->
+		<div class="space-y-2" role="radiogroup" aria-label={t('setup.audio_select')}>
+			{#each outputs as output, index}
 				{@const isSelected = selectedDevice === output.device}
-				<button onclick={() => selectAudio(output)}
-					class="w-full bg-surface-light rounded-xl p-4 flex items-center gap-3 text-left transition-colors {isSelected ? 'ring-2 ring-primary' : 'hover:bg-surface-lighter'}">
+				{@const reachable = index === focusIndex}
+				<button
+					bind:this={refs[output.device]}
+					type="button"
+					role="radio"
+					aria-checked={isSelected}
+					tabindex={reachable ? 0 : -1}
+					onkeydown={onKeydown}
+					onclick={() => selectAudio(output)}
+					class="w-full bg-surface-light rounded-xl p-4 flex items-center gap-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 {isSelected ? 'ring-2 ring-primary' : 'hover:bg-surface-lighter'}">
 					<div class="w-5 h-5 rounded-full border-2 flex items-center justify-center {isSelected ? 'border-primary' : 'border-surface-lighter'}">
 						{#if isSelected}<div class="w-2.5 h-2.5 rounded-full bg-primary"></div>{/if}
 					</div>

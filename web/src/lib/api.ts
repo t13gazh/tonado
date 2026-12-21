@@ -503,15 +503,42 @@ export const systemApi = {
 		a.click();
 		URL.revokeObjectURL(url);
 	},
-	importBackup: (file: File) => {
+	/**
+	 * Restores a backup.
+	 *
+	 * Checks the status, unlike the plain `.then(r => r.json())` it replaced:
+	 * a 400 or 413 resolved like a success, so the box's own sentences ("Diese
+	 * Datei stammt nicht von Tonado") were swallowed into a generic failure.
+	 *
+	 * The timeout matters more here than elsewhere: the caller puts a
+	 * full-screen waiting state over the page while this runs, and a request
+	 * that never settles would leave that screen up with no way out.
+	 */
+	importBackup: async (file: File) => {
 		const form = new FormData();
 		form.append('file', file);
 		const token = getAuthToken();
-		return fetch(`${BASE}/system/restore`, {
-			method: 'POST',
-			body: form,
-			...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-		}).then((r) => r.json());
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 180_000);
+		try {
+			const res = await fetch(`${BASE}/system/restore`, {
+				method: 'POST',
+				body: form,
+				signal: controller.signal,
+				...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+			});
+			const data = await res.json().catch(() => ({}) as Record<string, unknown>);
+			if (!res.ok) {
+				const detail = typeof data?.detail === 'string' ? data.detail : res.statusText;
+				throw new ApiError(detail, res.status, detail);
+			}
+			return data as { imported?: { cards: number; config: number } };
+		} catch (err) {
+			if (err instanceof ApiError) throw err;
+			throw toApiError(err);
+		} finally {
+			clearTimeout(timeout);
+		}
 	},
 };
 

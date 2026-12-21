@@ -568,6 +568,9 @@ export default {
 
 	// System (additional)
 	'system.connection_lost': 'Verbindung verloren',
+	'system.busy_restore_failed': 'Die Sicherung wurde nicht eingespielt',
+	'system.busy_restore_title': 'Die Sicherung wird eingespielt',
+	'system.busy_restore_hint': 'Deine Figuren und Einstellungen werden zurückgeschrieben. Bitte das Fenster offen lassen — es dauert nur einen Moment.',
 	'system.busy_restart_title': 'Die Box startet neu',
 	'system.busy_restart_hint': 'Das dauert meist weniger als eine Minute. Die Verbindung bricht dabei kurz ab — das ist normal.',
 	'system.busy_shutdown_title': 'Die Box fährt herunter',
@@ -696,6 +699,7 @@ export default {
 	'general.dismiss': 'Meldung schließen',
 	'general.restore': 'Wiederherstellen',
 	'general.save': 'Speichern',
+	'general.close': 'Schließen',
 	'general.cancel': 'Abbrechen',
 	'general.delete': 'Löschen',
 	'general.back': 'Zurück',

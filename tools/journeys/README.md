@@ -93,6 +93,7 @@ Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ab
 | `library-tabs.mjs` | Reiter der Bibliothek wählen, mit Maus und Tastatur | Die Reiter sind eine Wahlgruppe, jeder mindestens 44 px, Pfeiltasten wechseln, Trefferzahl bleibt sichtbar |
 | `hover-focus.mjs` | Tastaturfokus auf runder Fläche, Zeiger auf gesperrtem Knopf | Die Form bleibt rund, und ein gesperrter Knopf reagiert nicht auf die Maus (ein bedienbarer schon) |
 | `pin-input.mjs` | PIN im Assistenten tippen, dann in den Einstellungen nachsehen — **braucht eine noch nicht eingerichtete Box** (frische Wegwerf-DB) | Die Ziffern verteilen sich von selbst, der Cursor springt in die Wiederholung, die Box hat die PIN hinterher wirklich gespeichert, und beide Stellen zeigen dieselben vier Kästchen |
+| `restore-busy.mjs` | Sicherung einspielen, Box antwortet langsam, dann mit einer Absage — **braucht TONADO_PIN** | Das Vollbild erscheint, sperrt die Seite dahinter und verhindert den zweiten Klick; ein Fehlschlag bleibt stehen, nennt den Grund der Box und hat einen Weg heraus |
 | `health-race.mjs` | Box weg, Abfrage hängt, Eltern tippen „Erneut versuchen“ | Die spät scheiternde alte Abfrage kippt die Anzeige nicht zurück auf „offline“ |
 
 ## Grenze des Aufbaus

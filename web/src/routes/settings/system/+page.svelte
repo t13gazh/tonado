@@ -49,6 +49,7 @@
 	let gyroCalibrated = $state(false);
 	// The hidden input behind the "Sicherung einspielen" button.
 	let backupFileInput = $state<HTMLInputElement | null>(null);
+	let importing = $state(false);
 
 	// Guard against state updates after the component has unmounted. The update
 	// flow polls asynchronously for several minutes — navigating away should
@@ -390,9 +391,10 @@
 		const input = e.target as HTMLInputElement;
 		const file = input.files?.[0];
 		// Clear the picker either way, so picking the same file again still
-		// fires a change event after a cancel or a failure.
+		// fires a change event after a cancel or a failure. Before the
+		// in-flight guard below, which would otherwise skip the clearing.
 		input.value = '';
-		if (!file) return;
+		if (!file || importing) return;
 
 		// Restoring overwrites every figure assignment and setting there is.
 		// It used to happen the instant a file was picked, with no way back.
@@ -405,6 +407,14 @@
 		});
 		if (!ok) return;
 
+		// The same waiting state as restart and shut down (UI-GUIDELINES, the
+		// BusyOverlay row): restoring rewrites every figure and every setting,
+		// and the page behind it must not be touched while it runs. It also
+		// closes the hole that a second click opened -- the button stayed live,
+		// and picking the same file again restored twice.
+		importing = true;
+		busy = { title: t('system.busy_restore_title'), hint: t('system.busy_restore_hint'), tone: 'busy' };
+		let failure = '';
 		try {
 			const result = await systemApi.importBackup(file);
 			if (result.imported) {
@@ -416,19 +426,33 @@
 				);
 			} else {
 				// A reply without `imported` means the server refused the file.
-				setMessage(t('system.backup_import_failed'), 'error');
+				failure = t('system.backup_import_failed');
 			}
 		} catch (err) {
-			// Without this the whole thing failed silently: no message, no hint,
-			// and the parent has no idea whether their figures survived.
-			// userMessage, nicht message: bei 400 sind beide der deutsche Satz der Box,
-			// sonst ist message der rohe Text.
-			setMessage(
+			// userMessage, not message: on 400 both are the box's German
+			// sentence, otherwise message is the raw text.
+			failure =
 				err instanceof ApiError && err.userMessage
 					? err.userMessage
-					: t('system.backup_import_failed'),
-				'error',
-			);
+					: t('system.backup_import_failed');
+		} finally {
+			importing = false;
+			// A failure keeps the full screen, in the error tone and with a way
+			// out. Dropping the overlay either way made a refused file look
+			// exactly like a restored one, with the only word about it in a
+			// banner at the top of a page the parent has scrolled past.
+			if (failure) {
+				setMessage(failure, 'error');
+				busy = {
+					title: t('system.busy_restore_failed'),
+					hint: failure,
+					tone: 'error',
+					actionLabel: t('general.close'),
+					action: () => (busy = null),
+				};
+			} else {
+				busy = null;
+			}
 		}
 	}
 </script>
@@ -671,7 +695,9 @@
 					     this pair the same button instead of one shared component and
 					     one hand-written twin. -->
 					<div class="flex-1">
-						<Button full onclick={() => backupFileInput?.click()}>{t('system.backup_import')}</Button>
+						<Button full disabled={importing} onclick={() => backupFileInput?.click()}>
+							{t('system.backup_import')}
+						</Button>
 					</div>
 					<input
 						bind:this={backupFileInput}

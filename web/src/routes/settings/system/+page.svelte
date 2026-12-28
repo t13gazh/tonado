@@ -43,7 +43,6 @@
 		message = text;
 		messageKind = kind;
 	}
-	let confirmShutdown = $state(false);
 	let powerAction = $state<'restart' | 'reboot' | 'shutdown' | null>(null);
 	let showGyroCalibration = $state(false);
 	let gyroCalibrated = $state(false);
@@ -100,6 +99,18 @@
 	// What the full-screen waiting state currently says. `null` means the page
 	// is usable; anything else covers it, because the box is on its way out.
 	let busy = $state<{ title: string; hint: string; tone: 'busy' | 'done' | 'error'; action?: () => void; actionLabel?: string } | null>(null);
+
+	// The old in-place "Really?" swap had no way back: two quick taps shut the box
+	// down, and a stray one left the red button standing (UX review Z-03).
+	async function confirmAndShutdown() {
+		const ok = await askConfirm({
+			title: t('system.confirm_shutdown'),
+			confirmLabel: t('system.shutdown'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (ok) await doPowerAction('shutdown');
+	}
 
 	async function doPowerAction(action: 'restart' | 'reboot' | 'shutdown') {
 		powerAction = action;
@@ -515,13 +526,12 @@
 
 			<!-- Health warnings -->
 			{#if healthData}
+				<!-- Music server and storage are shown by the banner in +layout.svelte on every
+				     page; repeating them here put the same red line twice on this one. -->
 				{@const warnings = [
-					...(healthData.mpd.status !== 'connected' ? [{ type: 'error' as const, msg: t('health.mpd_disconnected') }] : []),
 					...(healthData.audio.status === 'no_output' ? [{ type: 'warning' as const, msg: t('health.audio_no_output') }] : []),
 					...(healthData.rfid.status !== 'connected' ? [{ type: 'info' as const, msg: t('health.rfid_unavailable') }] : []),
 					...(healthData.gyro.status !== 'connected' ? [{ type: 'info' as const, msg: t('health.gyro_unavailable') }] : []),
-					...(healthData.storage.status === 'critical' ? [{ type: 'error' as const, msg: t('health.storage_critical') }] : []),
-					...(healthData.storage.status === 'low' ? [{ type: 'warning' as const, msg: t('health.storage_low', { free_mb: healthData.storage.free_mb ?? 0 }) }] : []),
 				]}
 				{#if warnings.length > 0}
 					<div class="flex flex-col gap-2">
@@ -773,19 +783,13 @@
 					</Button>
 				</div>
 				<div class="mt-4 pt-4 border-t border-surface-lighter">
-					{#if confirmShutdown}
-						<Button variant="danger" full onclick={() => { doPowerAction('shutdown'); confirmShutdown = false; }} disabled={!!powerAction}>
-							{#if powerAction === 'shutdown'}
-								<Spinner size="sm" variant="light" /> {t('system.shutdown_ok')}
-							{:else}
-								{t('system.confirm_shutdown')}
-							{/if}
-						</Button>
-					{:else}
-						<Button variant="danger-soft" full onclick={() => (confirmShutdown = true)} disabled={!!powerAction}>
+					<Button variant="danger-soft" full onclick={confirmAndShutdown} disabled={!!powerAction}>
+						{#if powerAction === 'shutdown'}
+							<Spinner size="sm" /> {t('system.shutdown_ok')}
+						{:else}
 							{t('system.shutdown')}
-						</Button>
-					{/if}
+						{/if}
+					</Button>
 				</div>
 			</Card>
 		</div>

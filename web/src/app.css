@@ -118,6 +118,14 @@ body {
 	outline-offset: 2px;
 }
 
+/* A row that runs edge to edge inside an overflow-hidden list: its 4 px ring
+ * (2 px line + 2 px offset) would be cut off on every side, so draw it inside.
+ * Unlayered and one class more specific than the rule above, because a Tailwind
+ * utility cannot beat an unlayered rule. */
+.focus-inset:focus-visible {
+	outline-offset: -2px;
+}
+
 /* Form controls supply their own focus feedback (typically focus:border-primary
  * or an inset ring) — the global outline above is 2 px offset and gets clipped
  * by any overflow-hidden / overflow-y-auto wrapper around the field. */

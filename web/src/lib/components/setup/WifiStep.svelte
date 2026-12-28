@@ -165,7 +165,7 @@
 			<div class="bg-surface-light rounded-xl overflow-hidden divide-y divide-surface-lighter max-h-48 overflow-y-auto">
 				{#each wifiNetworks as network}
 					<button onclick={() => selectNetwork(network)}
-						class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-surface-lighter transition-colors {selectedSsid === network.ssid ? 'bg-primary/10' : ''}">
+						class="focus-inset w-full px-4 py-3 flex items-center justify-between text-left hover:bg-surface-lighter transition-colors {selectedSsid === network.ssid ? 'bg-primary/10' : ''}">
 						<span class="text-sm text-text">{network.ssid}</span>
 						<div class="flex items-center gap-2">
 							{#if network.security !== 'open'}

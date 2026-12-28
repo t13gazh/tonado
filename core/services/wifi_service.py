@@ -399,7 +399,7 @@ class WifiService(BaseService):
 
     async def _nmcli_status(self) -> WifiStatus:
         proc = await asyncio.create_subprocess_exec(
-            "nmcli", "-t", "-f", "GENERAL.STATE,GENERAL.CONNECTION,IP4.ADDRESS",
+            "nmcli", "-t", "--escape", "no", "-f", "GENERAL.STATE,GENERAL.CONNECTION,IP4.ADDRESS",
             "device", "show", "wlan0",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
@@ -426,17 +426,20 @@ class WifiService(BaseService):
         if status.connected:
             try:
                 sig_proc = await asyncio.create_subprocess_exec(
-                    "nmcli", "-t", "-f", "SSID,SIGNAL,ACTIVE", "device", "wifi", "list",
+                    # SSID last and unescaped: it may hold colons (M-7), and
+                    # split(":", 2) then keeps them in the last field.
+                    "nmcli", "-t", "--escape", "no", "-f", "SIGNAL,ACTIVE,SSID",
+                    "device", "wifi", "list",
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
                 )
                 sig_out = await self._read_subprocess(sig_proc)
                 for sig_line in sig_out.decode().strip().splitlines():
-                    parts = sig_line.split(":")
-                    if len(parts) >= 3 and parts[2].strip() == "yes":
-                        if parts[0].strip():
-                            status.ssid = parts[0].strip()
-                        status.signal = int(parts[1]) if parts[1].isdigit() else 0
+                    parts = sig_line.split(":", 2)
+                    if len(parts) == 3 and parts[1].strip() == "yes":
+                        if parts[2].strip():
+                            status.ssid = parts[2].strip()
+                        status.signal = int(parts[0]) if parts[0].isdigit() else 0
                         break
             except Exception:
                 pass
@@ -846,8 +849,13 @@ class WifiService(BaseService):
                 await on_success(ip)
         except Exception:
             logger.exception("Home WiFi switch failed")
-            ok = False
-            error = error or "Die Einrichtung konnte nicht abgeschlossen werden."
+            # Past the marker the box is set up and on the home WiFi; the rest
+            # of the finalize is re-driven by /confirm-complete. Reporting that
+            # as a failed switch left the parent on an error screen whose retry
+            # ran into a 409 (M-5). Only a failure BEFORE the marker is one.
+            if not (ok and self.SETUP_COMPLETE_MARKER.exists()):
+                ok = False
+                error = error or "Die Einrichtung konnte nicht abgeschlossen werden."
         if not ok:
             # Shielded: the parents are locked out until the AP is back.
             await asyncio.shield(self._restore_setup_ap())

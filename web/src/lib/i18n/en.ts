@@ -18,6 +18,8 @@ export default {
 	'player.mute': 'Mute',
 	'player.unmute': 'Unmute',
 	'player.volume': 'Volume',
+	'settings.startup_volume_limit': 'At most {value}, as set under “Maximum volume”.',
+	'player.volume_limit': 'Maximum volume {value}',
 
 	// Library
 	'library.title': 'Library',

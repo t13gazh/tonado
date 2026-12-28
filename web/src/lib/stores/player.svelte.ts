@@ -10,6 +10,7 @@ import { reloadBrowserAudio } from '$lib/stores/browser-audio.svelte';
 let playerState = $state<PlayerState>({
 	state: 'stopped',
 	volume: 50,
+	volume_limit: 100,
 	current_track: '',
 	current_album: '',
 	elapsed: 0,

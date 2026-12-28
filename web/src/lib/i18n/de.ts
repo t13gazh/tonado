@@ -18,6 +18,8 @@ export default {
 	'player.mute': 'Stummschalten',
 	'player.unmute': 'Ton an',
 	'player.volume': 'Lautstärke',
+	'settings.startup_volume_limit': 'Höchstens {value}, wie bei „Maximale Lautstärke“ eingestellt.',
+	'player.volume_limit': 'Höchstlautstärke {value}',
 
 	// Library
 	'library.title': 'Bibliothek',

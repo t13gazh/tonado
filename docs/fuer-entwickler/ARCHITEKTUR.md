@@ -83,7 +83,7 @@ Tonado hat aktuell 28 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `connectivity_monitor` | `core/services/connectivity_monitor.py` | ~415 | WLAN-Watchdog, triggert Captive Portal bei anhaltendem WLAN-Ausfall (Auto-Fallback AP) |
 | `gyro_service` | `core/services/gyro_service.py` | ~440 | MPU6050-Polling, Gesture-Dispatch, Kalibrierung |
 | `setup_wizard` | `core/services/setup_wizard.py` | ~445 | First-Boot-State-Machine, Hardware-Fingerprint |
-| `player_service` | `core/services/player_service.py` | ~550 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
+| `player_service` | `core/services/player_service.py` | ~555 | MPD-Steuerung (Play/Seek/Volume/Outputs) via python-mpd2 |
 | `system_service` | `core/services/system_service.py` | ~825 | `/update/*`, Restart/Shutdown/Reboot, Backup-Export, OverlayFS |
 | `wifi_service` | `core/services/wifi_service.py` | ~1170 | NetworkManager-Wrapper (Scan, Connect, Status, AP-Wechsel und -Wiederherstellung), Status-Timeout + Subprocess-Cleanup |
 

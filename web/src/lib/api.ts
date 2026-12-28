@@ -56,6 +56,8 @@ export type ContentType = 'folder' | 'stream' | 'podcast' | 'playlist' | 'comman
 export interface PlayerState {
 	state: 'playing' | 'paused' | 'stopped';
 	volume: number;
+	/** The parents' maximum volume; 100 = none. The slider stops here. */
+	volume_limit: number;
 	current_track: string;
 	current_album: string;
 	elapsed: number;

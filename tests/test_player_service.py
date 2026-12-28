@@ -429,3 +429,13 @@ async def test_mpd_restored_volume_above_limit_is_capped_on_connect(event_bus: E
             break
     assert svc.state.volume == 86
     await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_volume_limit_is_part_of_the_published_state(player: PlayerService):
+    """The app stops its slider at this value, live, over the existing state channel."""
+    assert player.state.to_dict()["volume_limit"] == 100
+    await player.set_volume_limit(86)
+    assert player.state.to_dict()["volume_limit"] == 86
+    await player.set_volume_limit(None)
+    assert player.state.to_dict()["volume_limit"] == 100

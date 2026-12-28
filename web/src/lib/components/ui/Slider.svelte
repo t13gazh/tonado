@@ -28,6 +28,8 @@
 		value,
 		min = 0,
 		max = 100,
+		limit = undefined,
+		describedBy = undefined,
 		step = 1,
 		label,
 		onInput,
@@ -38,6 +40,11 @@
 		value: number;
 		min?: number;
 		max?: number;
+		/** The thumb stops here (the parents' maximum volume). The scale stays min..max and the part
+		 * above the limit is drawn as blocked, so a position keeps its meaning when the limit moves. */
+		limit?: number;
+		/** Id of the text that explains the limit; read out after the name and the value. */
+		describedBy?: string;
 		step?: number;
 		/** Spoken name. A heading beside the slider is not attached to it. */
 		label: string;
@@ -50,19 +57,33 @@
 		onDragStart?: () => void;
 		disabled?: boolean;
 	} = $props();
+
+	const effectiveLimit = $derived(limit !== undefined && limit < max ? Math.max(min, limit) : undefined);
+
+	/** Reads the value, pulling the thumb back when it was dragged or keyed past the limit. */
+	function settled(input: HTMLInputElement): number {
+		let v = Number(input.value);
+		if (effectiveLimit !== undefined && v > effectiveLimit) {
+			v = effectiveLimit;
+			input.value = String(v);
+		}
+		return v;
+	}
 </script>
 
 <input
 	type="range"
-	class="tonado-slider"
+	class={effectiveLimit !== undefined ? "tonado-slider tonado-slider--limited" : "tonado-slider"}
+	style:--limit={effectiveLimit !== undefined ? (effectiveLimit - min) / (max - min) : undefined}
 	{min}
 	{max}
 	{step}
 	{value}
 	{disabled}
 	aria-label={label}
-	oninput={(event) => onInput(Number(event.currentTarget.value))}
-	onchange={(event) => onCommit?.(Number(event.currentTarget.value))}
+	aria-describedby={effectiveLimit !== undefined ? describedBy : undefined}
+	oninput={(event) => onInput(settled(event.currentTarget))}
+	onchange={(event) => onCommit?.(settled(event.currentTarget))}
 	onpointerdown={() => onDragStart?.()}
-	onpointerup={(event) => onCommit?.(Number(event.currentTarget.value))}
+	onpointerup={(event) => onCommit?.(settled(event.currentTarget))}
 />

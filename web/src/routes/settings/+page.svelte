@@ -469,14 +469,20 @@
 			<div class="flex items-center gap-3">
 				<div class="flex-1">
 				<Slider
-					value={startupVolume}
+					value={Math.min(startupVolume, maxVolume)}
+					limit={maxVolume}
+					describedBy="startup-volume-hint"
 					label={t('settings.startup_volume')}
 					onInput={(v) => (startupVolume = v)}
 					onCommit={() => saveSetting('player.startup_volume', startupVolume, () => (startupVolume = (bestaetigt['player.startup_volume'] as number) ?? startupVolume))}
 				/>
 				</div>
-				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{startupVolume}</span>
+				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{Math.min(startupVolume, maxVolume)}</span>
 			</div>
+			<!-- Always there, empty without a limit: it appearing must not move the page. -->
+			<p id="startup-volume-hint" class="h-4 text-xs text-text-muted">
+				{#if maxVolume < 100}{t('settings.startup_volume_limit', { value: maxVolume })}{/if}
+			</p>
 		</Card>
 
 		<!-- Card remove behavior (parent+) -->

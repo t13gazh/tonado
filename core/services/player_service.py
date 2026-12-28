@@ -32,6 +32,8 @@ class PlayerState:
 
     state: PlaybackState = PlaybackState.STOPPED
     volume: int = 50
+    # The parents' maximum, so the app can stop its slider there (100 = no limit).
+    volume_limit: int = 100
     current_track: str = ""
     current_album: str = ""
     current_uri: str = ""
@@ -47,6 +49,7 @@ class PlayerState:
         return {
             "state": self.state.value,
             "volume": self.volume,
+            "volume_limit": self.volume_limit,
             "current_track": self.current_track,
             "current_album": self.current_album,
             "current_uri": self.current_uri,
@@ -122,8 +125,11 @@ class PlayerService(BaseService):
     async def set_volume_limit(self, limit: int | None) -> None:
         """Set the maximum volume; lowers the current volume at once if it is above."""
         self._volume_limit = limit
+        self._state.volume_limit = 100 if limit is None else limit
         if limit is not None and self._connected and self._state.volume > limit:
-            await self.set_volume(limit)
+            await self.set_volume(limit)  # publishes
+        else:
+            await self._publish_state()
 
     async def set_startup_volume(self, volume: int) -> None:
         """Apply the configured power-on volume once, as soon as MPD is reachable.

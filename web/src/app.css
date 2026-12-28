@@ -181,6 +181,25 @@ select:focus-visible {
 	background: var(--color-primary);
 }
 
+/* Slider with a limit (the parents' maximum volume): the part above it is drawn blocked --
+ * hatched, with a 2 px line at the boundary -- so colour is not the only difference. The thumb
+ * travels between half a thumb width from either end, hence the 10 px / 20 px in --lim. */
+.tonado-slider--limited {
+	--lim: calc(10px + (100% - 20px) * var(--limit));
+}
+.tonado-slider--limited::-webkit-slider-runnable-track {
+	background:
+		linear-gradient(to right, transparent calc(var(--lim) - 1px), var(--color-text-muted) calc(var(--lim) - 1px) calc(var(--lim) + 1px), transparent calc(var(--lim) + 1px)),
+		linear-gradient(to right, var(--color-surface-lighter) var(--lim), transparent var(--lim)),
+		repeating-linear-gradient(135deg, var(--color-surface-lighter) 0 2px, transparent 2px 6px);
+}
+.tonado-slider--limited::-moz-range-track {
+	background:
+		linear-gradient(to right, transparent calc(var(--lim) - 1px), var(--color-text-muted) calc(var(--lim) - 1px) calc(var(--lim) + 1px), transparent calc(var(--lim) + 1px)),
+		linear-gradient(to right, var(--color-surface-lighter) var(--lim), transparent var(--lim)),
+		repeating-linear-gradient(135deg, var(--color-surface-lighter) 0 2px, transparent 2px 6px);
+}
+
 /* Keyboard focus. The rule above switches the global outline off for every
  * input, because a 2 px offset outline gets clipped by scrolling wrappers —
  * so this one has to say for itself that it has the focus, and it says it on

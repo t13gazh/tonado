@@ -18,7 +18,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const APP = 'http://localhost:5199';
+const APP = process.env.TONADO_APP ?? 'http://localhost:5199';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let fehler = 0;
 function pruefe(name, ok, detail) {

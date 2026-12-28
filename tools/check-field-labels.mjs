@@ -1,6 +1,6 @@
 import { starteBrowser } from './browser.mjs';
 
-const APP = 'http://localhost:5199';
+const APP = process.env.TONADO_APP ?? 'http://localhost:5199';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let fehler = 0;
 function pruefe(name, ok, detail) {

@@ -85,7 +85,7 @@ def test_a_muted_box_still_beeps_audibly(name: str) -> None:
     reach someone who turned the music down. Below 20 every tone stays at the
     level of 20."""
     assert _samples(TONES[name](0)) == _samples(TONES[name](20))
-    assert max(abs(s) for s in _samples(TONES[name](0))) > 500
+    assert max(abs(s) for s in _samples(TONES[name](0))) > 150
 
 
 def test_the_refusal_is_lower_than_the_acknowledgement() -> None:
@@ -304,9 +304,10 @@ def test_answer_tones_are_not_louder_than_music_at_the_same_volume():
         for volume in (50, 80):
             expected = level * mpd_software_gain(volume) * 32767
             assert _peak(build(volume)) == pytest.approx(expected, rel=0.02), (build.__name__, volume)
-        # Low volume: held at the audibility floor, which is well below the old linear value.
+        # Low volume: still the curve (the level of 20), far below the old linear value.
         old_linear = level * 0.20 * 32767
-        assert _peak(build(19)) < old_linear * 0.6, build.__name__
+        assert _peak(build(19)) == pytest.approx(level * mpd_software_gain(20) * 32767, rel=0.02)
+        assert _peak(build(19)) < old_linear * 0.15, build.__name__
 
 
 def test_warning_tone_stays_audible_at_low_volume():

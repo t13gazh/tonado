@@ -65,7 +65,7 @@ Tonado hat aktuell 28 Python-Services/Layer. Die wichtigsten acht sind unten det
 | `status_led_service` | `core/services/status_led_service.py` | ~105 | Status-LED an GPIO 23: leuchtet dauerhaft, blinkt langsam bei schwachem Akku, schnell beim Herunterfahren |
 | `dependencies` | `core/dependencies.py` | ~135 | DI-Schicht: FastAPI-Dependencies, die Router an Service-Instanzen binden |
 | `config_service` | `core/services/config_service.py` | ~140 | SQLite-basierte Key-Value-Konfiguration mit Type-Inference |
-| `sounds` | `core/services/sounds.py` | ~155 | Erzeugt die Toene (Wellenform, Lautstaerke, Ein-/Ausblenden) und spielt sie ueber ALSA ab |
+| `sounds` | `core/services/sounds.py` | ~150 | Erzeugt die Toene (Wellenform, Lautstaerke, Ein-/Ausblenden) und spielt sie ueber ALSA ab |
 | `address_announcer` | `core/services/address_announcer.py` | ~155 | Liest nach der Einrichtung die Adresse der Box vor (vorab aufgenommene Schnipsel) |
 | `websocket_hub` | `core/services/websocket_hub.py` | ~165 | WebSocket-Fanout für Echtzeit-Events (State, Karten, Gesten) |
 | `DatabaseManager` | `core/database.py` | ~185 | Eine geteilte SQLite-Verbindung, WAL-Modus, Schema-Anlage und idempotente Migrationen |

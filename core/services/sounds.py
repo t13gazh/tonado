@@ -30,12 +30,6 @@ import wave
 RATE = 22050
 FADE_SECONDS = 0.01  # 10 ms ramp against the click of an I2S amplifier
 GAP_SECONDS = 0.08
-# Audibility floor on the MPD curve, as peak per unit of ``level``. At a low volume the curve
-# alone would make a tone inaudible, and a muted box must still answer (see
-# tests: a tone at volume 0 still peaks above 500). Picked by ear, not derived: [EIGEN].
-# 3500 was louder than the music at 19 % (PO, 2026-12-28); 1750 is the peak that music at
-# full scale reaches at that volume.
-FLOOR_PEAK_PER_LEVEL = 1750
 
 
 def mpd_software_gain(volume: int) -> float:
@@ -61,7 +55,8 @@ def build_tone(
     """A sequence of (frequency in Hz, seconds) notes as a mono WAV.
 
     ``volume`` is the player volume (0-100); below 20 the tone stays at the
-    level of 20, so it is still audible when someone turned the music down.
+    level of 20, so a muted box still answers (quietly: on the MPD curve that is
+    the loudness of music at 20 %, scaled by ``level``).
     ``level`` is how loud this tone is relative to that — a tone that comments
     on music should not shout over it.
 
@@ -72,8 +67,6 @@ def build_tone(
     effective = max(20, min(volume, 100))
     gain = mpd_software_gain(effective) if follow_mpd_curve else effective / 100
     amplitude = level * gain * 32767
-    if follow_mpd_curve:
-        amplitude = max(amplitude, level * FLOOR_PEAK_PER_LEVEL)
     fade = int(RATE * FADE_SECONDS)
     frames = bytearray()
     for frequency, seconds in notes:

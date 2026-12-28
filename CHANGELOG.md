@@ -17,7 +17,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Die Klinke steht immer zur Wahl.** Lief die Box mit dem Verstärker zum Aufstecken, fehlte sie in der Liste, und man kam nicht zurück.
 - **Die Startlautstärke gilt auch, wenn der Musikserver beim Start noch nicht bereit ist.** Vorher wurde sie dann still übersprungen und die Box startete mit der Lautstärke vom letzten Mal.
 - **Die Höchstlautstärke gilt von der ersten Sekunde an.** Vorher wurde ein zu lauter Wert erst nachträglich zurückgeholt, die Box war kurz zu laut — etwa direkt nach dem Hochfahren, wenn der Musikserver mit seiner eigenen alten Lautstärke startete. Jetzt wird die Grenze schon beim Setzen angewendet. Die Antwort auf „Lautstärke setzen“ nennt außerdem den tatsächlich gesetzten Wert statt des angefragten.
-- **Die Antworttöne der Box (Figur erkannt, Figur unbekannt, bereit) sind bei leiser Einstellung nicht mehr lauter als die Musik.** Sie rechneten die Lautstärke linear, der Musikserver aber nicht: Bei 19 % war der Bereitton etwa viermal so laut wie Musik bei 19 %. Jetzt folgen sie derselben Kurve, mit einer Untergrenze, damit sie auch bei leiser Box hörbar bleiben. Der Akku-Warnton bleibt wie er war.
+- **Die Antworttöne der Box (Figur erkannt, Figur unbekannt, bereit) sind bei leiser Einstellung nicht mehr lauter als die Musik.** Sie rechneten die Lautstärke linear, der Musikserver aber nicht: Bei 19 % war der Bereitton etwa viermal so laut wie Musik bei 19 %. Jetzt folgen sie derselben Kurve, mit einer Untergrenze, damit sie auch bei leiser Box hörbar bleiben (bei 19 % um etwa 11 dB leiser als vorher). Der Akku-Warnton bleibt wie er war.
 
 ### Hinzugefügt
 

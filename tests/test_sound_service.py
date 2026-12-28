@@ -85,7 +85,7 @@ def test_a_muted_box_still_beeps_audibly(name: str) -> None:
     reach someone who turned the music down. Below 20 every tone stays at the
     level of 20."""
     assert _samples(TONES[name](0)) == _samples(TONES[name](20))
-    assert max(abs(s) for s in _samples(TONES[name](0))) > 1000
+    assert max(abs(s) for s in _samples(TONES[name](0))) > 500
 
 
 def test_the_refusal_is_lower_than_the_acknowledgement() -> None:

@@ -32,8 +32,10 @@ FADE_SECONDS = 0.01  # 10 ms ramp against the click of an I2S amplifier
 GAP_SECONDS = 0.08
 # Audibility floor on the MPD curve, as peak per unit of ``level``. At a low volume the curve
 # alone would make a tone inaudible, and a muted box must still answer (see
-# tests: a tone at volume 0 peaks above 1000). Picked by ear, not derived: [EIGEN].
-FLOOR_PEAK_PER_LEVEL = 3500
+# tests: a tone at volume 0 still peaks above 500). Picked by ear, not derived: [EIGEN].
+# 3500 was louder than the music at 19 % (PO, 2026-12-28); 1750 is the peak that music at
+# full scale reaches at that volume.
+FLOOR_PEAK_PER_LEVEL = 1750
 
 
 def mpd_software_gain(volume: int) -> float:

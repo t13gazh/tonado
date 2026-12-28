@@ -163,7 +163,8 @@
 	 * rather than the box. Inline stays, so the reason is still there after the
 	 * notice is gone.
 	 */
-	async function saveSetting(key: string, value: unknown, restore?: () => void) {
+	/** Resolves true only when this very call saved the value on the box. */
+	async function saveSetting(key: string, value: unknown, restore?: () => void): Promise<boolean> {
 		// Nichts zu tun, wenn genau das schon gespeichert oder gerade unterwegs
 		// ist. Ein Schieberegler meldet den fertigen Wert zweimal — einmal als
 		// `change`, einmal beim Loslassen —, und ein Tipp, der den Wert gar
@@ -174,17 +175,19 @@
 		// bevor die erste Antwort da ist. Bei einem Fehlschlag wird er wieder
 		// zurückgenommen, damit ein zweiter Versuch mit demselben Wert durchgeht.
 		const vorher = bestaetigt[key];
-		if (vorher === value) return;
+		if (vorher === value) return false;
 		bestaetigt[key] = value;
 		try {
 			await config.set(key, value);
 			saveError = '';
 			addToast(t('settings.saved'), 'success');
+			return true;
 		} catch (e) {
 			bestaetigt[key] = vorher;
 			restore?.();
 			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
 			addToast(saveError, 'error');
+			return false;
 		}
 	}
 
@@ -459,7 +462,15 @@
 					max={100}
 					label={t('settings.max_volume')}
 					onInput={(v) => (maxVolume = v)}
-					onCommit={() => saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume))}
+					onCommit={async () => {
+						const gespeichert = await saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume));
+						// The box lowers the stored start volume with the limit; mirror it, but only
+						// once the box confirmed (the slider reports twice, the second call returns early).
+						if (gespeichert && startupVolume > maxVolume) {
+							startupVolume = maxVolume;
+							bestaetigt['player.startup_volume'] = maxVolume;
+						}
+					}}
 				/>
 				</div>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{maxVolume}</span>

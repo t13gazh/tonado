@@ -199,6 +199,23 @@ async def test_write_with_valid_token(client):
 
 
 @pytest.mark.asyncio
+async def test_lowering_max_volume_lowers_startup_volume(client):
+    c, auth_svc = client
+    token = await _get_token(auth_svc, AuthTier.PARENT)
+    headers = {"Authorization": f"Bearer {token}"}
+    await c.put("/api/config/", json={"key": "player.max_volume", "value": 100}, headers=headers)
+    await c.put("/api/config/", json={"key": "player.startup_volume", "value": 70}, headers=headers)
+
+    await c.put("/api/config/", json={"key": "player.max_volume", "value": 40}, headers=headers)
+    assert (await c.get("/api/config/player.startup_volume")).json()["value"] == 40
+
+    # A start volume below the limit stays untouched.
+    await c.put("/api/config/", json={"key": "player.startup_volume", "value": 20}, headers=headers)
+    await c.put("/api/config/", json={"key": "player.max_volume", "value": 60}, headers=headers)
+    assert (await c.get("/api/config/player.startup_volume")).json()["value"] == 20
+
+
+@pytest.mark.asyncio
 async def test_expert_endpoints_reject_parent_token(client):
     c, auth_svc = client
     await auth_svc.set_pin(AuthTier.PARENT, "1234")

@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class PlayerStateResponse(BaseModel):
     state: str
     volume: int
+    volume_limit: int = 100
     current_track: str
     current_album: str
     elapsed: float

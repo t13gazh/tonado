@@ -2327,3 +2327,12 @@ async def test_hardware_mode_closes_wifi_and_recovery_endpoints(client):
     ).status_code == 403
     await c.post("/api/setup/reset")
     assert (await c.get("/api/setup/recovery-wifi")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_player_state_endpoint_carries_the_volume_limit(client):
+    """The app reads this on load; the response schema once dropped fields silently."""
+    c, _ = client
+    resp = await c.get("/api/player/state")
+    assert resp.status_code == 200
+    assert "volume_limit" in resp.json()

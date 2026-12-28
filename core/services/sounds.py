@@ -30,6 +30,22 @@ import wave
 RATE = 22050
 FADE_SECONDS = 0.01  # 10 ms ramp against the click of an I2S amplifier
 GAP_SECONDS = 0.08
+# Audibility floor on the MPD curve, as peak per unit of ``level``. At a low volume the curve
+# alone would make a tone inaudible, and a muted box must still answer (see
+# tests: a tone at volume 0 peaks above 1000). Picked by ear, not derived: [EIGEN].
+FLOOR_PEAK_PER_LEVEL = 3500
+
+
+def mpd_software_gain(volume: int) -> float:
+    """The factor MPD's software mixer applies at ``volume`` percent (MPD 0.23).
+
+    Not linear: ``(e^(v/25) - 1) / (e^4 - 1)``, so 19 % is about 0.02, not 0.19.
+    A tone that wants to sit under the music must use the same curve, otherwise
+    it is several times louder than the music at the same setting (measured by
+    ear on the test box, 2026-12-28: the ready tone at 19 % sounded like 50 %).
+    """
+    volume = max(0, min(volume, 100))
+    return (math.exp(volume / 25) - 1) / (math.exp(4) - 1)
 
 
 def build_tone(
@@ -38,6 +54,7 @@ def build_tone(
     *,
     level: float = 0.5,
     gap: float = GAP_SECONDS,
+    follow_mpd_curve: bool = True,
 ) -> bytes:
     """A sequence of (frequency in Hz, seconds) notes as a mono WAV.
 
@@ -45,8 +62,16 @@ def build_tone(
     level of 20, so it is still audible when someone turned the music down.
     ``level`` is how loud this tone is relative to that — a tone that comments
     on music should not shout over it.
+
+    ``follow_mpd_curve`` makes the tone as loud as music at that volume would be
+    (see mpd_software_gain). Off, the loudness is simply proportional to the
+    volume -- much louder at low settings, which is what a warning wants.
     """
-    amplitude = level * max(20, min(volume, 100)) / 100 * 32767
+    effective = max(20, min(volume, 100))
+    gain = mpd_software_gain(effective) if follow_mpd_curve else effective / 100
+    amplitude = level * gain * 32767
+    if follow_mpd_curve:
+        amplitude = max(amplitude, level * FLOOR_PEAK_PER_LEVEL)
     fade = int(RATE * FADE_SECONDS)
     frames = bytearray()
     for frequency, seconds in notes:
@@ -67,7 +92,8 @@ def build_tone(
 
 def warning_tone(volume: int) -> bytes:
     """Two short falling beeps: the battery is low."""
-    return build_tone(volume, ((660, 0.18), (440, 0.18)))
+    # Off the MPD curve on purpose: a low battery has to be heard even at a low volume.
+    return build_tone(volume, ((660, 0.18), (440, 0.18)), follow_mpd_curve=False)
 
 
 def ack_tone(volume: int) -> bytes:

@@ -273,3 +273,43 @@ def test_the_box_is_wired_to_answer_at_all() -> None:
     assert '"sound_service",' in main, (
         "the service is never stopped, so its subscriptions outlive it"
     )
+
+
+def _peak(wav_bytes: bytes) -> int:
+    import io
+    import struct
+    import wave
+
+    with wave.open(io.BytesIO(wav_bytes)) as wav:
+        frames = wav.readframes(wav.getnframes())
+    return max(abs(s) for (s,) in struct.iter_unpack("<h", frames))
+
+
+def test_mpd_curve_matches_mpd_for_known_points():
+    from core.services.sounds import mpd_software_gain
+
+    assert mpd_software_gain(100) == pytest.approx(1.0)
+    assert mpd_software_gain(0) == 0.0
+    # (e^(19/25) - 1) / (e^4 - 1)
+    assert mpd_software_gain(19) == pytest.approx(0.02123, abs=1e-4)
+    assert mpd_software_gain(50) == pytest.approx(0.1192, abs=1e-3)
+
+
+def test_answer_tones_are_not_louder_than_music_at_the_same_volume():
+    """At 19 % the ready tone was ~4x the music (linear scaling); now it follows MPD."""
+    from core.services.sounds import mpd_software_gain
+
+    for build, level in ((ready_tone, 0.4), (ack_tone, 0.3), (reject_tone, 0.35)):
+        # Mid and high volume: exactly the MPD curve, no floor in play.
+        for volume in (50, 80):
+            expected = level * mpd_software_gain(volume) * 32767
+            assert _peak(build(volume)) == pytest.approx(expected, rel=0.02), (build.__name__, volume)
+        # Low volume: held at the audibility floor, which is well below the old linear value.
+        old_linear = level * 0.20 * 32767
+        assert _peak(build(19)) < old_linear * 0.6, build.__name__
+
+
+def test_warning_tone_stays_audible_at_low_volume():
+    """The battery warning keeps the proportional loudness on purpose."""
+    peak = _peak(warning_tone(19))
+    assert peak == pytest.approx(0.5 * 0.2 * 32767, rel=0.02)

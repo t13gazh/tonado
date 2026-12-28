@@ -16,7 +16,7 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Im Hardware-Assistenten gibt es „Einrichtung abbrechen“** — als unterste Zeile der Fußzeile, auf jedem Schritt. Die Box ist danach wieder eingerichtet wie vorher, auch ein halb gewählter Ausgang ist zurückgenommen.
 - **Die Klinke steht immer zur Wahl.** Lief die Box mit dem Verstärker zum Aufstecken, fehlte sie in der Liste, und man kam nicht zurück.
 - **Die Startlautstärke gilt auch, wenn der Musikserver beim Start noch nicht bereit ist.** Vorher wurde sie dann still übersprungen und die Box startete mit der Lautstärke vom letzten Mal.
-- **Die Höchstlautstärke gilt von der ersten Sekunde an.** Vorher wurde ein zu lauter Wert erst nachträglich zurückgeholt, die Box war kurz zu laut — etwa direkt nach dem Hochfahren, wenn der Musikserver mit seiner eigenen alten Lautstärke startete. Jetzt wird die Grenze schon beim Setzen angewendet.
+- **Die Höchstlautstärke gilt von der ersten Sekunde an.** Vorher wurde ein zu lauter Wert erst nachträglich zurückgeholt, die Box war kurz zu laut — etwa direkt nach dem Hochfahren, wenn der Musikserver mit seiner eigenen alten Lautstärke startete. Jetzt wird die Grenze schon beim Setzen angewendet. Die Antwort auf „Lautstärke setzen“ nennt außerdem den tatsächlich gesetzten Wert statt des angefragten.
 
 ### Hinzugefügt
 

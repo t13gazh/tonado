@@ -12,6 +12,9 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 - **Ein ganzes Album lässt sich wieder in einem Rutsch hochladen.** Die Box hat nach fünf Dateien je Minute abgewiesen; die Grenze liegt jetzt so hoch, dass auch ein Hörbuch durchgeht.
 - **Freischalten geht mit denselben vier Kästchen wie das Setzen der PIN.** Eine längere PIN aus der Zeit vor 0.6.0 lässt sich damit nicht mehr eingeben. Zwischen den Kästchen und dem Anmelden-Knopf ist wieder Luft.
 - **Nach dem Einspielen einer Sicherung bleibt die Erfolgsmeldung stehen**, bis man sie schließt. Vorher blitzte der Wartebildschirm nur kurz auf.
+- **Wer beim Einrichten der Hardware den Ausgang wechselt und zurückstellt, bekommt keinen Neustart mehr.** Vorher blieb die Änderung an der Box-Einstellung stehen und die Box startete neu, obwohl am Ende alles wie vorher war. Jetzt wird sie zurückgenommen.
+- **Im Hardware-Assistenten gibt es „Abbrechen“.** Die Box ist danach wieder eingerichtet wie vorher, auch ein halb gewählter Ausgang ist zurückgenommen.
+- **Die Klinke steht immer zur Wahl.** Lief die Box mit dem Verstärker zum Aufstecken, fehlte sie in der Liste, und man kam nicht zurück.
 
 ### Hinzugefügt
 

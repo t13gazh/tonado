@@ -103,6 +103,8 @@ export default {
 
 	// Setup
 	'setup.title': 'Tonado einrichten',
+	'setup.cancel_hardware': 'Abbrechen',
+	'setup.cancel_failed': 'Abbrechen hat nicht geklappt. Bitte versuche es noch einmal.',
 	'setup.hardware_intro': 'Tonado prüft, welche Hardware angeschlossen ist. Fehlende Komponenten können jederzeit nachgerüstet werden.',
 	'setup.wifi_intro': 'Verbinde die Box mit deinem WLAN, um sie vom Smartphone aus zu steuern.',
 	'setup.detecting_hardware': 'Hardware wird erkannt...',
@@ -170,6 +172,7 @@ export default {
 	'setup.audio_desc': 'Wähle den Lautsprecher-Ausgang für die Musikbox.',
 	'setup.audio_recommended': 'Empfohlen',
 	'setup.audio_i2s_manual': 'Verstärker zum Aufstecken (z. B. HifiBerry)',
+	'setup.audio_analog_manual': 'Klinke (3,5 mm)',
 	'setup.audio_no_outputs': 'Keine Audio-Ausgänge gefunden',
 	'setup.audio_reboot_hint': 'Hörst du keinen Ton? Wenn deine Box eine Sound-Karte zum ersten Mal nutzt oder du die Hardware gewechselt hast, startet die Box am Ende einmal neu — danach klingt alles.',
 	'setup.audio_reboot_pending': 'Die Box startet am Ende einmal neu, damit der neue Lautsprecher klingt.',

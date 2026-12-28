@@ -750,6 +750,24 @@ async def reset_setup(
     return {"status": "ok"}
 
 
+@router.post("/cancel-hardware")
+async def cancel_hardware_setup(
+    request: Request,
+    auth: AuthService = Depends(get_auth_service),
+    wizard: SetupWizard = Depends(get_setup_wizard),
+) -> dict:
+    """Abandon the short hardware flow and go back to the finished box.
+
+    Expert-only like /reset; only valid while that flow is open.
+    """
+    require_tier(request, AuthTier.EXPERT, auth)
+    try:
+        await wizard.cancel_hardware()
+    except ValueError:
+        raise HTTPException(409, "Kein Hardware-Assistent offen.") from None
+    return {"status": "ok"}
+
+
 # --- Captive portal ---
 
 

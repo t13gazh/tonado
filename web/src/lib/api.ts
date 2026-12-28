@@ -650,6 +650,8 @@ export const setupApi = {
 		}),
 	reset: (mode: 'full' | 'hardware' = 'full') =>
 		request<{ status: string }>('/setup/reset', { method: 'POST', body: JSON.stringify({ mode }) }),
+	/** Leave the short hardware flow; undoes a pending audio change. */
+	cancelHardware: () => request<{ status: string }>('/setup/cancel-hardware', { method: 'POST' }),
 	portalCredentials: () =>
 		request<{ ssid: string; password: string }>('/setup/portal/credentials'),
 	/** Start the switch from the setup AP to the home WiFi. Returns at once (202);

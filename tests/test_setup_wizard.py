@@ -402,3 +402,112 @@ async def test_fingerprint_changes_when_hardware_actually_changes(
         gyro_detected=False,
     )
     assert wizard._compute_hardware_fingerprint(without_dac) != wizard._compute_hardware_fingerprint(with_dac)
+
+
+@pytest.mark.asyncio
+async def test_setup_audio_back_to_live_output_reverts_overlay_and_flag(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    """Jack -> amplifier -> jack must leave config.txt and the reboot flag as before."""
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    wizard._hardware = _pi_profile([
+        AudioOutput(name="Onboard 3.5mm", type="analog", device="hw:0"),
+    ])
+    captured: list[list[str]] = []
+
+    async def fake_run(cmd, **kwargs):
+        captured.append(cmd)
+        return (0, "", "")
+
+    with patch("core.services.setup_wizard.async_run", new=fake_run):
+        first = await wizard.setup_audio("hifiberry-dac")
+        back = await wizard.setup_audio("hw:0")
+
+    assert first["requires_reboot"] is True
+    assert back["requires_reboot"] is False
+    assert [c[-1] for c in captured] == ["i2s", "analog"]
+    assert await config_service.get("audio.reboot_pending") is False
+
+
+@pytest.mark.asyncio
+async def test_setup_audio_hdmi_after_amplifier_pick_reverts_overlay(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    """Picking HDMI after the amplifier must not leave the DAC overlay behind."""
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    wizard._hardware = _pi_profile([
+        AudioOutput(name="Onboard 3.5mm", type="analog", device="hw:0"),
+        AudioOutput(name="HDMI", type="hdmi", device="hw:1"),
+    ])
+    captured: list[list[str]] = []
+
+    async def fake_run(cmd, **kwargs):
+        captured.append(cmd)
+        return (0, "", "")
+
+    with patch("core.services.setup_wizard.async_run", new=fake_run):
+        await wizard.setup_audio("hifiberry-dac")
+        await wizard.setup_audio("hw:1")
+
+    assert [c[-1] for c in captured] == ["i2s", "analog"]
+    assert await config_service.get("audio.reboot_pending") is False
+
+
+@pytest.mark.asyncio
+async def test_setup_audio_no_change_never_touches_config(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    """Choosing the live output without an earlier change runs no helper at all."""
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    wizard._hardware = _pi_profile([
+        AudioOutput(name="Onboard 3.5mm", type="analog", device="hw:0"),
+    ])
+    with patch(
+        "core.services.setup_wizard.async_run", new=AsyncMock(return_value=(0, "", ""))
+    ) as run:
+        await wizard.setup_audio("hw:0")
+    run.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_cancel_hardware_restores_box(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    """Cancel: overlay reverted, flag gone, audio device back, box complete again."""
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    await config_service.set("audio.device", "hw:0")
+    await wizard.reset(SetupMode.HARDWARE)
+    live = _pi_profile([AudioOutput(name="Onboard 3.5mm", type="analog", device="hw:0")])
+    wizard._hardware = live
+    captured: list[list[str]] = []
+
+    async def fake_run(cmd, **kwargs):
+        captured.append(cmd)
+        return (0, "", "")
+
+    with patch("core.services.setup_wizard.async_run", new=fake_run), patch.object(
+        wizard, "_get_profile", return_value=live
+    ):
+        await wizard.setup_audio("hifiberry-dac")
+        assert not wizard.is_complete
+        await wizard.cancel_hardware()
+
+    assert [c[-1] for c in captured] == ["i2s", "analog"]
+    assert await config_service.get("audio.reboot_pending") is False
+    assert await config_service.get("audio.device") == "hw:0"
+    assert wizard.is_complete
+    assert wizard.mode is SetupMode.FULL
+
+
+@pytest.mark.asyncio
+async def test_cancel_hardware_refused_outside_hardware_mode(
+    config_service: ConfigService, wifi_service: WifiService
+) -> None:
+    wizard = SetupWizard(config_service, wifi_service)
+    await wizard.start()
+    with pytest.raises(ValueError):
+        await wizard.cancel_hardware()

@@ -103,6 +103,8 @@ export default {
 
 	// Setup
 	'setup.title': 'Set up Tonado',
+	'setup.cancel_hardware': 'Cancel',
+	'setup.cancel_failed': 'Could not cancel. Please try again.',
 	'setup.hardware_intro': 'Tonado is checking which hardware is connected. Missing components can be added any time.',
 	'setup.wifi_intro': 'Connect the box to your WiFi to control it from your smartphone.',
 	'setup.detecting_hardware': 'Detecting hardware...',
@@ -171,6 +173,7 @@ export default {
 	'setup.audio_desc': 'Choose the speaker output for the music box.',
 	'setup.audio_recommended': 'Recommended',
 	'setup.audio_i2s_manual': 'Plug-on amplifier board (e.g. HifiBerry)',
+	'setup.audio_analog_manual': 'Headphone jack (3.5 mm)',
 	'setup.audio_no_outputs': 'No audio outputs found',
 	'setup.audio_reboot_hint': 'No sound yet? If your box is using a sound card for the first time or you changed the hardware, the box restarts once at the end — after that everything plays.',
 	'setup.audio_reboot_pending': 'The box will restart once at the end so the new speaker works.',

@@ -17,6 +17,7 @@
 	import WizardFooter from '$lib/components/setup/WizardFooter.svelte';
 	import HelpSheet from '$lib/components/HelpSheet.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import { getHelpEntry, type HelpEntry } from '$lib/help/entries';
 	import type { CardStepType } from '$lib/components/setup/CardStep.svelte';
 	import type { ButtonStepType } from '$lib/components/setup/ButtonsStep.svelte';
@@ -286,6 +287,20 @@
 		} catch { existingCardCount = 0; }
 	}
 
+	let cancelling = $state(false);
+
+	// Only the short hardware flow can be left: the first-run wizard has nothing to go back to.
+	async function cancelHardware() {
+		cancelling = true;
+		try {
+			await setupApi.cancelHardware();
+			await goto('/settings');
+		} catch (e) {
+			error = e instanceof ApiError ? e.userMessage : t('setup.cancel_failed');
+			cancelling = false;
+		}
+	}
+
 	function onError(msg: string) { error = msg; }
 	function onClearError() { error = ''; }
 </script>
@@ -297,6 +312,11 @@
 	<!-- Fixed header -->
 	<div class="shrink-0 px-4 pt-4 pb-2 relative z-10">
 		<h1 class="text-xl font-bold text-text text-center">{t('setup.title')}</h1>
+		{#if mode === 'hardware'}
+			<div class="absolute top-3 left-3 z-20">
+				<Button variant="ghost" size="sm" disabled={cancelling} onclick={cancelHardware}>{t('setup.cancel_hardware')}</Button>
+			</div>
+		{/if}
 		{#if currentHelpKey}
 			<button
 				type="button"

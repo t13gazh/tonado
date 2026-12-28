@@ -59,14 +59,20 @@
 		}
 	}
 
-	// An I2S DAC has no way to announce itself: its sound card only exists once
-	// the overlay is live. Offer it by hand until a live I2S card shows up, so a
-	// fresh image can ever switch it on (the backend maps "i2s" to the overlay).
-	const outputs = $derived<HardwareAudioOutput[]>(
-		hardwareAudio.some((o) => o.type === 'i2s')
-			? hardwareAudio
-			: [...hardwareAudio, { name: t('setup.audio_i2s_manual'), type: 'i2s', device: 'i2s', recommended: false }],
-	);
+	// Both overlay-controlled outputs can be absent from the live list: an I2S DAC
+	// has no sound card until its overlay is live, and the onboard jack has none
+	// once that overlay replaced it. Offer the missing one by hand, so a fresh
+	// image can switch the amplifier on and a box running on it can get back to
+	// the jack (the backend maps "i2s" / "analog" to the overlay).
+	const outputs = $derived<HardwareAudioOutput[]>([
+		...hardwareAudio,
+		...(hardwareAudio.some((o) => o.type === 'i2s')
+			? []
+			: [{ name: t('setup.audio_i2s_manual'), type: 'i2s', device: 'i2s', recommended: false }]),
+		...(hardwareAudio.some((o) => o.type === 'analog')
+			? []
+			: [{ name: t('setup.audio_analog_manual'), type: 'analog', device: 'analog', recommended: false }]),
+	]);
 
 	const TYPE_LABELS: Record<string, string> = {
 		i2s: 'I2S DAC',

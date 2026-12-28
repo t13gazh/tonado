@@ -119,6 +119,9 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     )
     hw_profile = hardware_detector.profile
 
+    # The maximum goes in first: it also clamps a volume MPD restored on its own.
+    await player_service.set_volume_limit(await config_service.get("player.max_volume"))
+
     # Set startup volume from config
     startup_volume = await config_service.get("player.startup_volume")
     if startup_volume is not None:

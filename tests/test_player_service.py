@@ -388,3 +388,44 @@ async def test_startup_volume_not_reapplied_after_later_reconnect(event_bus: Eve
             break
     assert svc.state.volume == 40
     await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_volume_limit_is_never_exceeded_even_briefly(player: PlayerService):
+    """The cap is applied BEFORE MPD hears the value, not corrected afterwards."""
+    sent: list[int] = []
+    original = player._client.setvol
+
+    async def spy(v):
+        sent.append(v)
+        return await original(v)
+
+    player._client.setvol = spy
+    await player.set_volume_limit(86)
+    await player.set_volume(95)
+    assert sent == [86]
+    assert player.state.volume == 86
+
+
+@pytest.mark.asyncio
+async def test_lowering_the_limit_lowers_a_louder_volume_at_once(player: PlayerService):
+    await player.set_volume(95)
+    await player.set_volume_limit(60)
+    assert player.state.volume == 60
+
+
+@pytest.mark.asyncio
+async def test_mpd_restored_volume_above_limit_is_capped_on_connect(event_bus: EventBus, fast_backoff):
+    """MPD can come up with a volume of its own (restored state, default 100)."""
+    client = FlakyMPDClient(fail_on={1}, drops=0)
+    client._volume = 100
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    await svc.set_volume_limit(86)
+    for _ in range(100):
+        await asyncio.sleep(0.02)
+        if svc._connected and svc.state.volume <= 86:
+            break
+    assert svc.state.volume == 86
+    await svc.stop()

@@ -2,7 +2,7 @@
 	import { t } from '$lib/i18n';
 	import { ApiError, setupApi, systemApi, config, buttonsApi, cards, type HardwareDetection, type WifiStatus, type SystemInfoData, type ContentType } from '$lib/api';
 	import { goto } from '$app/navigation';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, setContext } from 'svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import { isBackendOffline } from '$lib/stores/health.svelte';
 	import HardwareStep from '$lib/components/setup/HardwareStep.svelte';
@@ -17,7 +17,6 @@
 	import WizardFooter from '$lib/components/setup/WizardFooter.svelte';
 	import HelpSheet from '$lib/components/HelpSheet.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
 	import { getHelpEntry, type HelpEntry } from '$lib/help/entries';
 	import type { CardStepType } from '$lib/components/setup/CardStep.svelte';
 	import type { ButtonStepType } from '$lib/components/setup/ButtonsStep.svelte';
@@ -288,6 +287,9 @@
 	}
 
 	let cancelling = $state(false);
+	// Reported by HardwareDoneStep: once the box is finishing or done, leaving is no longer a way out.
+	let hardwareFinishing = $state(false);
+	let hardwareDone = $state(false);
 
 	// Only the short hardware flow can be left: the first-run wizard has nothing to go back to.
 	async function cancelHardware() {
@@ -301,6 +303,25 @@
 		}
 	}
 
+	// The footer shows it as its last row (WizardFooter reads it from the context). Not while a
+	// scan or test inside a step runs: there the footer's own "Abbrechen" ends that scan first.
+	// The row stays in place (invisible) in those states, so the footer keeps its height.
+	const cancelAction = $derived(
+		mode === 'hardware'
+			? {
+					label: cancelling ? t('setup.cancelling') : t('setup.cancel_hardware'),
+					onclick: cancelHardware,
+					disabled: cancelling,
+					hidden:
+						hardwareFinishing ||
+						hardwareDone ||
+						(currentStep === 'buttons' && ['select', 'scanning', 'testing'].includes(buttonStep)) ||
+						(currentStep === 'card' && cardStep === 'scan'),
+				}
+			: null,
+	);
+	setContext('wizard-cancel', () => cancelAction);
+
 	function onError(msg: string) { error = msg; }
 	function onClearError() { error = ''; }
 </script>
@@ -312,11 +333,6 @@
 	<!-- Fixed header -->
 	<div class="shrink-0 px-4 pt-4 pb-2 relative z-10">
 		<h1 class="text-xl font-bold text-text text-center">{t('setup.title')}</h1>
-		{#if mode === 'hardware'}
-			<div class="absolute top-3 left-3 z-20">
-				<Button variant="ghost" size="sm" disabled={cancelling} onclick={cancelHardware}>{t('setup.cancel_hardware')}</Button>
-			</div>
-		{/if}
 		{#if currentHelpKey}
 			<button
 				type="button"
@@ -471,7 +487,7 @@
 			/>
 		{:else if currentStep === 'complete'}
 			{#if mode === 'hardware'}
-				<HardwareDoneStep />
+				<HardwareDoneStep bind:finishing={hardwareFinishing} bind:done={hardwareDone} {error} />
 			{:else}
 			<CompleteStep
 				{hardware}

@@ -122,7 +122,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     # Set startup volume from config
     startup_volume = await config_service.get("player.startup_volume")
     if startup_volume is not None:
-        await player_service.set_volume(startup_volume)
+        await player_service.set_startup_volume(startup_volume)
 
     # --- Group 2: Independent services (all only need DB/Config/HW profile) ---
     rfid_type = hw_profile.rfid_reader if not hw_profile.is_mock else "mock"

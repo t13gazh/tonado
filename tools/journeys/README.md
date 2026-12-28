@@ -104,3 +104,5 @@ stellt diesen Fall deshalb über ein ausgelöstes Ereignis nach: Das belegt, das
 reagiert, nicht dass der Browser es meldet.
 
 Keiner dieser Wege lief je auf echter Hardware.
+
+`hardware-cancel.mjs` meldet sich selbst an (Experten-PIN `9999`, Eltern-PIN `4711`, Box eingerichtet), öffnet "Hardware neu einrichten" und prüft auf jedem Schritt die Zeile "Einrichtung abbrechen" (Höhe, Lage, Kontrast, unter allen anderen Knöpfen), dazu einen scheiternden Abbruch (Meldung muss stehen) und den echten. Er legt Bilder in `TONADO_SHOTS` ab: **die muss jemand ansehen**, die Zahlen allein hatten den unsichtbaren Knopf nicht gefunden.

@@ -103,7 +103,8 @@ export default {
 
 	// Setup
 	'setup.title': 'Set up Tonado',
-	'setup.cancel_hardware': 'Cancel',
+	'setup.cancel_hardware': 'Cancel setup',
+	'setup.cancelling': 'Cancelling …',
 	'setup.cancel_failed': 'Could not cancel. Please try again.',
 	'setup.hardware_intro': 'Tonado is checking which hardware is connected. Missing components can be added any time.',
 	'setup.wifi_intro': 'Connect the box to your WiFi to control it from your smartphone.',

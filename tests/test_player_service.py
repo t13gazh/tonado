@@ -353,3 +353,38 @@ async def test_reconnect_backs_off_instead_of_logging_every_second(
     gaps = [b - a for a, b in zip(client.connect_times[1:], client.connect_times[2:])]
     assert len(gaps) >= 2, f"too few retries to judge backoff: {client.connect_times}"
     assert gaps[-1] > gaps[0] * 2, f"backoff not growing: {gaps}"
+
+
+@pytest.mark.asyncio
+async def test_startup_volume_applied_when_mpd_connects_late(event_bus: EventBus, fast_backoff):
+    """MPD not reachable at boot: the power-on volume must still arrive, once."""
+    client = FlakyMPDClient(fail_on={1}, drops=0)
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    assert svc._connected is False
+    await svc.set_startup_volume(19)
+    for _ in range(100):
+        await asyncio.sleep(0.02)
+        if svc._connected and svc.state.volume == 19:
+            break
+    assert svc.state.volume == 19
+    assert svc._pending_startup_volume is None
+    await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_startup_volume_not_reapplied_after_later_reconnect(event_bus: EventBus, fast_backoff):
+    """A user's volume must survive an MPD restart: the startup value is one-shot."""
+    client = FlakyMPDClient(drops=1)
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    await svc.set_startup_volume(19)
+    await svc.set_volume(40)
+    for _ in range(100):
+        await asyncio.sleep(0.02)
+        if client.connect_calls >= 2 and svc._connected:
+            break
+    assert svc.state.volume == 40
+    await svc.stop()

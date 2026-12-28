@@ -82,6 +82,8 @@ class PlayerService(BaseService):
         self._elapsed_task: asyncio.Task | None = None
         self._stream_ready_task: asyncio.Task | None = None
         self._connected = False
+        # Set once per process by set_startup_volume(); consumed on the first live connection.
+        self._pending_startup_volume: int | None = None
         self._has_listeners: Callable[[], bool] | None = None
         # Track last URI that produced a "stream_ready" event so we only
         # fire once per track transition.  Empty string = no track yet.
@@ -113,6 +115,25 @@ class PlayerService(BaseService):
             )
         self._idle_task = asyncio.create_task(self._idle_loop())
         self._elapsed_task = asyncio.create_task(self._elapsed_loop())
+
+    async def set_startup_volume(self, volume: int) -> None:
+        """Apply the configured power-on volume once, as soon as MPD is reachable.
+
+        set_volume() does nothing while MPD is not connected, and a box that
+        boots slowly (MPD not yet accepting connections when Tonado starts)
+        would then keep whatever volume MPD restored from its own state file.
+        So: apply now when connected, otherwise on the first successful connect.
+        """
+        self._pending_startup_volume = volume
+        if self._connected:
+            await self._apply_pending_startup_volume()
+
+    async def _apply_pending_startup_volume(self) -> None:
+        volume, self._pending_startup_volume = self._pending_startup_volume, None
+        if volume is None:
+            return
+        await self.set_volume(volume)
+        logger.info("Startup volume %d applied", volume)
 
     async def _connect(self) -> bool:
         """(Re-)connect to MPD. Logs only on state change, never per attempt."""
@@ -475,6 +496,7 @@ class PlayerService(BaseService):
                     delay = min(delay * 2, _RECONNECT_DELAY_MAX)
                     continue
                 delay = _RECONNECT_DELAY_START
+                await self._apply_pending_startup_volume()
                 await self._sync_state()
             try:
                 async for _ in self._client.idle(["player", "mixer", "playlist", "options"]):

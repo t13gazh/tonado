@@ -8,8 +8,13 @@
 	// Final step of the short "change hardware" wizard. WLAN, PIN and recovery
 	// network already exist, so finishing is a single call; the box restarts on
 	// its own when an audio overlay change is pending.
-	let finishing = $state(false);
-	let done = $state(false);
+	// Bound by the page: the footer's cancel row disappears once finishing starts.
+	// `error` is the page's (a failed cancel lands there); `finishError` is this step's own.
+	let {
+		finishing = $bindable(false),
+		done = $bindable(false),
+		error = '',
+	}: { finishing?: boolean; done?: boolean; error?: string } = $props();
 	let finishError = $state('');
 
 	async function finish() {
@@ -57,6 +62,9 @@
 		</button>
 	{/if}
 
+	{#if error}
+		<InlineError message={error} />
+	{/if}
 	{#if finishError}
 		<InlineError message={finishError} />
 	{/if}

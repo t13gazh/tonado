@@ -103,7 +103,8 @@ export default {
 
 	// Setup
 	'setup.title': 'Tonado einrichten',
-	'setup.cancel_hardware': 'Abbrechen',
+	'setup.cancel_hardware': 'Einrichtung abbrechen',
+	'setup.cancelling': 'Wird abgebrochen …',
 	'setup.cancel_failed': 'Abbrechen hat nicht geklappt. Bitte versuche es noch einmal.',
 	'setup.hardware_intro': 'Tonado prüft, welche Hardware angeschlossen ist. Fehlende Komponenten können jederzeit nachgerüstet werden.',
 	'setup.wifi_intro': 'Verbinde die Box mit deinem WLAN, um sie vom Smartphone aus zu steuern.',

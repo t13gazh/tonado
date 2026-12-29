@@ -10,6 +10,20 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+### Neu
+
+- Die Box antwortet mit Tönen: eine erkannte Figur wird quittiert, eine unbekannte mit einem tiefen Ton abgelehnt, und nach dem Start sagt ein Ton, dass sie bereit ist.
+
+### Was du sonst merkst
+
+- Ein ganzes Album lässt sich in einem Rutsch hochladen.
+- Die Höchstlautstärke gilt von der ersten Sekunde an, und der Regler bleibt an dieser Grenze stehen.
+- Die PIN gibst du jetzt überall in vier Kästchen ein. Eine längere PIN von früher lässt sich damit nicht mehr eingeben.
+- "Box ausschalten" fragt vorher nach.
+- Im Hardware-Assistenten kannst du die Einrichtung abbrechen, und der Kopfhörer-Ausgang steht immer zur Wahl.
+- Beim Einspielen einer Sicherung zeigt die Box, dass sie arbeitet, und ob es geklappt hat.
+- Fehlermeldungen bleiben stehen, bis du sie gelesen hast, und stehen beim passenden Feld.
+
 ## [0.6.0-beta] — 2026-12-18
 
 ### Was du sonst merkst

@@ -10,6 +10,8 @@ Die ausführliche Änderungs-Historie für Entwickler steht in
 
 ## [Unreleased]
 
+## [0.7.0-beta] — 2026-12-29
+
 ### Neu
 
 - Die Box antwortet mit Tönen: eine erkannte Figur wird quittiert, eine unbekannte mit einem tiefen Ton abgelehnt, und nach dem Start sagt ein Ton, dass sie bereit ist.

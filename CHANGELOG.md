@@ -7,6 +7,8 @@ Versionierung folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.7.0-beta] — 2026-12-29
+
 ### Befunde aus dem Gerätetest
 
 - **Ein ganzes Album lässt sich wieder in einem Rutsch hochladen.** Die Box hat nach fünf Dateien je Minute abgewiesen; die Grenze liegt jetzt so hoch, dass auch ein Hörbuch durchgeht.

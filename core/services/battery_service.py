@@ -4,12 +4,8 @@ Only active when a battery board is detected at startup.
 """
 
 import asyncio
-import io
 import logging
-import math
 import statistics
-import struct
-import wave
 from collections import deque
 from collections.abc import Callable
 
@@ -24,6 +20,7 @@ from core.hardware.battery import (
 from core.services.base import BaseService
 from core.services.config_service import ConfigService
 from core.services.player_service import PlayerService
+from core.services.sounds import play_tone, warning_tone
 from core.services.system_service import SystemService
 
 logger = logging.getLogger(__name__)
@@ -41,31 +38,6 @@ BUTTON_POLL_SECONDS = 0.2
 BUTTON_HOLD_SECONDS = 2.0
 # Time for the Pi to halt before the board cuts the power.
 POWER_OFF_DELAY_SECONDS = 45
-
-
-def warning_tone(volume: int) -> bytes:
-    """Two short falling beeps as WAV. Loudness follows the player volume.
-
-    aplay has no volume control, so the level is encoded in the samples.
-    """
-    rate = 22050
-    amplitude = 0.5 * max(20, min(volume, 100)) / 100 * 32767
-    frames = bytearray()
-    for frequency in (660, 440):
-        count = int(rate * 0.18)
-        fade = rate // 100  # 10 ms ramp against clicks
-        for i in range(count):
-            envelope = min(1.0, i / fade, (count - i) / fade)
-            sample = amplitude * envelope * math.sin(2 * math.pi * frequency * i / rate)
-            frames += struct.pack("<h", int(sample))
-        frames += bytes(int(rate * 0.08) * 2)
-    buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(rate)
-        wav.writeframes(bytes(frames))
-    return buffer.getvalue()
 
 
 class BatteryService(BaseService):
@@ -225,25 +197,9 @@ class BatteryService(BaseService):
                 self._on_low(low)
 
     async def _play_tone(self) -> bool:
-        proc = None
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                "aplay", "-q", "-",
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            _, stderr = await asyncio.wait_for(
-                proc.communicate(warning_tone(self._player.state.volume)), timeout=5
-            )
-        except (OSError, TimeoutError) as e:
-            if proc is not None and proc.returncode is None:
-                proc.kill()
-                await proc.wait()
-            self._log_tone_error(str(e))
-            return False
-        if proc.returncode != 0:
-            self._log_tone_error(stderr.decode(errors="replace").strip())
+        reason = await play_tone(warning_tone(self._player.state.volume))
+        if reason is not None:
+            self._log_tone_error(reason)
             return False
         return True
 

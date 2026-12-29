@@ -799,3 +799,76 @@ async def test_no_failure_notice_once_the_setup_is_marked_complete(
     await service._switch_task
 
     on_failure.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_finalize_failing_after_the_marker_is_not_a_failed_switch(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """M-5: the box is set up and on the home WiFi once the marker exists.
+
+    Reporting 'failed' there sent the parent to an error screen whose retry
+    ran into a 409; the remaining tail is re-driven by /confirm-complete.
+    """
+    marker = tmp_path / ".done"
+    monkeypatch.setattr(WifiService, "SETUP_COMPLETE_MARKER", marker)
+    service = WifiService()
+    service._mock = True
+    service._stop_ap_and_probe = AsyncMock(return_value=(True, None, "192.168.1.5"))
+    service._restore_setup_ap = AsyncMock()
+
+    async def on_success(ip: str | None) -> None:
+        marker.write_text("x")
+        raise RuntimeError("AP unit would not stop")
+
+    service.start_switch("home", "password1", on_success)
+    await service._switch_task
+
+    assert service.switch_result() == {"state": "ok", "error": None, "ip": "192.168.1.5"}
+    service._restore_setup_ap.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_finalize_failing_before_the_marker_is_still_a_failed_switch(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(WifiService, "SETUP_COMPLETE_MARKER", tmp_path / ".done")
+    service = WifiService()
+    service._mock = True
+    service._stop_ap_and_probe = AsyncMock(return_value=(True, None, "192.168.1.5"))
+    service._restore_setup_ap = AsyncMock()
+
+    async def on_success(ip: str | None) -> None:
+        raise RuntimeError("PIN missing")
+
+    service.start_switch("home", "password1", on_success)
+    await service._switch_task
+
+    assert service.switch_result()["state"] == "failed"
+    service._restore_setup_ap.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_status_keeps_colons_in_the_connected_ssid() -> None:
+    """M-7 (second place): the active-network lookup must not split inside the SSID."""
+    service = WifiService()
+
+    class FakeProc:
+        def __init__(self, out: bytes) -> None:
+            self._out = out
+            self.returncode = 0
+
+        async def communicate(self):
+            return (self._out, b"")
+
+    show = FakeProc(b"GENERAL.STATE:100 (connected)\nGENERAL.CONNECTION:My:Net\nIP4.ADDRESS[1]:192.168.1.5/24\n")
+    wifi_list = FakeProc(b"40:no:other\n77:yes:My:Net\n")
+    fake = AsyncMock(side_effect=[show, wifi_list])
+    with patch("asyncio.create_subprocess_exec", new=fake):
+        status = await service._nmcli_status()
+
+    assert status.ssid == "My:Net"
+    assert status.signal == 77
+    assert status.ip_address == "192.168.1.5"
+    for call in fake.call_args_list:
+        assert "--escape" in call.args

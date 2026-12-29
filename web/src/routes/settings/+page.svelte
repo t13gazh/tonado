@@ -12,9 +12,12 @@
 	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import PinInput from '$lib/components/ui/PinInput.svelte';
+	import LoginPinField from '$lib/components/LoginPinField.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { isBackendOffline, isGyroAvailable, getBattery } from '$lib/stores/health.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
+	import { copyText } from '$lib/utils/clipboard';
 
 	let authStatus = $state<AuthStatus | null>(null);
 	let allConfig = $state<Record<string, unknown>>({});
@@ -160,7 +163,8 @@
 	 * rather than the box. Inline stays, so the reason is still there after the
 	 * notice is gone.
 	 */
-	async function saveSetting(key: string, value: unknown, restore?: () => void) {
+	/** Resolves true only when this very call saved the value on the box. */
+	async function saveSetting(key: string, value: unknown, restore?: () => void): Promise<boolean> {
 		// Nichts zu tun, wenn genau das schon gespeichert oder gerade unterwegs
 		// ist. Ein Schieberegler meldet den fertigen Wert zweimal — einmal als
 		// `change`, einmal beim Loslassen —, und ein Tipp, der den Wert gar
@@ -171,17 +175,19 @@
 		// bevor die erste Antwort da ist. Bei einem Fehlschlag wird er wieder
 		// zurückgenommen, damit ein zweiter Versuch mit demselben Wert durchgeht.
 		const vorher = bestaetigt[key];
-		if (vorher === value) return;
+		if (vorher === value) return false;
 		bestaetigt[key] = value;
 		try {
 			await config.set(key, value);
 			saveError = '';
 			addToast(t('settings.saved'), 'success');
+			return true;
 		} catch (e) {
 			bestaetigt[key] = vorher;
 			restore?.();
 			saveError = e instanceof ApiError ? e.userMessage : t('error.save_failed');
 			addToast(saveError, 'error');
+			return false;
 		}
 	}
 
@@ -230,15 +236,17 @@
 		}
 	}
 
+	// copyText, not navigator.clipboard directly: the box answers over plain
+	// HTTP, where the modern clipboard API does not exist -- so on the very
+	// device this button is for, it reported a failure every time.
 	async function copyApPassword() {
 		if (!apCredentials) return;
-		try {
-			await navigator.clipboard.writeText(apCredentials.password);
+		if (await copyText(apCredentials.password)) {
 			apPasswordCopied = true;
 			addToast(t('settings.wlan_rescue_ap_copied'), 'success');
 			setTimeout(() => { apPasswordCopied = false; }, 2000);
-		} catch {
-			addToast(t('error.save_failed'), 'error');
+		} else {
+			addToast(t('setup.recovery_copy_failed'), 'error');
 		}
 	}
 
@@ -399,21 +407,13 @@
 		<div class="mb-4">
 			<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.login')}</h2>
-			<TextField
-				id="login-pin"
-				type="password"
-				label={t('settings.pin_label')}
-				bind:value={loginPin}
-				error={loginError}
-				onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && login()}
-			>
-				{#snippet action()}
-					<Button onclick={login} disabled={loginLoading}>
-						{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
-						{t('settings.login')}
-					</Button>
-				{/snippet}
-			</TextField>
+			<div class="flex flex-col gap-4">
+				<LoginPinField id="login-pin" bind:value={loginPin} error={loginError} onSubmit={login} />
+				<Button full onclick={login} disabled={loginLoading || !loginPin}>
+					{#if loginLoading}<Spinner size="sm" variant="light" />{/if}
+					{t('settings.login')}
+				</Button>
+			</div>
 			</Card>
 		</div>
 	{/if}
@@ -462,7 +462,15 @@
 					max={100}
 					label={t('settings.max_volume')}
 					onInput={(v) => (maxVolume = v)}
-					onCommit={() => saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume))}
+					onCommit={async () => {
+						const gespeichert = await saveSetting('player.max_volume', maxVolume, () => (maxVolume = (bestaetigt['player.max_volume'] as number) ?? maxVolume));
+						// The box lowers the stored start volume with the limit; mirror it, but only
+						// once the box confirmed (the slider reports twice, the second call returns early).
+						if (gespeichert && startupVolume > maxVolume) {
+							startupVolume = maxVolume;
+							bestaetigt['player.startup_volume'] = maxVolume;
+						}
+					}}
 				/>
 				</div>
 				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{maxVolume}</span>
@@ -472,14 +480,20 @@
 			<div class="flex items-center gap-3">
 				<div class="flex-1">
 				<Slider
-					value={startupVolume}
+					value={Math.min(startupVolume, maxVolume)}
+					limit={maxVolume}
+					describedBy="startup-volume-hint"
 					label={t('settings.startup_volume')}
 					onInput={(v) => (startupVolume = v)}
 					onCommit={() => saveSetting('player.startup_volume', startupVolume, () => (startupVolume = (bestaetigt['player.startup_volume'] as number) ?? startupVolume))}
 				/>
 				</div>
-				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{startupVolume}</span>
+				<span class="text-sm text-text-muted w-8 text-right tabular-nums">{Math.min(startupVolume, maxVolume)}</span>
 			</div>
+			<!-- Always there, empty without a limit: it appearing must not move the page. -->
+			<p id="startup-volume-hint" class="h-4 text-xs text-text-muted">
+				{#if maxVolume < 100}{t('settings.startup_volume_limit', { value: maxVolume })}{/if}
+			</p>
 		</Card>
 
 		<!-- Card remove behavior (parent+) -->
@@ -643,53 +657,56 @@
 			{#if !canChangePin}
 				<p class="text-xs text-text-muted">{t('settings.login_required_pin')}</p>
 			{:else}
-				<TextField
+				<!-- The wizard's four boxes, here too (PO, 2026-12-18). -->
+				<p class="text-xs text-text-muted mb-2">{t('settings.pin_parent')}</p>
+				<PinInput
 					id="parent-pin"
-					type="password"
 					label={t('settings.pin_parent')}
-					hint={authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
-					placeholder={t('settings.pin_placeholder')}
 					bind:value={parentPinValue}
-					digits={4}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setParentPin()}
-				>
-					{#snippet action()}
-						<Button onclick={setParentPin} disabled={parentPinValue.length !== 4 || parentPinLoading}>
-							{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
-							{t('settings.pin_set')}
+					disabled={parentPinLoading}
+					describedBy="parent-pin-hint"
+					onSubmit={setParentPin}
+				/>
+				<p id="parent-pin-hint" class="text-xs text-text-muted mt-2 text-center">
+					{authStatus?.parent_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
+				</p>
+				<div class="flex gap-2 justify-center mt-3">
+					<Button onclick={setParentPin} disabled={parentPinValue.length !== 4 || parentPinLoading}>
+						{#if parentPinLoading}<Spinner size="sm" variant="light" />{/if}
+						{t('settings.pin_set')}
+					</Button>
+					{#if authStatus?.parent_pin_set}
+						<Button variant="danger-soft" onclick={removeParentPin}>
+							{t('settings.pin_remove')}
 						</Button>
-						{#if authStatus?.parent_pin_set}
-							<Button variant="danger-soft" onclick={removeParentPin}>
-								{t('settings.pin_remove')}
-							</Button>
-						{/if}
-					{/snippet}
-				</TextField>
+					{/if}
+				</div>
 
 			{#if isExpert}
 			<div class="mt-4">
-				<TextField
+				<p class="text-xs text-text-muted mb-2">{t('settings.pin_expert')}</p>
+				<PinInput
 					id="expert-pin"
-					type="password"
 					label={t('settings.pin_expert')}
-					hint={authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
-					placeholder={t('settings.pin_placeholder')}
 					bind:value={expertPinValue}
-					digits={4}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setExpertPin()}
-				>
-					{#snippet action()}
-						<Button onclick={setExpertPin} disabled={expertPinValue.length !== 4 || expertPinLoading}>
-							{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
-							{t('settings.pin_set')}
+					disabled={expertPinLoading}
+					describedBy="expert-pin-hint"
+					onSubmit={setExpertPin}
+				/>
+				<p id="expert-pin-hint" class="text-xs text-text-muted mt-2 text-center">
+					{authStatus?.expert_pin_set ? t('settings.pin_active') : t('settings.pin_not_set')}
+				</p>
+				<div class="flex gap-2 justify-center mt-3">
+					<Button onclick={setExpertPin} disabled={expertPinValue.length !== 4 || expertPinLoading}>
+						{#if expertPinLoading}<Spinner size="sm" variant="light" />{/if}
+						{t('settings.pin_set')}
+					</Button>
+					{#if authStatus?.expert_pin_set}
+						<Button variant="danger-soft" onclick={removeExpertPin}>
+							{t('settings.pin_remove')}
 						</Button>
-						{#if authStatus?.expert_pin_set}
-							<Button variant="danger-soft" onclick={removeExpertPin}>
-								{t('settings.pin_remove')}
-							</Button>
-						{/if}
-					{/snippet}
-				</TextField>
+					{/if}
+				</div>
 			</div>
 			{/if}
 			{/if}
@@ -702,6 +719,7 @@
 		<Card>
 			<h2 class="text-sm font-semibold mb-3">{t('settings.idle_shutdown')}</h2>
 			<select
+				aria-label={t('settings.idle_shutdown')}
 				bind:value={idleMinutes}
 				onchange={() => saveSetting('system.idle_shutdown_minutes', idleMinutes, () => (idleMinutes = (bestaetigt['system.idle_shutdown_minutes'] as number) ?? idleMinutes))}
 				class="w-full px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"

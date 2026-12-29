@@ -4,6 +4,8 @@
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
+	import InlineError from '$lib/components/InlineError.svelte';
 	import { library, player, ApiError, type MediaFolder, type MediaTrack } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { getPlayerState } from '$lib/stores/player.svelte';
@@ -169,6 +171,7 @@
 
 	let showNewFolder = $state(false);
 	let newFolderName = $state('');
+	let newFolderError = $state('');
 	let expandedFolder = $state<string | null>(null);
 	let folderTracks = $state<MediaTrack[]>([]);
 	let uploadFolder = $state('');
@@ -176,11 +179,20 @@
 	let uploading = $state(false);
 	let uploadCurrent = $state(0);
 	let uploadTotal = $state(0);
+	// Progress over the whole selection, not over the current file: with ten
+	// files picked, a bar that ran to 100 % ten times told nobody how far along
+	// the upload actually was.
+	const uploadPercent = $derived(
+		uploadTotal === 0
+			? 0
+			: Math.min(100, Math.round((((uploadCurrent - 1) + uploadProgress / 100) / uploadTotal) * 100)),
+	);
 	let fileInputs = $state<Record<string, HTMLInputElement | null>>({});
 
 	// Rename state — mirrors the inline-edit pattern from PlaylistTab.
 	let renamingPath = $state<string | null>(null);
 	let renameValue = $state('');
+	let renameError = $state('');
 	let renameInput = $state<HTMLInputElement | null>(null);
 
 	// Login sheet state
@@ -232,14 +244,21 @@
 		} catch { onError(t('error.play_failed')); }
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function createFolder() {
-		if (!newFolderName.trim()) return;
+		newFolderError = '';
+		if (!newFolderName.trim()) { newFolderError = t('library.folder_name_required'); return; }
 		try {
 			await library.createFolder(newFolderName.trim());
 			newFolderName = '';
 			showNewFolder = false;
 			await onReloadFolders();
-		} catch { onError(t('error.create_failed')); }
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 409) newFolderError = t('library.folder_name_duplicate');
+			else if (err instanceof ApiError && err.status === 400) newFolderError = t('library.folder_name_invalid');
+			else newFolderError = t('error.create_failed');
+		}
 	}
 
 	async function deleteFolder(name: string) {
@@ -261,6 +280,7 @@
 	async function startRename(folder: MediaFolder) {
 		renamingPath = folder.path;
 		renameValue = folder.name;
+		renameError = '';
 		await tick();
 		renameInput?.focus();
 		renameInput?.select();
@@ -269,22 +289,24 @@
 	function cancelRename() {
 		renamingPath = null;
 		renameValue = '';
+		renameError = '';
 	}
 
 	async function submitRename(folder: MediaFolder) {
 		const trimmed = renameValue.trim();
-		if (!trimmed) { onError(t('library.folder_name_required')); return; }
+		renameError = '';
+		if (!trimmed) { renameError = t('library.folder_name_required'); return; }
 		if (trimmed === folder.name) { cancelRename(); return; }
 		// Duplicate check (client-side; backend enforces too). Folder `path`
 		// equals the folder name, so we compare against it case-insensitively.
 		const duplicate = folders.some(
 			(f) => f.path !== folder.path && f.name.trim().toLowerCase() === trimmed.toLowerCase(),
 		);
-		if (duplicate) { onError(t('library.folder_name_duplicate')); return; }
+		if (duplicate) { renameError = t('library.folder_name_duplicate'); return; }
 		// Simple client-side invalid-char guard — same character class the
 		// backend rejects. Backend remains source of truth.
 		if (/[\\/:\x00-\x1f\x7f<>:"|?*]/.test(trimmed)) {
-			onError(t('library.folder_name_invalid'));
+			renameError = t('library.folder_name_invalid');
 			return;
 		}
 		const oldPath = folder.path;
@@ -297,11 +319,11 @@
 			addToast(t('library.folder_renamed'), 'success');
 		} catch (err) {
 			if (err instanceof ApiError) {
-				if (err.status === 409) onError(t('library.folder_name_duplicate'));
-				else if (err.status === 400) onError(t('library.folder_name_invalid'));
-				else onError(t('error.save_failed'));
+				if (err.status === 409) renameError = t('library.folder_name_duplicate');
+				else if (err.status === 400) renameError = t('library.folder_name_invalid');
+				else renameError = t('error.save_failed');
 			} else {
-				onError(t('error.save_failed'));
+				renameError = t('error.save_failed');
 			}
 		}
 	}
@@ -322,39 +344,94 @@
 		}
 	}
 
-	async function handleFiles(folderName: string, files: FileList) {
+	/**
+	 * Uploads a whole selection and keeps going when one file fails.
+	 *
+	 * It used to abort the loop on the first error and say "upload failed" --
+	 * with ten files picked, nobody could tell whether two or nine had made it,
+	 * and the only way to find out was to open the folder and count. Now every
+	 * file gets its turn and the message names the ones that did not work.
+	 *
+	 * Two exceptions end the run at once, because every remaining file would
+	 * fail for the same reason and ten identical refusals are not a report:
+	 *  - a refused login (403),
+	 *  - the box's upload limit (429). Listing the rest as "did not work" would
+	 *    blame the files; the message says what arrived and when to retry.
+	 */
+	async function handleFiles(folderName: string, files: File[]) {
 		if (isStorageCritical()) { onError(t('health.storage_critical')); return; }
 		uploadFolder = folderName; uploading = true;
 		uploadTotal = files.length; uploadCurrent = 0;
+		const failed: string[] = [];
+		const zuGross: string[] = [];
+		let abbruch = '';
+		let listeNeuLaden = false;
 		try {
 			for (let i = 0; i < files.length; i++) {
 				uploadCurrent = i + 1; uploadProgress = 0;
 				const file = files[i];
-				// Image drops should land as folder cover, not as a track file.
-				// Without this branch the file ends up as `IMG_1234.jpg` in the
-				// folder and the scanner never surfaces it as cover art (embedded
-				// ID3 art would win). The cover endpoint renames to `cover.{ext}`
-				// so on-disk art beats ID3 as documented in the library service.
-				if (file.type.startsWith('image/')) {
-					await library.uploadCover(folderName, file);
-					uploadProgress = 100;
-				} else {
-					await library.upload(folderName, file, (pct) => { uploadProgress = pct; });
+				try {
+					// Image drops should land as folder cover, not as a track file.
+					// Without this branch the file ends up as `IMG_1234.jpg` in the
+					// folder and the scanner never surfaces it as cover art (embedded
+					// ID3 art would win). The cover endpoint renames to `cover.{ext}`
+					// so on-disk art beats ID3 as documented in the library service.
+					if (file.type.startsWith('image/')) {
+						await library.uploadCover(folderName, file);
+						uploadProgress = 100;
+					} else {
+						await library.upload(folderName, file, (pct) => { uploadProgress = pct; });
+					}
+				} catch (err) {
+					if (err instanceof ApiError && err.status === 403) {
+						abbruch = t('error.upload_auth_required');
+						break;
+					}
+					if (err instanceof ApiError && err.status === 429) {
+						abbruch = t('library.upload_rate_limited');
+						break;
+					}
+					if (err instanceof ApiError && err.status === 413) zuGross.push(file.name);
+					else failed.push(file.name);
 				}
 			}
-			await onReloadFolders();
-			if (expandedFolder === folderName) folderTracks = await library.tracks(folderName);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 413) {
-				onError(t('error.upload_too_large'));
-			} else if (err instanceof ApiError && err.status === 403) {
-				onError(t('error.upload_auth_required'));
-			} else {
-				onError(t('error.upload_failed'));
-			}
+			listeNeuLaden = true;
+			try {
+				await onReloadFolders();
+				if (expandedFolder === folderName) folderTracks = await library.tracks(folderName);
+				listeNeuLaden = false;
+			} catch { /* reported below -- the upload report comes first */ }
 		} finally {
 			uploading = false; uploadFolder = '';
 		}
+
+		// Der Bericht nennt immer, wie viele angekommen sind -- auch bei einem
+		// Abbruch. "Anmeldung abgelaufen" allein verschweigt die vier Dateien,
+		// die vorher durchgingen.
+		const gescheitert = failed.length + zuGross.length;
+		const angekommen = uploadCurrent - gescheitert - (abbruch ? 1 : 0);
+		const teile: string[] = [];
+		if (abbruch) {
+			teile.push(abbruch);
+			if (angekommen > 0) teile.push(t('library.upload_arrived', { ok: angekommen, total: files.length }));
+		} else if (gescheitert > 0) {
+			if (gescheitert === files.length) {
+				teile.push(zuGross.length === files.length ? t('error.upload_too_large') : t('error.upload_failed'));
+			} else {
+				teile.push(t('library.upload_partial', {
+					ok: files.length - gescheitert,
+					total: files.length,
+					files: [...failed, ...zuGross].join(', '),
+				}));
+			}
+			// Zu grosse Dateien beim Namen nennen: "Datei ist zu gross" ohne
+			// Bezug half bei zehn Dateien niemandem.
+			if (zuGross.length > 0 && gescheitert !== files.length) {
+				teile.push(t('library.upload_too_large_files', { files: zuGross.join(', ') }));
+			}
+		}
+		if (listeNeuLaden) teile.push(t('error.load_failed'));
+		if (teile.length > 0) onError(teile.join(' '));
 	}
 </script>
 
@@ -365,7 +442,7 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showNewFolder}
-		<Button variant="ghost" onclick={() => (showNewFolder = false)}>{t('content.close_form')}</Button>
+		<Button variant="ghost" onclick={() => { showNewFolder = false; newFolderError = ''; }}>{t('content.close_form')}</Button>
 	{:else}
 		<Button variant="link" onclick={() => requireAuth(() => { showNewFolder = true; })}>+ {t('content.new_folder')}</Button>
 	{/if}
@@ -377,9 +454,18 @@
 	/>
 </div>
 {#if showNewFolder}
-	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newFolderName} placeholder={t('content.folder_name')} class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" onkeydown={(e) => e.key === 'Enter' && requireAuth(createFolder)} />
-		<button onclick={() => requireAuth(createFolder)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('general.save')}</button>
+	<div class="mb-4 p-3 bg-surface-light rounded-xl">
+		<TextField
+			id="new-folder-name"
+			label={t('content.folder_name')}
+			bind:value={newFolderName}
+			error={newFolderError || null}
+			onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && requireAuth(createFolder)}
+		>
+			{#snippet action()}
+				<Button onclick={() => requireAuth(createFolder)}>{t('general.save')}</Button>
+			{/snippet}
+		</TextField>
 	</div>
 {/if}
 {#if folders.length === 0}
@@ -392,7 +478,7 @@
 			{@const expanded = expandedFolder === folder.path}
 			{@const reason = isSearching ? matchReason(folder, normalizedQuery) : null}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(() => playContent(folder.path), folder.track_count === 0, isNowPlaying('folder', folder.path))}
 					<!--
 					  Folder cover: resolved by `GET /api/library/cover?path=…&kind=folder`,
@@ -403,6 +489,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt src={library.coverUrl(folder.path, 'folder')} title={folder.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => toggleFolder(folder.path)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{folder.name}</p>
 						<p class="text-xs text-text-muted">{t('content.tracks', { count: folder.track_count })}{folder.duration_seconds ? ` · ${formatDuration(folder.duration_seconds)}` : ''}</p>
@@ -419,48 +506,88 @@
 							<div class="py-2">
 								{#if isRenaming}
 									<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
-										<label class="text-[10px] text-text-muted uppercase tracking-wider" for="folder-rename-{folder.path}">{t('library.folder_rename')}</label>
+										<!-- Feste Kennung statt Ordnerpfad: ein Pfad mit Leerzeichen
+										     ("Meine Musik") ergibt in aria-describedby zwei Kennungen,
+										     die es beide nicht gibt -- die Meldung wird dann nie
+										     vorgelesen. Es ist immer nur eine Zeile im Umbenennen. -->
+										<label class="text-2xs text-text-muted uppercase tracking-wider" for="folder-rename">{t('library.folder_rename')}</label>
 										<input
-											id="folder-rename-{folder.path}"
+											id="folder-rename"
 											bind:this={renameInput}
 											bind:value={renameValue}
 											onkeydown={(e) => onRenameKeydown(e, folder)}
 											type="text"
 											maxlength="200"
 											placeholder={t('content.folder_name')}
-											class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
+											aria-invalid={renameError ? 'true' : undefined}
+											aria-describedby={renameError ? "folder-rename-error" : undefined}
+											class="min-h-11 px-3 py-2 bg-surface-light border rounded-lg text-text text-sm focus:outline-none focus:border-primary {renameError ? 'border-red-500/60' : 'border-surface-lighter'}"
 										/>
+										<InlineError message={renameError} id="folder-rename-error" />
 										<div class="flex gap-2 justify-end">
-											<button onclick={cancelRename} class="min-h-11 px-3 text-sm text-text-muted">{t('general.cancel')}</button>
-											<button onclick={() => requireAuth(() => submitRename(folder))} disabled={!renameValue.trim()} class="min-h-11 px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
+											<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
+											<Button
+												onclick={() => requireAuth(() => submitRename(folder))}
+												disabled={!renameValue.trim()}
+											>
+												{t('general.save')}
+											</Button>
 										</div>
 									</div>
 								{:else}
-									<button onclick={() => requireAuth(() => startRename(folder))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-11">
+									<Button variant="ghost" size="sm" onclick={() => requireAuth(() => startRename(folder))}>
 										<Icon name="edit" size={14} />
 										{t('library.folder_rename')}
-									</button>
+									</Button>
 								{/if}
 							</div>
 							<div class="flex items-center gap-2 py-2">
-								<button onclick={() => requireAuth(() => { fileInputs[folder.path]?.click(); })} class="flex items-center gap-1.5 px-3 py-1.5 bg-surface-lighter rounded-lg text-xs text-text-muted hover:text-text cursor-pointer">
+								<Button variant="secondary" size="sm" onclick={() => requireAuth(() => { fileInputs[folder.path]?.click(); })}>
 									<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
 									{t('library.upload')}
-								</button>
-								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => { const el = e.target as HTMLInputElement; if (el.files) handleFiles(folder.path, el.files); }} />
+								</Button>
+								<input bind:this={fileInputs[folder.path]} type="file" multiple accept="audio/*,image/*" class="hidden" onchange={(e) => {
+										const el = e.target as HTMLInputElement;
+										// Erst kopieren, dann leeren: el.value = '' leert auch
+										// el.files. Geleert wird es, damit dieselbe Auswahl nach
+										// einem Fehlschlag erneut ein change-Ereignis ausloest --
+										// sonst passiert beim zweiten Versuch gar nichts.
+										const dateien = Array.from(el.files ?? []);
+										el.value = '';
+										if (dateien.length) handleFiles(folder.path, dateien);
+									}} />
 							</div>
 						{#if uploading && uploadFolder === folder.path}
-							{#if uploadTotal > 1}
-								<p class="text-xs text-text-muted mb-1">{t('library.upload_progress', { current: uploadCurrent, total: uploadTotal })}</p>
-							{/if}
-							<div class="mb-2 h-1.5 bg-surface-lighter rounded-full overflow-hidden"><div class="h-full bg-primary transition-[width] duration-200" style="width: {uploadProgress}%"></div></div>
+							<div class="flex items-center justify-between mb-1">
+								{#if uploadTotal > 1}
+									<p class="text-xs text-text-muted">{t('library.upload_progress', { current: uploadCurrent, total: uploadTotal })}</p>
+								{:else}
+									<p class="text-xs text-text-muted">{t('library.upload')}</p>
+								{/if}
+								<!-- tabular-nums: the number counts upwards and must not
+								     shift the line sideways while it does. -->
+								<p class="text-xs text-text-muted tabular-nums">{uploadPercent} %</p>
+							</div>
+							<!-- A real progressbar, not a coloured div: the number is
+							     measured (bytes sent), so the screen reader gets it too. -->
+							<div
+								class="mb-2 h-1.5 bg-surface-lighter rounded-full overflow-hidden"
+								role="progressbar"
+								aria-label={t('library.upload')}
+								aria-valuemin="0"
+								aria-valuemax="100"
+								aria-valuenow={uploadPercent}
+							>
+								<div class="h-full bg-primary transition-[width] duration-200" style="width: {uploadPercent}%"></div>
+							</div>
 						{/if}
 						{#if folderTracks.length > 0}
 							<div class="flex flex-col">
 								{#each folderTracks as track, i}
+									<!-- Track rows are rows, not buttons. -->
 									<button
 										onclick={() => playFolderFromTrack(folder.path, i)}
-										class="flex items-center gap-2 py-1.5 text-xs w-full text-left hover:bg-surface-lighter/50 rounded transition-colors {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
+										class="flex items-center gap-2 py-2 min-h-11 text-xs w-full text-left hover:bg-surface-lighter/50 rounded transition-colors {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
 									>
 										<span class="w-5 flex-shrink-0 flex items-center justify-center">
 											{#if isNowPlaying('folder', track.path) && isPlaying}

@@ -81,7 +81,7 @@ await page.goto(APP + '/settings', { waitUntil: 'load' });
 await warte(2200);
 const offen = page
 	.locator('button:not([disabled])')
-	.filter({ hasText: /Anmelden|Speichern|Abmelden/ })
+	.filter({ hasText: /Anmelden|Speichern|Abmelden|Starten/ })
 	.first();
 if (await offen.count()) {
 	const f = await hoverFarbe(offen);

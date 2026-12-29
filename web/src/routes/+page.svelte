@@ -54,7 +54,9 @@
 
 	$effect(() => {
 		if (!volumeChanging) {
-			localVolume = playerState.volume;
+			// Never shown above the maximum, whatever the box last reported (a limit lowered a
+			// moment ago, a value from before it was set).
+			localVolume = Math.min(playerState.volume, playerState.volume_limit);
 		}
 	});
 
@@ -76,8 +78,9 @@
 	function toggleMute() {
 		if (muted) {
 			muted = false;
-			localVolume = premuteVolume;
-			player.volume(premuteVolume);
+			// The maximum may have been lowered while muted.
+			localVolume = Math.min(premuteVolume, playerState.volume_limit);
+			player.volume(localVolume);
 		} else {
 			premuteVolume = localVolume;
 			muted = true;
@@ -683,10 +686,11 @@
 
 
 	<!-- Volume with mute -->
-	<div class="w-full max-w-sm flex items-center gap-3 shrink-0">
+	<div class="w-full max-w-sm shrink-0">
+	<div class="flex items-center gap-3">
 		<button
 			onclick={toggleMute}
-			class="shrink-0 p-1 text-text-muted hover:text-text transition-[transform,color] duration-100 ease-out active:scale-[0.97]"
+			class="shrink-0 -m-2 min-h-11 min-w-11 inline-flex items-center justify-center text-text-muted hover:text-text transition-[transform,color] duration-100 ease-out active:scale-[0.97]"
 			aria-label={muted ? t('player.unmute') : t('player.mute')}
 		>
 			{#if muted || localVolume === 0}
@@ -705,12 +709,19 @@
 		</button>
 		<Slider
 			value={localVolume}
+			limit={playerState.volume_limit}
+			describedBy="volume-limit-hint"
 			label={t('player.volume')}
 			onInput={(v) => (localVolume = v)}
 			onDragStart={handleVolumeStart}
 			onCommit={handleVolumeEnd}
 		/>
 		<span class="text-xs text-text-muted w-8 text-right tabular-nums">{localVolume}</span>
+	</div>
+	<!-- Always there, empty without a limit: the hint appearing must not move the page. -->
+	<p id="volume-limit-hint" class="h-4 text-xs text-text-muted text-center">
+		{#if playerState.volume_limit < 100}{t('player.volume_limit', { value: playerState.volume_limit })}{/if}
+	</p>
 	</div>
 
 	<!-- Audio output toggle -->

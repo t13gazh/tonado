@@ -15,6 +15,14 @@
 	/* Fonts */
 	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
+	/* The smallest size the app uses (10 px): the little uppercase labels over
+	 * an inline edit field and the technical address under a station. Tailwind
+	 * has no step below text-xs, so this was written as `text-[10px]` eleven
+	 * times -- a size outside the scale, repeated by hand. As a token it is one
+	 * decision in one place. Nothing below this: 10 px is the floor. */
+	--text-2xs: 0.625rem;
+	--text-2xs--line-height: 0.875rem;
+
 	/* Spacing for safe areas (mobile) */
 	--spacing-safe-top: env(safe-area-inset-top, 0px);
 	--spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -110,6 +118,14 @@ body {
 	outline-offset: 2px;
 }
 
+/* A row that runs edge to edge inside an overflow-hidden list: its 4 px ring
+ * (2 px line + 2 px offset) would be cut off on every side, so draw it inside.
+ * Unlayered and one class more specific than the rule above, because a Tailwind
+ * utility cannot beat an unlayered rule. */
+.focus-inset:focus-visible {
+	outline-offset: -2px;
+}
+
 /* Form controls supply their own focus feedback (typically focus:border-primary
  * or an inset ring) — the global outline above is 2 px offset and gets clipped
  * by any overflow-hidden / overflow-y-auto wrapper around the field. */
@@ -173,6 +189,25 @@ select:focus-visible {
 	background: var(--color-primary);
 }
 
+/* Slider with a limit (the parents' maximum volume): the part above it is drawn blocked --
+ * hatched, with a 2 px line at the boundary -- so colour is not the only difference. The thumb
+ * travels between half a thumb width from either end, hence the 10 px / 20 px in --lim. */
+.tonado-slider--limited {
+	--lim: calc(10px + (100% - 20px) * var(--limit));
+}
+.tonado-slider--limited::-webkit-slider-runnable-track {
+	background:
+		linear-gradient(to right, transparent calc(var(--lim) - 1px), var(--color-text-muted) calc(var(--lim) - 1px) calc(var(--lim) + 1px), transparent calc(var(--lim) + 1px)),
+		linear-gradient(to right, var(--color-surface-lighter) var(--lim), transparent var(--lim)),
+		repeating-linear-gradient(135deg, var(--color-surface-lighter) 0 2px, transparent 2px 6px);
+}
+.tonado-slider--limited::-moz-range-track {
+	background:
+		linear-gradient(to right, transparent calc(var(--lim) - 1px), var(--color-text-muted) calc(var(--lim) - 1px) calc(var(--lim) + 1px), transparent calc(var(--lim) + 1px)),
+		linear-gradient(to right, var(--color-surface-lighter) var(--lim), transparent var(--lim)),
+		repeating-linear-gradient(135deg, var(--color-surface-lighter) 0 2px, transparent 2px 6px);
+}
+
 /* Keyboard focus. The rule above switches the global outline off for every
  * input, because a 2 px offset outline gets clipped by scrolling wrappers —
  * so this one has to say for itself that it has the focus, and it says it on
@@ -231,9 +266,13 @@ select:focus-visible {
 	.touch-active:active {
 		transform: none;
 	}
-	/* Catch-all for utility-level transitions on movement properties. */
+	/* Catch-all for utility-level transitions on movement properties.
+	 * The bracket form has to be named separately: Tailwind generates one
+	 * class per arbitrary property, and transition-[width] (the upload bar in
+	 * FolderTab) is not covered by any of the names above. */
 	.transition-transform,
-	.transition-all {
+	.transition-all,
+	.transition-\[width\] {
 		transition-property: opacity;
 	}
 }

@@ -55,10 +55,34 @@ Meldungen bleiben stehen, bis die Ursache weg ist.
 Alle Sätze oben reden über den Bildschirm. Die Hauptbedienung ist aber eine Figur auf Holz, und das
 Kind, das sie auflegt, hat kein Handy in der Hand. Jede Aktion an der Box braucht eine Antwort, die
 man **hören oder sehen** kann: ein Ton, ein Blinken. Heute kann die Box drei Dinge (dauerhaftes
-Licht, langsames Blinken bei schwachem Akku, schnelles beim Herunterfahren) und einen Ton (Akku).
-Eine unbekannte Figur löst gar nichts aus — das Kind kann nicht unterscheiden zwischen „Figur ist
-nicht eingerichtet" und „Box ist kaputt". Der Product Owner hat entschieden, dass sich das ändert
-(Quittungston, Ablehnungston, Ton beim Bereitsein); bis dahin gilt die Regel trotzdem für alles Neue.
+Licht, langsames Blinken bei schwachem Akku, schnelles beim Herunterfahren) und vier Töne: Akku
+schwach, Figur erkannt, Figur unbekannt, Box bereit. Die drei neuen sind die Antwort auf das alte
+Problem, dass eine unbekannte Figur gar nichts auslöste — das Kind konnte nicht unterscheiden
+zwischen „Figur ist nicht eingerichtet" und „Box ist kaputt" (PO 2026-12-16). Gebaut in
+`core/services/sounds.py`, gespielt von `core/services/sound_service.py`. Es gibt bewusst keinen
+Schalter dafür (PO 2026-12-18). Weiterhin stumm bleiben: WLAN weg, Update läuft, allgemeine Fehler —
+die gehören ins Handy.
+
+### 1.5a Was `Button` bewusst nicht abdeckt
+
+Vier Arten von Bedienelementen bleiben von Hand geschrieben, und zwar immer mit einem Kommentar an
+der Stelle, der auf diesen Abschnitt verweist:
+
+- **Zeilen**, die sich wie Text lesen (ein Ordner, ein Sender, eine Episode). Ein 44-px-Rechteck
+  mit Rahmen in jeder Listenzeile wäre eine andere Oberfläche.
+- **Pillen mit Auswahlzustand** — die gehören zu `Segmented`.
+- **Reine Symbolflächen in Zeilen** (Abspiel-Kreis, Chevron, Kreuz). `Button` gibt ihnen eine
+  Innenabstands-Breite, die ihre heutige Trefferfläche verkleinern würde.
+- **Symbolflächen *im* Eingabefeld** (Auge zum Aufdecken, Kopieren beim Notfall-Passwort). Sie
+  liegen absolut im Feld und richten sich an dessen Innenkante aus; ein Baustein mit eigener
+  Breite und eigenem Abstand kann das nicht. 44 px und Fokusring werden hier von Hand gesetzt,
+  und das Feld bekommt so viel `pr-`, dass der Text nicht unter die Symbole läuft.
+- **Knöpfe, die eine Referenz auf ihr eigenes DOM-Element brauchen** (Fokus im Sitzungs-Dialog).
+  Ein Baustein kann keine herausgeben.
+
+Alles andere geht durch `Button`. Stand 2026-12-19: 83 handgebaute Flächen in 26 Dateien, gemessen
+mit `node tools/check-button-usage.mjs` — die Zahl darf nur fallen, der Wächter meldet jeden
+Anstieg.
 
 ### 1.6 Nichts verstecken
 
@@ -193,14 +217,15 @@ Countdown, Lautstärke), brauchen `tabular-nums` — sonst springt der Text beim
 | `npx svelte-check` | Typfehler | nein |
 | `node tools/check-reduced-motion.mjs` | Animationen, die „Bewegung reduzieren" ignorieren | nein |
 | `node tools/check-field-labels.mjs` | Eingabefelder ohne dauerhafte Beschriftung | nein |
+| `node tools/check-error-regions.mjs` | Fehlermeldungen, die stumm bleiben, sich selbst löschen oder wie ein Erfolg aussehen | nein |
 | `node tools/check-settings-controls.mjs` | Schalter und Wahlreihen, die zwar aussehen wie vorher, aber nichts mehr speichern | nein |
 | `node tools/journeys/*.mjs` | Die Wege, auf denen die behobenen Fehler steckten (siehe [`tools/journeys/README.md`](../../tools/journeys/README.md)) | nein |
 | `node tools/ui-inventory.mjs` + `ui-inventory-diff.mjs` | Bedienelemente, die bei einem Umbau verschwinden oder gesperrt werden | nein |
 
-> **Lies die letzte Spalte.** Sechs dieser sieben Prüfungen sind Handarbeit. Sie brauchen beide
+> **Lies die letzte Spalte.** Sieben dieser acht Prüfungen sind Handarbeit. Sie brauchen beide
 > Entwicklungsserver, eine Wegwerf-Datenbank, gesetzte PINs und einen Browser (`tools/browser.mjs`
 > findet ihn, sonst `TONADO_PLAYWRIGHT` setzen) — und genau deshalb erzwingt sie nichts, weder ein
-> Hook noch eine CI. Wer nur committet, hat **ein** Netz, nicht sieben. Ob die übrigen sechs in
+> Hook noch eine CI. Wer nur committet, hat **ein** Netz, nicht acht. Ob die übrigen sieben in
 > eine CI gehören, ist offen; bis dahin gilt: vor einem Umbau an der Oberfläche von Hand laufen
 > lassen, und zwar alle.
 >

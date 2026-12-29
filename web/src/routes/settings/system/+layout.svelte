@@ -46,6 +46,10 @@
 				<h2 id="session-expired-title" class="text-lg font-bold mb-1">{t('auth.session_expired_title')}</h2>
 				<p class="text-sm text-text-muted">{t('auth.session_expired_text')}</p>
 			</div>
+			<!-- Not the shared Button: this one needs a reference to its own DOM
+			     node to take the focus when the dialog opens, and a component
+			     cannot hand one out. Left as it is on purpose; it is the single
+			     hand-written button on this page. -->
 			<button
 				bind:this={okButton}
 				onclick={confirmExpired}

@@ -38,6 +38,7 @@ from core.services.event_bus import EventBus
 from core.services.gyro_service import GyroService
 from core.services.hardware_detector import HardwareDetector
 from core.services.player_service import PlayerService
+from core.services.sound_service import SoundService
 from core.services.status_led_service import StatusLedService
 from core.services.library_service import LibraryService
 from core.services.playlist_service import PlaylistService
@@ -118,10 +119,13 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
     )
     hw_profile = hardware_detector.profile
 
+    # The maximum goes in first: it also clamps a volume MPD restored on its own.
+    await player_service.set_volume_limit(await config_service.get("player.max_volume"))
+
     # Set startup volume from config
     startup_volume = await config_service.get("player.startup_volume")
     if startup_volume is not None:
-        await player_service.set_volume(startup_volume)
+        await player_service.set_startup_volume(startup_volume)
 
     # --- Group 2: Independent services (all only need DB/Config/HW profile) ---
     rfid_type = hw_profile.rfid_reader if not hw_profile.is_mock else "mock"
@@ -171,6 +175,16 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         event_bus=event_bus,
         config_service=config_service,
     )
+
+    # The box answers a figure with a short tone. Subscribed here, for the
+    # same reason the dispatcher is: the card service scans from its first
+    # second on. The "ready" tone comes at the end of the boot, not here.
+    sound_service = SoundService(
+        event_bus=event_bus,
+        player=player_service,
+        enabled=settings.hardware_mode != "mock",
+    )
+    await sound_service.start()
 
     # Wire event bus → player actions BEFORE starting services.
     # Card service starts scanning immediately on start(), so the
@@ -284,6 +298,9 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         else:
             await connectivity_monitor.start()
 
+    # Everything is up: say so once, out loud.
+    await sound_service.announce_ready()
+
     return {
         "db_manager": db_manager,
         "hardware_detector": hardware_detector,
@@ -305,6 +322,7 @@ async def _create_services(settings: Settings, event_bus: EventBus) -> dict:
         "gyro_service": gyro_service,
         "button_service": button_service,
         "status_led_service": status_led_service,
+        "sound_service": sound_service,
         "ws_hub": ws_hub,
         "settings": settings,
         "playback_dispatcher": dispatcher,  # also prevents GC; exposed for routers
@@ -365,6 +383,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "library_service",
         "button_service",
         "status_led_service",
+        "sound_service",
         "gyro_service",
         "card_service",
         "player_service",

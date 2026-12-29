@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
+	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type PodcastInfo } from '$lib/api';
@@ -82,6 +84,7 @@
 	let showAddPodcast = $state(false);
 	let newPodcastName = $state('');
 	let newPodcastUrl = $state('');
+	let nameError = $state('');
 	let urlError = $state('');
 	let expandedPodcast = $state<number | null>(null);
 	let podcastEpisodes = $state<{ title: string; audio_url: string; published: string | null; duration: string | null; image_url?: string | null }[]>([]);
@@ -147,15 +150,21 @@
 		catch { return false; }
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function addPodcast() {
+		nameError = '';
 		urlError = '';
-		if (!newPodcastName.trim() || !newPodcastUrl.trim()) return;
-		if (!isValidUrl(newPodcastUrl)) { urlError = t('content.radio_url_invalid'); return; }
+		if (!newPodcastName.trim()) nameError = t('content.name_required');
+		if (!newPodcastUrl.trim()) urlError = t('content.url_required');
+		else if (!isValidUrl(newPodcastUrl)) urlError = t('content.radio_url_invalid');
+		if (nameError || urlError) return;
 		try {
 			await streams.addPodcast(newPodcastName.trim(), newPodcastUrl.trim());
-			newPodcastName = ''; newPodcastUrl = ''; showAddPodcast = false;
+			newPodcastName = ''; newPodcastUrl = ''; nameError = ''; showAddPodcast = false;
 			await onReloadPodcasts();
-		} catch { onError(t('error.create_failed')); }
+			// Wie im Radio-Reiter: der Fehlschlag bleibt am offenen Formular.
+		} catch { nameError = t('error.create_failed'); }
 	}
 
 	async function removePodcast(id: number, name: string) {
@@ -192,9 +201,13 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showAddPodcast}
-		<button onclick={() => { showAddPodcast = false; urlError = ''; }} class="text-sm text-text-muted">{t('content.close_form')}</button>
+		<Button variant="ghost" onclick={() => { showAddPodcast = false; nameError = ''; urlError = ''; }}>
+			{t('content.close_form')}
+		</Button>
 	{:else}
-		<button onclick={() => requireAuth(() => { showAddPodcast = true; })} class="text-sm text-primary font-medium">+ {t('content.podcast_add')}</button>
+		<Button variant="link" onclick={() => requireAuth(() => { showAddPodcast = true; })}>
+			+ {t('content.podcast_add')}
+		</Button>
 	{/if}
 	<SortSelect
 		label={t('library.sort_label')}
@@ -205,10 +218,23 @@
 </div>
 {#if showAddPodcast}
 	<div class="flex flex-col gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newPodcastName} placeholder={t('content.podcast_name')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" />
-		<input type="url" bind:value={newPodcastUrl} placeholder={t('content.podcast_url')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary {urlError ? 'border-red-500' : ''}" />
-		{#if urlError}<p class="text-xs text-red-400">{urlError}</p>{/if}
-		<button onclick={() => requireAuth(addPodcast)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm self-end">{t('general.save')}</button>
+		<TextField
+			id="podcast-name"
+			label={t('content.podcast_name')}
+			bind:value={newPodcastName}
+			error={nameError || null}
+		/>
+		<TextField
+			id="podcast-url"
+			type="url"
+			label={t('content.podcast_url')}
+			hint={t('content.address_hint')}
+			bind:value={newPodcastUrl}
+			error={urlError || null}
+		/>
+		<div class="self-end">
+			<Button onclick={() => requireAuth(addPodcast)}>{t('general.save')}</Button>
+		</div>
 	</div>
 {/if}
 {#if podcasts.length === 0}
@@ -221,7 +247,7 @@
 		{#each sortedPodcasts as podcast (podcast.id)}
 			{@const expanded = expandedPodcast === podcast.id}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(async () => {
 						if (expandedPodcast !== podcast.id) await togglePodcast(podcast.id);
 						if (podcastEpisodes.length > 0) await playPodcastEpisode(0);
@@ -234,6 +260,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt src={podcast.logo_url ?? undefined} title={podcast.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => togglePodcast(podcast.id)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{podcast.name}</p>
 						<p class="text-xs text-text-muted">{t('library.episodes', { count: podcast.episode_count })}</p>
@@ -247,6 +274,8 @@
 						{:else if podcastEpisodes.length > 0}
 							<div class="flex flex-col">
 								{#each podcastEpisodes as ep, i}
+									<!-- Episode rows are rows too: they already keep the
+									     44 px minimum by hand (min-h-11). -->
 									<button
 										onclick={() => playPodcastEpisode(i)}
 										class="flex items-center gap-2 py-2 text-left min-h-11 {i > 0 ? 'border-t border-surface-lighter/50' : ''}"
@@ -270,7 +299,10 @@
 										</div>
 										<span class="flex-1 min-w-0">
 											<span class="text-xs block truncate {isNowPlaying(ep.audio_url) ? 'text-primary font-medium' : 'text-text'}">{ep.title}</span>
-											<span class="text-[10px] text-text-muted">
+											<!-- tabular-nums: date and running time are digits in a
+											     list; without it the columns of neighbouring rows
+											     sit at different widths. -->
+											<span class="text-2xs text-text-muted tabular-nums">
 												{#if ep.published}{formatDate(ep.published)}{/if}{#if ep.published && formatDuration(ep.duration)}{' · '}{/if}{#if formatDuration(ep.duration)}{formatDuration(ep.duration)}{/if}
 											</span>
 										</span>
@@ -281,7 +313,13 @@
 							<p class="text-xs text-text-muted py-2">{t('library.no_episodes')}</p>
 						{/if}
 						<div class="mt-2 pt-2 border-t border-surface-lighter">
-							<button onclick={() => requireAuth(() => removePodcast(podcast.id, podcast.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_podcast')}</button>
+							<Button
+								variant="ghost-danger"
+								size="sm"
+								onclick={() => requireAuth(() => removePodcast(podcast.id, podcast.name))}
+							>
+								{t('library.delete_podcast')}
+							</Button>
 						</div>
 					</div>
 				{/if}

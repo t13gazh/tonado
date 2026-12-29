@@ -32,6 +32,8 @@ class PlayerState:
 
     state: PlaybackState = PlaybackState.STOPPED
     volume: int = 50
+    # The parents' maximum, so the app can stop its slider there (100 = no limit).
+    volume_limit: int = 100
     current_track: str = ""
     current_album: str = ""
     current_uri: str = ""
@@ -47,6 +49,7 @@ class PlayerState:
         return {
             "state": self.state.value,
             "volume": self.volume,
+            "volume_limit": self.volume_limit,
             "current_track": self.current_track,
             "current_album": self.current_album,
             "current_uri": self.current_uri,
@@ -82,6 +85,11 @@ class PlayerService(BaseService):
         self._elapsed_task: asyncio.Task | None = None
         self._stream_ready_task: asyncio.Task | None = None
         self._connected = False
+        # Set once per process by set_startup_volume(); consumed on the first live connection.
+        self._pending_startup_volume: int | None = None
+        # The parents' maximum volume. Enforced here, before MPD hears the value, so no
+        # path (API, buttons, gestures, MPD's own restored state) can exceed it even briefly.
+        self._volume_limit: int | None = None
         self._has_listeners: Callable[[], bool] | None = None
         # Track last URI that produced a "stream_ready" event so we only
         # fire once per track transition.  Empty string = no track yet.
@@ -113,6 +121,34 @@ class PlayerService(BaseService):
             )
         self._idle_task = asyncio.create_task(self._idle_loop())
         self._elapsed_task = asyncio.create_task(self._elapsed_loop())
+
+    async def set_volume_limit(self, limit: int | None) -> None:
+        """Set the maximum volume; lowers the current volume at once if it is above."""
+        self._volume_limit = limit
+        self._state.volume_limit = 100 if limit is None else limit
+        if limit is not None and self._connected and self._state.volume > limit:
+            await self.set_volume(limit)  # publishes
+        else:
+            await self._publish_state()
+
+    async def set_startup_volume(self, volume: int) -> None:
+        """Apply the configured power-on volume once, as soon as MPD is reachable.
+
+        set_volume() does nothing while MPD is not connected, and a box that
+        boots slowly (MPD not yet accepting connections when Tonado starts)
+        would then keep whatever volume MPD restored from its own state file.
+        So: apply now when connected, otherwise on the first successful connect.
+        """
+        self._pending_startup_volume = volume
+        if self._connected:
+            await self._apply_pending_startup_volume()
+
+    async def _apply_pending_startup_volume(self) -> None:
+        volume, self._pending_startup_volume = self._pending_startup_volume, None
+        if volume is None:
+            return
+        await self.set_volume(volume)
+        logger.info("Startup volume %d applied", volume)
 
     async def _connect(self) -> bool:
         """(Re-)connect to MPD. Logs only on state change, never per attempt."""
@@ -272,6 +308,8 @@ class PlayerService(BaseService):
         if not self._connected:
             return
         volume = max(0, min(100, volume))
+        if self._volume_limit is not None:
+            volume = min(volume, self._volume_limit)
         try:
             await self._client.setvol(volume)
         except Exception:
@@ -476,6 +514,12 @@ class PlayerService(BaseService):
                     continue
                 delay = _RECONNECT_DELAY_START
                 await self._sync_state()
+                # MPD may come back with a volume of its own (restored state, default 100):
+                # the startup value if one is pending, otherwise at least the limit.
+                if self._pending_startup_volume is not None:
+                    await self._apply_pending_startup_volume()
+                elif self._volume_limit is not None and self._state.volume > self._volume_limit:
+                    await self.set_volume(self._volume_limit)
             try:
                 async for _ in self._client.idle(["player", "mixer", "playlist", "options"]):
                     await self._sync_state()

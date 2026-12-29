@@ -12,7 +12,6 @@
 	import PodcastTab from '$lib/components/library/PodcastTab.svelte';
 	import PlaylistTab from '$lib/components/library/PlaylistTab.svelte';
 	import SearchBar from '$lib/components/library/SearchBar.svelte';
-	import Icon from '$lib/components/Icon.svelte';
 	import { librarySearch, normalizeForSearch } from '$lib/stores/librarySearch.svelte';
 	import { onMount } from 'svelte';
 
@@ -23,12 +22,10 @@
 	let tab = $state<Tab>('folders');
 	let error = $state('');
 
-	$effect(() => {
-		if (error) {
-			const timer = setTimeout(() => (error = ''), 5000);
-			return () => clearTimeout(timer);
-		}
-	});
+	// No timer on this one. Everything that lands here is an action that did not
+	// happen (a delete, an upload, a load) -- a message about it is worth
+	// nothing if it leaves before the parent has looked up. It goes away when
+	// dismissed or when the same kind of request works again.
 
 	// Data loaded at page level, passed to tabs
 	let folders = $state<MediaFolder[]>([]);
@@ -44,15 +41,31 @@
 
 	// Kein String(e) als Rueckfall: bei allem, was keine ApiError ist (ein TypeError
 	// etwa), stand sonst roher Entwicklertext in der Bibliothek.
-	function setError(e: unknown) { if (!isBackendOffline()) error = e instanceof ApiError ? e.userMessage : t('error.load_failed'); }
-	function onError(msg: string) { error = msg; }
+	// Who put the message there. A load that works again clears its own message
+	// and only its own -- while every loader cleared the band, the radio list
+	// (which loads at the same moment and succeeds) wiped the folder error
+	// before anyone could read it.
+	let errorFrom = $state('');
+	function setError(e: unknown, from: string) {
+		if (isBackendOffline()) return;
+		error = e instanceof ApiError ? e.userMessage : t('error.load_failed');
+		errorFrom = from;
+	}
+	// A 'tab' message is cleared too: a tab reports its failure and reloads
+	// once the next attempt worked. Without that, "name already taken" stood
+	// above the folder that had just been created -- the 5 s timer used to
+	// take it away.
+	function clearError(from: string) {
+		if (errorFrom === from || errorFrom === 'tab') { error = ''; errorFrom = ''; }
+	}
+	function onError(msg: string) { error = msg; errorFrom = 'tab'; }
 
 	/** Reiterbeschriftung, bei einer Suche mit der Trefferzahl dahinter. */
 	function tabLabel(name: string, hits: number) { return isSearching ? `${name} (${hits})` : name; }
-	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); } catch (e) { setError(e); } finally { loadingFolders = false; } }
-	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); } catch (e) { setError(e); } finally { loadingRadio = false; } }
-	async function loadPodcasts() { loadingPodcasts = true; try { podcasts = await streams.listPodcasts(); } catch (e) { setError(e); } finally { loadingPodcasts = false; } }
-	async function loadPlaylists() { loadingPlaylists = true; try { allPlaylists = await playlistsApi.list(); } catch (e) { setError(e); } finally { loadingPlaylists = false; } }
+	async function loadFolders() { loadingFolders = true; try { folders = await library.folders(); clearError('folders'); } catch (e) { setError(e, 'folders'); } finally { loadingFolders = false; } }
+	async function loadRadio() { loadingRadio = true; try { stations = await streams.listRadio(); clearError('radio'); } catch (e) { setError(e, 'radio'); } finally { loadingRadio = false; } }
+	async function loadPodcasts() { loadingPodcasts = true; try { podcasts = await streams.listPodcasts(); clearError('podcasts'); } catch (e) { setError(e, 'podcasts'); } finally { loadingPodcasts = false; } }
+	async function loadPlaylists() { loadingPlaylists = true; try { allPlaylists = await playlistsApi.list(); clearError('playlists'); } catch (e) { setError(e, 'playlists'); } finally { loadingPlaylists = false; } }
 
 	// Normalized search query shared with every tab via the librarySearch store.
 	// The tabs own the actual filter logic; the page only needs a cheap name-based
@@ -90,9 +103,16 @@
   [ play circle ]  [ thumb ]  Title + Subtitle + Duration  [ chevron ]
 -->
 
+<!--
+  The three controls below stay hand-written on purpose. Button covers
+  rectangular labelled buttons; these are a round 40 px play circle with a
+  playing/paused state, a row chevron, and a small dismiss cross. Forcing them
+  through Button would mean a 44 px rounded-lg rectangle in every list row.
+  The reasoning is in Button.svelte.
+-->
 {#snippet playCircle(onclick: () => void, disabled?: boolean, nowActive?: boolean)}
 	{@const showPause = nowActive && isPlaying}
-	<button {onclick} class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors {disabled ? 'opacity-30' : ''} {showPause ? 'bg-primary text-white' : nowActive ? 'bg-primary/20 text-primary' : 'bg-primary/10 hover:bg-primary/20 text-primary'}" {disabled} aria-label={showPause ? t('player.pause_aria') : t('player.play_aria')}>
+	<button {onclick} class="touch-active w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors {disabled ? 'opacity-30' : ''} {showPause ? 'bg-primary text-white' : nowActive ? 'bg-primary/20 text-primary' : 'bg-primary/10 hover:bg-primary/20 text-primary'}" {disabled} aria-label={showPause ? t('player.pause_aria') : t('player.play_aria')}>
 		{#if showPause}
 			<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
 		{:else}
@@ -102,7 +122,15 @@
 {/snippet}
 
 {#snippet chevron(expanded: boolean, onclick: () => void)}
-	<button {onclick} class="p-1">
+	<!-- One snippet, every row of all four tabs: a name and the open/closed
+	     state here reach the whole library at once. p-2 puts the 16 px icon on
+	     a 32 px target, above the 24 px minimum it sat exactly on. -->
+	<button
+		{onclick}
+		class="p-2"
+		aria-expanded={expanded}
+		aria-label={expanded ? t('library.collapse_row') : t('library.expand_row')}
+	>
 		<svg class="w-4 h-4 text-text-muted transition-transform {expanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
 	</button>
 {/snippet}
@@ -162,14 +190,19 @@
 		</div>
 	</div>
 
-	{#if error}
-		<div class="text-sm text-red-400 mb-3 p-3 bg-red-400/10 rounded-lg flex items-center justify-between">
-			<span>{error}</span>
-			<button onclick={() => (error = '')} class="text-red-400 hover:text-red-300 ml-2">
-				<Icon name="x" size={16} />
-			</button>
-		</div>
-	{/if}
+	<!-- The region stays in the page and only its content changes: a live
+	     region that appears together with its text is often not read out at
+	     all. empty:hidden keeps it from taking space while it is empty. -->
+	<div role="alert" class="mb-3 empty:hidden empty:mb-0">
+		{#if error}
+			<HealthBanner
+				type="error"
+				message={error}
+				actionLabel={t('content.close_form')}
+				onAction={() => (error = '')}
+			/>
+		{/if}
+	</div>
 
 	{#if tab === 'folders'}
 		{#if loadingFolders}

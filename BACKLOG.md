@@ -41,7 +41,7 @@ Da beide existierenden Boxen aus dem Image stammen und niemand per Script instal
 
 **Gebaut auf `fix/single-database-path` (2026-12-17), gemergt am 2026-12-18.** `CONFIG_DIR` in `system/install.sh` zeigt jetzt auf `/opt/tonado/config`, also dorthin, wo das Image es ohnehin hat und wo `wifi_service.py` und `tonado-ap.service` die Markierung `.setup-complete` per absolutem Pfad erwarten. Dazu: die tote Einstellung `data_dir` (dritte Wurzel, von nichts gelesen) ist weg, und `tests/test_paths_single_place.py` hält die vier Stellen zusammen, die diese Pfade nennen. Beim Bauen und im Review gefunden, jeweils mit eigenem Wächter: Das Verzeichnis darf erst **nach** dem `git clone` entstehen (sonst scheitert eine frische Skript-Installation an einem nicht-leeren Zielverzeichnis); es muss **sofort** dem Dienst-Benutzer gehören (der Dienst startet lange vor dem abschließenden `chown -R` neu und könnte die Datenbank sonst nicht anlegen); und eine ältere Skript-Installation nimmt ihre Datenbank mit, statt leer anzufangen — das Repo ist öffentlich, es kann solche Boxen geben, auch wenn wir keine kennen.
 
-Nebenbefund derselben Prüfung: `system/tonado.service:16` verdrahtet `/home/pi/tonado/media` hart auf den Benutzer „pi". Die Flash-Anleitung sagt beim Imager „Einstellungen: Nein", damit heißt der Benutzer immer pi und es passt. Wer dort doch einen eigenen Namen setzt, bekommt ein Medienverzeichnis, das dem Dienst nicht gehört. In der Beta harmlos, vor einer breiten Veröffentlichung eine Zeile wert.
+Nebenbefund derselben Prüfung: `system/tonado.service:16` verdrahtet `/home/pi/tonado/media` hart auf den Benutzer „pi". Die Flash-Anleitung sagt beim Imager „Einstellungen: Nein", damit heißt der Benutzer immer pi und es passt. Wer dort doch einen eigenen Namen setzt, bekommt ein Medienverzeichnis, das dem Dienst nicht gehört. In der Beta harmlos, vor einer breiten Veröffentlichung eine Zeile wert. **Behoben auf `fix/service-user-and-config-perms` (2026-12-18)** — siehe unten.
 
 **5. Kompletter Durchlauf des flashbaren Images auf dem Pi 3B+ — die Abnahme**
 
@@ -53,9 +53,13 @@ Der Ordner `/opt/tonado/config` ist auf den heutigen Boxen für alle lesbar (755
 
 Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`). Für die zwei laufenden Boxen braucht es eine Zeile im Weg für Systemdateien (`chmod 700` auf den Ordner, `chmod 600` auf die Datenbank) — eine Rechteverschärfung auf einem laufenden Gerät ist eine Auslieferungs-Entscheidung, deshalb liegt sie hier und nicht im Zweig.
 
+**Gebaut auf `fix/service-user-and-config-perms` (2026-12-18).** `update-system.sh` zieht die Rechte beim nächsten Update nach (700 auf den Ordner, 600 auf Datenbank, Schreib-Protokoll und Index); eine Verknüpfung an dieser Stelle wird gemeldet, nie verfolgt. Belegt: vier Tests, davon zwei mit echtem Durchlauf des Abschnitts, gegen zwei Mutationen gegengeprüft. **Offen fürs Gerät:** ein echter Update-Lauf auf einer der beiden Boxen.
+
+Im selben Zug der Nebenbefund von Punkt 4 (harter Benutzer „pi" in `system/tonado.service`) — und der war schlimmer als notiert: Weil `update-system.sh` die Unit bei jedem App-Update aus dem Repo überschreibt, bekam eine per Skript mit eigenem Benutzernamen aufgesetzte Box beim nächsten Update eine Unit mit `User=pi` und einen Musikordner, der ihr nicht gehört — also keinen lauffähigen Dienst mehr. Die Unit trägt jetzt `%TONADO_USER%`, die drei Installationswege setzen den Namen ein und weisen eine Kopie mit übrigem Platzhalter ab; das Here-Dokument in `install.sh` entfällt (eine Quelle statt zwei). Belegt: zwölf Tests, davon zwei mit echtem Durchlauf, gegen drei Mutationen gegengeprüft.
+
 ## Funktionen
 
-- [ ] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Heute antwortet sie nur bei schwachem Akku.
+- [x] **Die Box bekommt eine eigene kleine Sprache (PO 2026-12-16).** Gebaut auf `feat/box-sounds` (2026-12-18): Quittungston, Ablehnungston, Startton, kein Schalter (PO 2026-12-18). Die Ton-Erzeugung liegt jetzt einmal in `core/services/sounds.py` — der Akku-Warnton kommt dort byte-gleich heraus —, gespielt von `core/services/sound_service.py`. Belegt: 31 Tests, sechs Mutationen gegengeprüft. **Offen fürs Gerät:** wie die drei Töne klingen und ob der Quittungston über laufender Musik mischt (hängt am Mischer, siehe technische Schuld zum Testton). Die alte Festlegung „unbekannte Figur: kein Sound" ist damit abgelöst. Ursprünglicher Wortlaut: Heute antwortet sie nur bei schwachem Akku.
   Neu: Quittungston wenn eine Figur erkannt wurde, tieferer Ablehnungston bei unbekannter Figur, Ton beim
   Start („Box ist bereit“). Bewusst nicht dabei: WLAN weg, Update läuft, allgemeine Fehler — die bleiben
   im Handy. Ohne Image auslieferbar. Vorlage: `warning_tone()` in `core/services/battery_service.py:46`
@@ -90,11 +94,23 @@ Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`).
 
 - [ ] **PIN-Eingabe in den Einstellungen wie in der Einrichtung.** Die Einrichtung zeigt vier einzelne Ziffernfelder, die Einstellungen ein normales Textfeld. Gleiches Aussehen an beiden Stellen (PO, 2026-12-18; Verhalten ist schon gleich: genau vier Ziffern)
 - [ ] **Design-System: Umbau läuft.** Grundlage sind der [UX-/UI-Audit vom 2026-12-16](docs/fuer-entwickler/ux-audit-2026-12-16.md) (sechs Prüfer, 30 Screenshots, Kernzahl: 146 von 171 Knöpfen bauten eine eigene Variante in 99 Klassenketten) und der [Plan](docs/fuer-entwickler/plan-design-system.md). Stand nach 0.5.0: Farb-Tokens, `Button`, `Segmented`, `Card`, Fokus- und Bewegungsregeln stehen und sind in [`UI-GUIDELINES.md`](docs/fuer-entwickler/UI-GUIDELINES.md) festgehalten; Figuren-Seite und Einstellungen sind migriert.
+  **Nacht vom 2026-12-18 (`refactor/design-system-pages`):** Das Prüfnetz hatte ein Loch, das erst beim Benutzen auffiel — `tools/ui-inventory.mjs` suchte die Reiter der Bibliothek als `button`, seit dem `Segmented`-Umbau sind sie aber ein `radiogroup`. Es schaltete also nie um und nahm den Ordner-Reiter viermal unter vier Namen auf; Radio, Podcasts und Playlisten hatten überhaupt kein Netz, während der Vergleich „keine Regression" meldete. Behoben, mit Abbruch, wenn sich ein Reiter nicht auswählen lässt: unterscheidbare Bedienelemente 72 → 144 bei unveränderter App.
+  Danach migriert, jede Datei vollständig: Systemseite, Fehlerseite, alle vier Bibliotheks-Reiter und die Bibliotheks-Seite. Handgebaute Knopfflächen 120 → 83 (Wächter `check-button-usage.mjs`), Klickziele unter 24 px 10 → 0, im Vorher-Nachher-Vergleich kein Bedienelement verschwunden oder gesperrt. Vier Arten bleiben bewusst von Hand (Zeilen, Pillen mit Auswahlzustand, Symbolflächen in Zeilen, Knöpfe mit DOM-Referenz) — festgehalten in `UI-GUIDELINES.md` 1.5a. **Offen fürs Auge:** die Bildschirmfotos aus demselben Lauf hat niemand angesehen; der Vergleich prüft Vorhandensein und Größe, nicht Aussehen.
+
   Restweg:
-  - Die übrigen Seiten datei-vollständig migrieren (halb migriert ist schlimmer als gar nicht — dann leben zwei Knopf-Systeme nebeneinander)
-  - Prüfnetz-Abdeckung über 80 % halten, bevor weiter migriert wird (gemessen: in allen bisherigen Aufnahmen zusammen nur 45 von 183 Bedienelementen sichtbar)
+  - Startseite (Player) migrieren — bewusst ausgelassen, weil sie das Herz des Produkts ist und eine stille Abweichung dort zuerst dem PO auffällt
+  - Einrichtungs-Assistent (noch 5 handgebaute Flächen) und die verbleibenden 26 Dateien aus dem Wächter-Bericht
   - Farb- und Schriftentscheidung: wartet auf den PO. Die Bausteine nehmen Tokens entgegen, die Werte sind davon unabhängig
   - Style-Guide (wie es aussieht) und Design-Prinzipien (warum, und woran man Entscheidungen misst)
+  - **Befunde der drei UI-Reviewer vom 2026-12-19** (Layout/Geometrie, Formulare/Rückmeldung, Motion), alle älter als die Migration und deshalb bewusst nicht in derselben Nacht gefixt:
+    - *Platzhalter statt Beschriftung* in allen vier Bibliotheks-Reitern (Sendername und -adresse, Podcastname und Feed, Playlistname, Pfad und Anzeigename, Ordnername). Dauerhafte Labels plus `aria-describedby` am Fehlertext. Trifft vier frisch migrierte Dateien — eigene Welle.
+    - *Fehlerbänder ohne Live-Region und mit Selbstlöschung*: das rote Band der Bibliothek (trägt blockierende Formularfehler aus den Reitern und löscht sich nach 5 s) und die Meldungszeile der Systemseite (immer blau, auch bei „fehlgeschlagen"). `role="status"`, Ton nach Art der Meldung, blockierende Fehler zusätzlich am Feld.
+    - *Wartezustand beim Einspielen einer Sicherung* — deckt sich mit dem Punkt unter „Updates"; der Knopf bleibt heute aktiv, ein Doppelklick spielt zweimal ein.
+    - *Upload-Balken ohne `role="progressbar"`* und ohne Prozentzahl; bei Fehlschlag bricht die ganze Schleife ab, ohne zu sagen, welche Dateien durchkamen.
+    - *Audio-Ausgang im Assistenten* sieht aus wie Optionsfelder, ist aber eine Knopfliste ohne Gruppensemantik und ohne Pfeiltasten.
+    - *Rastersprünge*: `gap-2.5` (10 px) in allen vier Reitern und der Hardware-Karte, `py-1.5` (6 px) in Titel- und Eingabezeilen, `text-[10px]` ohne Token. Systemisch, nicht auf die zehn migrierten Dateien beschränkt.
+    - *Zwei Ausrichtungen untereinander* auf der Systemseite: „Systeminformationen" setzt die Werte links, „Hardware" direkt darunter rechts; dazu fehlt der Info-Tabelle ein Spaltenabstand.
+    - *Kleinteile*: Titelzeile im Ordner-Reiter ohne `min-h-11` (die Episodenzeile daneben hat es), Zeilen ohne Hover-Zustand in drei von vier Reitern, `tabular-nums` fehlt bei den Podcast-Zeiten, die Knöpfe im Update-Vollbild sind noch handgeschrieben, `Card` verrechnet die Beschreibung per negativer Marge gegen den Titel.
   - Aus dem Audit abgeleitete Verbesserungen, nach Wirkung geordnet
 
 ## Danach
@@ -123,7 +139,7 @@ Neu aufgesetzte Boxen und neue Images bekommen 700 (`fix/single-database-path`).
 
 ## Technische Schulden
 
-- [ ] Testton im Audio-Schritt über MPD statt über `aplay` abspielen. Heute greift `POST /api/setup/test-audio` direkt auf die Karte zu (`core/routers/setup.py:439`) und scheitert mit „Device or resource busy", solange MPD sie hält (am Pi 3B+ gesehen, 2026-12-11). Der zweite Versuch klappt, weil MPD inzwischen pausiert hat — für Eltern sieht das nach einem defekten Ausgang aus.
+- [ ] **Mischer für kurze Töne auf allen Boxen, nicht nur auf denen mit I2S-Verstärker.** Der ursprüngliche Vorschlag hieß „Testton über MPD statt über `aplay`"; die Annahme dahinter stimmt so nicht (geprüft 2026-12-18). MPD spielt immer nur eine Sache — ein Ton über MPD würde das Hörspiel unterbrechen statt daneben zu klingen, und genau das wäre bei Quittungs- und Ablehnungston falsch. Die eigentliche Ursache ist der fehlende Mischer: `system/audio-keepalive.sh` legt `/etc/asound.conf` mit `dmix` **nur** an, wenn ein `hifiberry`-Overlay aktiv ist. Auf einer Box am 3,5-mm-Klinkenausgang gibt es genau einen Tonkanal, und den hält MPD. Weg: dmix auch ohne I2S-Overlay einrichten — dann mischen Töne über die Musik und die Tonprobe klappt auch während der Wiedergabe. **Zuerst messen, dann bauen:** Eingriff in die Audio-Konfiguration einer laufenden Box, und die Testbox hat keine Tonausgabe. Zwischenlösung gebaut (`feat/box-sounds`): Die Tonprobe sagt jetzt „Die Box spielt gerade", statt einen Defekt vorzutäuschen, und ein Quittungston, der nicht mischen kann, entfällt lautlos.
 - [ ] Hardware-Watchdog mit systemd-Anbindung. Deckt den Fall ab, dass die Box gar nicht mehr durchbootet — abgegrenzt vom Rollback in der Welle oben, der den Fall „Dienst startet nach dem Update nicht" behandelt
 - [ ] Eigene Eingabe-Schicht für Gesten, Tasten und Karten
 - [ ] Ein zentrales Verzeichnis aller Konfigurationsschlüssel

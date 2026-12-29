@@ -2,7 +2,7 @@
 	import { t } from '$lib/i18n';
 	import { ApiError, setupApi, systemApi, config, buttonsApi, cards, type HardwareDetection, type WifiStatus, type SystemInfoData, type ContentType } from '$lib/api';
 	import { goto } from '$app/navigation';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, setContext } from 'svelte';
 	import HealthBanner from '$lib/components/HealthBanner.svelte';
 	import { isBackendOffline } from '$lib/stores/health.svelte';
 	import HardwareStep from '$lib/components/setup/HardwareStep.svelte';
@@ -286,6 +286,42 @@
 		} catch { existingCardCount = 0; }
 	}
 
+	let cancelling = $state(false);
+	// Reported by HardwareDoneStep: once the box is finishing or done, leaving is no longer a way out.
+	let hardwareFinishing = $state(false);
+	let hardwareDone = $state(false);
+
+	// Only the short hardware flow can be left: the first-run wizard has nothing to go back to.
+	async function cancelHardware() {
+		cancelling = true;
+		try {
+			await setupApi.cancelHardware();
+			await goto('/settings');
+		} catch (e) {
+			error = e instanceof ApiError ? e.userMessage : t('setup.cancel_failed');
+			cancelling = false;
+		}
+	}
+
+	// The footer shows it as its last row (WizardFooter reads it from the context). Not while a
+	// scan or test inside a step runs: there the footer's own "Abbrechen" ends that scan first.
+	// The row stays in place (invisible) in those states, so the footer keeps its height.
+	const cancelAction = $derived(
+		mode === 'hardware'
+			? {
+					label: cancelling ? t('setup.cancelling') : t('setup.cancel_hardware'),
+					onclick: cancelHardware,
+					disabled: cancelling,
+					hidden:
+						hardwareFinishing ||
+						hardwareDone ||
+						(currentStep === 'buttons' && ['select', 'scanning', 'testing'].includes(buttonStep)) ||
+						(currentStep === 'card' && cardStep === 'scan'),
+				}
+			: null,
+	);
+	setContext('wizard-cancel', () => cancelAction);
+
 	function onError(msg: string) { error = msg; }
 	function onClearError() { error = ''; }
 </script>
@@ -321,7 +357,7 @@
 				disabled={!clickable}
 			>
 				<div class="w-full h-1.5 rounded-full transition-colors {isActive ? 'bg-primary' : isCompleted ? 'bg-primary/60' : 'bg-surface-lighter'}"></div>
-				<span class="text-[10px] transition-colors {isActive ? 'text-primary font-medium' : clickable ? 'text-text-muted hover:text-text' : 'text-text-muted'}">{STEP_LABELS[step]()}</span>
+				<span class="text-2xs transition-colors {isActive ? 'text-primary font-medium' : clickable ? 'text-text-muted hover:text-text' : 'text-text-muted'}">{STEP_LABELS[step]()}</span>
 			</button>
 		{/each}
 	</div>
@@ -451,7 +487,7 @@
 			/>
 		{:else if currentStep === 'complete'}
 			{#if mode === 'hardware'}
-				<HardwareDoneStep />
+				<HardwareDoneStep bind:finishing={hardwareFinishing} bind:done={hardwareDone} {error} />
 			{:else}
 			<CompleteStep
 				{hardware}

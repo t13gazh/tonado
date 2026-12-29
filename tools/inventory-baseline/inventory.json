@@ -46,7 +46,7 @@
 			"role": "",
 			"disabled": false,
 			"w": 281,
-			"h": 8
+			"h": 44
 		},
 		{
 			"kind": "a",
@@ -95,56 +95,32 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
@@ -155,28 +131,12 @@
 			"h": 44
 		},
 		{
-			"kind": "button",
-			"label": "Abspielen",
+			"kind": "select",
+			"label": "A–Z Neu zuerst Spieldauer",
 			"role": "",
 			"disabled": false,
-			"w": 40,
-			"h": 40
-		},
-		{
-			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
-			"role": "",
-			"disabled": false,
-			"w": 200,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "",
-			"role": "",
-			"disabled": false,
-			"w": 24,
-			"h": 24
+			"w": 109,
+			"h": 44
 		},
 		{
 			"kind": "button",
@@ -273,56 +233,32 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
@@ -333,28 +269,12 @@
 			"h": 44
 		},
 		{
-			"kind": "button",
-			"label": "Abspielen",
+			"kind": "select",
+			"label": "A–Z Neu zuerst Spieldauer",
 			"role": "",
 			"disabled": false,
-			"w": 40,
-			"h": 40
-		},
-		{
-			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
-			"role": "",
-			"disabled": false,
-			"w": 200,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "",
-			"role": "",
-			"disabled": false,
-			"w": 24,
-			"h": 24
+			"w": 109,
+			"h": 44
 		},
 		{
 			"kind": "button",
@@ -405,20 +325,20 @@
 			"h": 24
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Umbenennen",
 			"role": "",
 			"disabled": false,
-			"w": 92,
+			"w": 119,
 			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Hochladen",
 			"role": "",
 			"disabled": false,
-			"w": 101,
-			"h": 28
+			"w": 107,
+			"h": 44
 		},
 		{
 			"kind": "button:button",
@@ -475,63 +395,47 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "+ Neuer Ordner",
+			"label": "+ Sender hinzufügen",
 			"role": "",
 			"disabled": false,
-			"w": 133,
+			"w": 165,
+			"h": 44
+		},
+		{
+			"kind": "select",
+			"label": "A–Z Neu zuerst",
+			"role": "",
+			"disabled": false,
+			"w": 109,
 			"h": 44
 		},
 		{
@@ -544,7 +448,7 @@
 		},
 		{
 			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
+			"label": "Deutschlandfunk Kultur Radio",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -562,13 +466,13 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Hoerspiele 0 Titel",
+			"label": "Die Maus (WDR) Kindersender",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -586,13 +490,85 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Kinderlieder 0 Titel",
+			"label": "Kinderradio Eigener Sender",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "N-JOY Radio",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "NDR 2 Radio",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "SWR2 Radio",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -653,63 +629,47 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "+ Neuer Ordner",
+			"label": "+ Sender hinzufügen",
 			"role": "",
 			"disabled": false,
-			"w": 133,
+			"w": 165,
+			"h": 44
+		},
+		{
+			"kind": "select",
+			"label": "A–Z Neu zuerst",
+			"role": "",
+			"disabled": false,
+			"w": 109,
 			"h": 44
 		},
 		{
@@ -722,7 +682,7 @@
 		},
 		{
 			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
+			"label": "Deutschlandfunk Kultur Radio",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -740,13 +700,13 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Hoerspiele 0 Titel",
+			"label": "Die Maus (WDR) Kindersender",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -764,13 +724,13 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Kinderlieder 0 Titel",
+			"label": "Kinderradio Eigener Sender",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -786,23 +746,79 @@
 		},
 		{
 			"kind": "button",
-			"label": "Umbenennen",
+			"label": "Abspielen",
 			"role": "",
 			"disabled": false,
-			"w": 92,
-			"h": 44
+			"w": 40,
+			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Hochladen",
+			"label": "N-JOY Radio",
 			"role": "",
 			"disabled": false,
-			"w": 101,
-			"h": 28
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "NDR 2 Radio",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "SWR2 Radio",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
 		},
 		{
 			"kind": "button:button",
-			"label": "Ordner löschen",
+			"label": "Sender löschen",
 			"role": "",
 			"disabled": false,
 			"w": 107,
@@ -855,63 +871,47 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "+ Neuer Ordner",
+			"label": "+ Podcast hinzufügen",
 			"role": "",
 			"disabled": false,
-			"w": 133,
+			"w": 171,
+			"h": 44
+		},
+		{
+			"kind": "select",
+			"label": "A–Z Neu zuerst Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 109,
 			"h": 44
 		},
 		{
@@ -924,7 +924,7 @@
 		},
 		{
 			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
+			"label": "Anna und die wilden Tiere 50 Folgen",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -942,13 +942,13 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Hoerspiele 0 Titel",
+			"label": "Betthupferl 50 Folgen",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -966,13 +966,85 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Kinderlieder 0 Titel",
+			"label": "CheckPod — Checker Tobi 50 Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Die Maus zum Hören 33 Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Do Re Mikro 50 Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Lachlabor 50 Folgen",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -1033,63 +1105,47 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "+ Neuer Ordner",
+			"label": "+ Podcast hinzufügen",
 			"role": "",
 			"disabled": false,
-			"w": 133,
+			"w": 171,
+			"h": 44
+		},
+		{
+			"kind": "select",
+			"label": "A–Z Neu zuerst Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 109,
 			"h": 44
 		},
 		{
@@ -1102,7 +1158,7 @@
 		},
 		{
 			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
+			"label": "Anna und die wilden Tiere 50 Folgen",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -1120,13 +1176,13 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Hoerspiele 0 Titel",
+			"label": "Betthupferl 50 Folgen",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -1144,13 +1200,13 @@
 			"kind": "button",
 			"label": "Abspielen",
 			"role": "",
-			"disabled": true,
+			"disabled": false,
 			"w": 40,
 			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Kinderlieder 0 Titel",
+			"label": "CheckPod — Checker Tobi 50 Folgen",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -1166,26 +1222,482 @@
 		},
 		{
 			"kind": "button",
-			"label": "Umbenennen",
+			"label": "Abspielen",
 			"role": "",
 			"disabled": false,
-			"w": 92,
-			"h": 44
+			"w": 40,
+			"h": 40
 		},
 		{
 			"kind": "button",
-			"label": "Hochladen",
+			"label": "Die Maus zum Hören 33 Folgen",
 			"role": "",
 			"disabled": false,
-			"w": 101,
-			"h": 28
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Do Re Mikro 50 Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "Abspielen",
+			"role": "",
+			"disabled": false,
+			"w": 40,
+			"h": 40
+		},
+		{
+			"kind": "button",
+			"label": "Lachlabor 50 Folgen",
+			"role": "",
+			"disabled": false,
+			"w": 200,
+			"h": 36
+		},
+		{
+			"kind": "button",
+			"label": "",
+			"role": "",
+			"disabled": false,
+			"w": 24,
+			"h": 24
+		},
+		{
+			"kind": "button",
+			"label": "D Das Lachlabor beim Tag der offenen Tür",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 56
+		},
+		{
+			"kind": "button",
+			"label": "D Das Lachlabor kommt an eure Schule – B",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann Regen ein Kaminfeuer durch den Sc",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann ein Tier durch einen Menschenpups",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wenn alle Menschen Hände halten, könne",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man sich im Achterbahn-Looping se",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann eine Motte ein ganzes T-Shirt fre",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "J Judo, Tischtennis, Skispringen – welch",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Werden Fische auch mal seekrank? 26.09",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Welcher Dinosaurier hat am lautesten g",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kaktus gegen Igel gegen Nadel - Wer st",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann der schnellste Mensch der Welt ge",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "B Bekommen Hunde vom Schwanzwedeln auch ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "S Sind Hyänen kitzlig? 21.11.2026 · 27 M",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "D Das Lachlabor: Ab jetzt immer zuerst a",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Was wäre, wenn wir überall Kugelgelenk",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man Nasenblut spenden? 19.09.2026",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "S Sind Vögel am Morgen auch mal müde? 18",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wird ein giftiges Tier noch giftiger, ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man mit Pfefferspray von der Poli",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wird die Erde immer schwerer, wenn wir",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "S Schmeckt die Milch von Koalabär-Mamas ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "H Haben Katzen unterschiedliche Pfotenab",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Was wäre, wenn unser Herz im Kopf oder",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man ein Parfüm aus dem Duft der E",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "M Müssen auch mal Krokodile zum Zahnarzt",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "I In wie vielen Tagen schafft man es, al",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "H Heilen gebrochene Knochen im Weltall s",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "U Unterhose oder Regenschirm – was kann ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wie weit muss man ein Ei über einen La",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "I Ist schon mal jemand ins Gefängnis ein",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man mit einem Bienenstachel ein T",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "S Schluckauf auf Befehl - geht das? 08.0",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Was passiert, wenn man Autoreifen mit ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "I Isst man auch mal in der Antarktis ein",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wenn die Finger in der Badewanne schru",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man unter Wasser Musik machen? 05",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man einen Pilz als Regenschirm be",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "S Sind Schnecken mit Haus schneller als ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "F Findet ein blindes Huhn wirklich mal e",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "H Hört man in einem Überschallflugzeug ü",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wenn viele Vögel im Kreis fliegen, kan",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wächst man im Sommer schneller als im ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "S Schlecken Hunde uns ab, weil sie wisse",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man sich an einer Flugzeugturbine",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "G Gibt es eigentlich gerade Bananen? 22.",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man in einem Haus aus Legosteinen",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "W Wenn im Meer ein Blitz einschlägt, war",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "K Kann man in einer Seifenblase Gegenstä",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
+		},
+		{
+			"kind": "button",
+			"label": "L Lebt eine Eintagsfliege auch mal drei ",
+			"role": "",
+			"disabled": false,
+			"w": 334,
+			"h": 57
 		},
 		{
 			"kind": "button:button",
-			"label": "Ordner löschen",
+			"label": "Podcast löschen",
 			"role": "",
 			"disabled": false,
-			"w": 107,
+			"w": 111,
 			"h": 44
 		},
 		{
@@ -1235,88 +1747,48 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
+			"label": "+ Neue Playlist",
+			"role": "",
 			"disabled": false,
-			"w": 70,
+			"w": 128,
 			"h": 44
 		},
 		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
+			"kind": "select",
+			"label": "A–Z Neu zuerst Spieldauer",
+			"role": "",
 			"disabled": false,
-			"w": 70,
+			"w": 109,
 			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "+ Neuer Ordner",
-			"role": "",
-			"disabled": false,
-			"w": 133,
-			"h": 44
-		},
-		{
-			"kind": "button",
-			"label": "Abspielen",
-			"role": "",
-			"disabled": false,
-			"w": 40,
-			"h": 40
-		},
-		{
-			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
-			"role": "",
-			"disabled": false,
-			"w": 200,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "",
-			"role": "",
-			"disabled": false,
-			"w": 24,
-			"h": 24
 		},
 		{
 			"kind": "button",
@@ -1328,31 +1800,7 @@
 		},
 		{
 			"kind": "button",
-			"label": "Hoerspiele 0 Titel",
-			"role": "",
-			"disabled": false,
-			"w": 200,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "",
-			"role": "",
-			"disabled": false,
-			"w": 24,
-			"h": 24
-		},
-		{
-			"kind": "button",
-			"label": "Abspielen",
-			"role": "",
-			"disabled": true,
-			"w": 40,
-			"h": 40
-		},
-		{
-			"kind": "button",
-			"label": "Kinderlieder 0 Titel",
+			"label": "Einschlafen 0 Einträge",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -1413,88 +1861,48 @@
 			"label": "Ordner",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Radio",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Podcasts",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
 			"label": "Playlisten",
 			"role": "radio",
 			"disabled": false,
-			"w": 88,
-			"h": 44
+			"w": 90,
+			"h": 54
 		},
 		{
 			"kind": "button:button",
-			"label": "A–Z",
-			"role": "radio",
+			"label": "+ Neue Playlist",
+			"role": "",
 			"disabled": false,
-			"w": 70,
+			"w": 128,
 			"h": 44
 		},
 		{
-			"kind": "button:button",
-			"label": "Neu zuerst",
-			"role": "radio",
+			"kind": "select",
+			"label": "A–Z Neu zuerst Spieldauer",
+			"role": "",
 			"disabled": false,
-			"w": 70,
+			"w": 109,
 			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "Spieldauer",
-			"role": "radio",
-			"disabled": false,
-			"w": 70,
-			"h": 44
-		},
-		{
-			"kind": "button:button",
-			"label": "+ Neuer Ordner",
-			"role": "",
-			"disabled": false,
-			"w": 133,
-			"h": 44
-		},
-		{
-			"kind": "button",
-			"label": "Abspielen",
-			"role": "",
-			"disabled": false,
-			"w": 40,
-			"h": 40
-		},
-		{
-			"kind": "button",
-			"label": "asdasd 1 Titel · 1:28",
-			"role": "",
-			"disabled": false,
-			"w": 200,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "",
-			"role": "",
-			"disabled": false,
-			"w": 24,
-			"h": 24
 		},
 		{
 			"kind": "button",
@@ -1506,7 +1914,7 @@
 		},
 		{
 			"kind": "button",
-			"label": "Hoerspiele 0 Titel",
+			"label": "Einschlafen 0 Einträge",
 			"role": "",
 			"disabled": false,
 			"w": 200,
@@ -1521,48 +1929,24 @@
 			"h": 24
 		},
 		{
-			"kind": "button",
-			"label": "Abspielen",
-			"role": "",
-			"disabled": true,
-			"w": 40,
-			"h": 40
-		},
-		{
-			"kind": "button",
-			"label": "Kinderlieder 0 Titel",
-			"role": "",
-			"disabled": false,
-			"w": 200,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "",
-			"role": "",
-			"disabled": false,
-			"w": 24,
-			"h": 24
-		},
-		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Umbenennen",
 			"role": "",
 			"disabled": false,
-			"w": 92,
+			"w": 119,
 			"h": 44
 		},
 		{
-			"kind": "button",
-			"label": "Hochladen",
+			"kind": "button:button",
+			"label": "+ Eintrag hinzufügen",
 			"role": "",
 			"disabled": false,
-			"w": 101,
-			"h": 28
+			"w": 139,
+			"h": 44
 		},
 		{
 			"kind": "button:button",
-			"label": "Ordner löschen",
+			"label": "Playlist löschen",
 			"role": "",
 			"disabled": false,
 			"w": 107,
@@ -1690,7 +2074,7 @@
 			"role": "",
 			"disabled": false,
 			"w": 350,
-			"h": 41
+			"h": 42
 		},
 		{
 			"kind": "button",
@@ -1731,22 +2115,6 @@
 			"disabled": false,
 			"w": 121,
 			"h": 28
-		},
-		{
-			"kind": "button",
-			"label": "asdasd 1 Titel",
-			"role": "",
-			"disabled": false,
-			"w": 314,
-			"h": 36
-		},
-		{
-			"kind": "button",
-			"label": "Titel anzeigen",
-			"role": "",
-			"disabled": false,
-			"w": 32,
-			"h": 32
 		},
 		{
 			"kind": "button",
@@ -1943,8 +2311,8 @@
 			"label": "Minuten",
 			"role": "",
 			"disabled": false,
-			"w": 80,
-			"h": 37
+			"w": 240,
+			"h": 44
 		},
 		{
 			"kind": "button:button",
@@ -2001,8 +2369,8 @@
 			"label": "Minuten",
 			"role": "",
 			"disabled": false,
-			"w": 80,
-			"h": 37
+			"w": 240,
+			"h": 44
 		},
 		{
 			"kind": "button:button",
@@ -2014,26 +2382,26 @@
 		},
 		{
 			"kind": "input:range",
-			"label": "",
+			"label": "Maximale Lautstärke",
 			"role": "",
 			"disabled": false,
-			"w": 278,
-			"h": 8
+			"w": 282,
+			"h": 44
 		},
 		{
 			"kind": "input:range",
-			"label": "",
+			"label": "Lautstärke beim Start",
 			"role": "",
 			"disabled": false,
-			"w": 278,
-			"h": 8
+			"w": 282,
+			"h": 44
 		},
 		{
 			"kind": "button:button",
 			"label": "Musik pausieren",
 			"role": "radio",
 			"disabled": false,
-			"w": 158,
+			"w": 160,
 			"h": 44
 		},
 		{
@@ -2041,7 +2409,7 @@
 			"label": "Musik weiterspielen",
 			"role": "radio",
 			"disabled": false,
-			"w": 158,
+			"w": 160,
 			"h": 44
 		},
 		{
@@ -2057,7 +2425,7 @@
 			"label": "Sanft",
 			"role": "radio",
 			"disabled": false,
-			"w": 106,
+			"w": 107,
 			"h": 44
 		},
 		{
@@ -2065,7 +2433,7 @@
 			"label": "Normal",
 			"role": "radio",
 			"disabled": false,
-			"w": 106,
+			"w": 107,
 			"h": 44
 		},
 		{
@@ -2073,7 +2441,7 @@
 			"label": "Wild",
 			"role": "radio",
 			"disabled": false,
-			"w": 106,
+			"w": 107,
 			"h": 44
 		},
 		{
@@ -2097,7 +2465,7 @@
 			"label": "QR-Code drucken",
 			"role": "",
 			"disabled": false,
-			"w": 298,
+			"w": 302,
 			"h": 44
 		},
 		{
@@ -2105,7 +2473,7 @@
 			"label": "2 Min.",
 			"role": "radio",
 			"disabled": false,
-			"w": 79,
+			"w": 80,
 			"h": 44
 		},
 		{
@@ -2113,7 +2481,7 @@
 			"label": "5 Min.",
 			"role": "radio",
 			"disabled": false,
-			"w": 79,
+			"w": 80,
 			"h": 44
 		},
 		{
@@ -2121,7 +2489,7 @@
 			"label": "10 Min.",
 			"role": "radio",
 			"disabled": false,
-			"w": 79,
+			"w": 80,
 			"h": 44
 		},
 		{
@@ -2129,7 +2497,7 @@
 			"label": "20 Min.",
 			"role": "radio",
 			"disabled": false,
-			"w": 79,
+			"w": 80,
 			"h": 44
 		},
 		{
@@ -2137,7 +2505,7 @@
 			"label": "Eltern-PIN",
 			"role": "",
 			"disabled": false,
-			"w": 188,
+			"w": 115,
 			"h": 44
 		},
 		{
@@ -2153,7 +2521,7 @@
 			"label": "PIN entfernen",
 			"role": "",
 			"disabled": false,
-			"w": 94,
+			"w": 121,
 			"h": 44
 		},
 		{
@@ -2199,60 +2567,68 @@
 			"h": 36
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Nach Updates suchen",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Backup herunterladen",
 			"role": "",
 			"disabled": false,
-			"w": 157,
-			"h": 60
+			"w": 159,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
+			"label": "Backup wiederherstellen",
+			"role": "",
+			"disabled": false,
+			"w": 159,
+			"h": 44
 		},
 		{
 			"kind": "a",
 			"label": "Zu Sicherheit & Anmeldung",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Kalibrierung starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Programm neu starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Box neu starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Box ausschalten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
 			"kind": "a",
@@ -2289,12 +2665,12 @@
 	],
 	"14-fehlerseite": [
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Zurück",
 			"role": "",
 			"disabled": false,
-			"w": 76,
-			"h": 40
+			"w": 78,
+			"h": 44
 		},
 		{
 			"kind": "a",
@@ -2302,7 +2678,7 @@
 			"role": "",
 			"disabled": false,
 			"w": 117,
-			"h": 40
+			"h": 44
 		},
 		{
 			"kind": "a",
@@ -2347,60 +2723,68 @@
 			"h": 36
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Nach Updates suchen",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Backup herunterladen",
 			"role": "",
 			"disabled": false,
-			"w": 157,
-			"h": 60
+			"w": 159,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
+			"label": "Backup wiederherstellen",
+			"role": "",
+			"disabled": false,
+			"w": 159,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
 			"label": "Hardware neu einrichten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Kalibrierung starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Programm neu starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Box neu starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Box ausschalten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
 			"kind": "a",
@@ -2445,35 +2829,43 @@
 			"h": 36
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Nach Updates suchen",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Backup herunterladen",
 			"role": "",
 			"disabled": false,
-			"w": 157,
-			"h": 60
+			"w": 159,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
+			"label": "Backup wiederherstellen",
+			"role": "",
+			"disabled": false,
+			"w": 159,
+			"h": 44
+		},
+		{
+			"kind": "button:button",
 			"label": "Hardware neu einrichten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
 			"kind": "button",
 			"label": "Kalibrierung starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
+			"w": 326,
 			"h": 40
 		},
 		{
@@ -2481,32 +2873,32 @@
 			"label": "Abbrechen",
 			"role": "",
 			"disabled": false,
-			"w": 322,
+			"w": 326,
 			"h": 40
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Programm neu starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Box neu starten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
-			"kind": "button",
+			"kind": "button:button",
 			"label": "Box ausschalten",
 			"role": "",
 			"disabled": false,
-			"w": 322,
-			"h": 40
+			"w": 326,
+			"h": 44
 		},
 		{
 			"kind": "a",

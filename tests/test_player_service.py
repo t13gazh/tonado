@@ -353,3 +353,89 @@ async def test_reconnect_backs_off_instead_of_logging_every_second(
     gaps = [b - a for a, b in zip(client.connect_times[1:], client.connect_times[2:])]
     assert len(gaps) >= 2, f"too few retries to judge backoff: {client.connect_times}"
     assert gaps[-1] > gaps[0] * 2, f"backoff not growing: {gaps}"
+
+
+@pytest.mark.asyncio
+async def test_startup_volume_applied_when_mpd_connects_late(event_bus: EventBus, fast_backoff):
+    """MPD not reachable at boot: the power-on volume must still arrive, once."""
+    client = FlakyMPDClient(fail_on={1}, drops=0)
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    assert svc._connected is False
+    await svc.set_startup_volume(19)
+    for _ in range(100):
+        await asyncio.sleep(0.02)
+        if svc._connected and svc.state.volume == 19:
+            break
+    assert svc.state.volume == 19
+    assert svc._pending_startup_volume is None
+    await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_startup_volume_not_reapplied_after_later_reconnect(event_bus: EventBus, fast_backoff):
+    """A user's volume must survive an MPD restart: the startup value is one-shot."""
+    client = FlakyMPDClient(drops=1)
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    await svc.set_startup_volume(19)
+    await svc.set_volume(40)
+    for _ in range(100):
+        await asyncio.sleep(0.02)
+        if client.connect_calls >= 2 and svc._connected:
+            break
+    assert svc.state.volume == 40
+    await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_volume_limit_is_never_exceeded_even_briefly(player: PlayerService):
+    """The cap is applied BEFORE MPD hears the value, not corrected afterwards."""
+    sent: list[int] = []
+    original = player._client.setvol
+
+    async def spy(v):
+        sent.append(v)
+        return await original(v)
+
+    player._client.setvol = spy
+    await player.set_volume_limit(86)
+    await player.set_volume(95)
+    assert sent == [86]
+    assert player.state.volume == 86
+
+
+@pytest.mark.asyncio
+async def test_lowering_the_limit_lowers_a_louder_volume_at_once(player: PlayerService):
+    await player.set_volume(95)
+    await player.set_volume_limit(60)
+    assert player.state.volume == 60
+
+
+@pytest.mark.asyncio
+async def test_mpd_restored_volume_above_limit_is_capped_on_connect(event_bus: EventBus, fast_backoff):
+    """MPD can come up with a volume of its own (restored state, default 100)."""
+    client = FlakyMPDClient(fail_on={1}, drops=0)
+    client._volume = 100
+    svc = PlayerService(event_bus=event_bus)
+    svc._client = client
+    await svc.start()
+    await svc.set_volume_limit(86)
+    for _ in range(100):
+        await asyncio.sleep(0.02)
+        if svc._connected and svc.state.volume <= 86:
+            break
+    assert svc.state.volume == 86
+    await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_volume_limit_is_part_of_the_published_state(player: PlayerService):
+    """The app stops its slider at this value, live, over the existing state channel."""
+    assert player.state.to_dict()["volume_limit"] == 100
+    await player.set_volume_limit(86)
+    assert player.state.to_dict()["volume_limit"] == 86
+    await player.set_volume_limit(None)
+    assert player.state.to_dict()["volume_limit"] == 100

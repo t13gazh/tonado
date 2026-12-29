@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
+	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
+	import InlineError from '$lib/components/InlineError.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import { library, playlistsApi, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
+	import { library, playlistsApi, ApiError, type MediaFolder, type PlaylistSummary, type PlaylistDetail } from '$lib/api';
 	import { formatDuration, parseTrackName } from '$lib/utils';
 	import { canManageLibrary, isParentPinSet } from '$lib/stores/auth.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
@@ -86,6 +89,7 @@
 
 	let showNewPlaylist = $state(false);
 	let newPlaylistName = $state('');
+	let newPlaylistError = $state('');
 	let expandedPlaylist = $state<PlaylistDetail | null>(null);
 	let showAddItem = $state(false);
 	let newItemPath = $state('');
@@ -94,6 +98,7 @@
 	// Rename state
 	let renamingId = $state<number | null>(null);
 	let renameValue = $state('');
+	let renameError = $state('');
 	let renameInput = $state<HTMLInputElement | null>(null);
 
 	// Login sheet state
@@ -122,13 +127,29 @@
 		pendingAction = null;
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function createPlaylist() {
-		if (!newPlaylistName.trim()) return;
+		const trimmed = newPlaylistName.trim();
+		newPlaylistError = '';
+		if (!trimmed) { newPlaylistError = t('library.playlist_name_required'); return; }
+		if (allPlaylists.some((p) => p.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+			newPlaylistError = t('library.playlist_name_duplicate');
+			return;
+		}
 		try {
-			await playlistsApi.create(newPlaylistName.trim());
+			await playlistsApi.create(trimmed);
 			newPlaylistName = ''; showNewPlaylist = false;
 			await onReloadPlaylists();
-		} catch { onError(t('error.create_failed')); }
+		} catch (err) {
+			// 409 kommt von der Box, wenn die Liste hier veraltet ist (zweites
+			// Handy hat den Namen gerade vergeben). "Anlegen fehlgeschlagen"
+			// verschweigt genau den einen Grund, den man beheben kann.
+			newPlaylistError =
+				err instanceof ApiError && err.status === 409
+					? t('library.playlist_name_duplicate')
+					: t('error.create_failed');
+		}
 	}
 
 	async function removePlaylist(id: number, name: string) {
@@ -150,6 +171,7 @@
 	async function startRename(pl: PlaylistSummary) {
 		renamingId = pl.id;
 		renameValue = pl.name;
+		renameError = '';
 		await tick();
 		renameInput?.focus();
 		renameInput?.select();
@@ -158,15 +180,17 @@
 	function cancelRename() {
 		renamingId = null;
 		renameValue = '';
+		renameError = '';
 	}
 
 	async function submitRename(pl: PlaylistSummary) {
 		const trimmed = renameValue.trim();
-		if (!trimmed) { onError(t('library.playlist_name_required')); return; }
+		renameError = '';
+		if (!trimmed) { renameError = t('library.playlist_name_required'); return; }
 		if (trimmed === pl.name) { cancelRename(); return; }
 		// Duplicate check (client side; backend enforces too)
 		if (allPlaylists.some(p => p.id !== pl.id && p.name.trim().toLowerCase() === trimmed.toLowerCase())) {
-			onError(t('library.playlist_name_duplicate'));
+			renameError = t('library.playlist_name_duplicate');
 			return;
 		}
 		const id = pl.id;
@@ -180,7 +204,7 @@
 			await onReloadPlaylists();
 			addToast(t('library.playlist_renamed'), 'success');
 		} catch {
-			onError(t('error.save_failed'));
+			renameError = t('error.save_failed');
 		}
 	}
 
@@ -216,9 +240,11 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showNewPlaylist}
-		<button onclick={() => (showNewPlaylist = false)} class="text-sm text-text-muted">{t('content.close_form')}</button>
+		<Button variant="ghost" onclick={() => { showNewPlaylist = false; newPlaylistError = ''; }}>{t('content.close_form')}</Button>
 	{:else}
-		<button onclick={() => requireAuth(() => { showNewPlaylist = true; })} class="text-sm text-primary font-medium">+ {t('content.playlist_new')}</button>
+		<Button variant="link" onclick={() => requireAuth(() => { showNewPlaylist = true; })}>
+			+ {t('content.playlist_new')}
+		</Button>
 	{/if}
 	<SortSelect
 		label={t('library.sort_label')}
@@ -228,9 +254,18 @@
 	/>
 </div>
 {#if showNewPlaylist}
-	<div class="flex gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newPlaylistName} placeholder={t('content.playlist_name')} class="flex-1 px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" onkeydown={(e) => e.key === 'Enter' && requireAuth(createPlaylist)} />
-		<button onclick={() => requireAuth(createPlaylist)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm">{t('general.save')}</button>
+	<div class="mb-4 p-3 bg-surface-light rounded-xl">
+		<TextField
+			id="new-playlist-name"
+			label={t('content.playlist_name')}
+			bind:value={newPlaylistName}
+			error={newPlaylistError || null}
+			onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && requireAuth(createPlaylist)}
+		>
+			{#snippet action()}
+				<Button onclick={() => requireAuth(createPlaylist)}>{t('general.save')}</Button>
+			{/snippet}
+		</TextField>
 	</div>
 {/if}
 {#if allPlaylists.length === 0}
@@ -244,7 +279,7 @@
 			{@const expanded = expandedPlaylist?.id === pl.id}
 			{@const isRenaming = renamingId === pl.id}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(async () => { await playlistsApi.play(pl.id); goto('/'); }, pl.item_count === 0)}
 					<!--
 					  Top-level playlist row: backend has no dedicated cover field on
@@ -254,6 +289,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt title={pl.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => togglePlaylist(pl.id)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{pl.name}</p>
 						<p class="text-xs text-text-muted">{t('library.entries', { count: pl.item_count })}{pl.duration_seconds ? ` · ${formatDuration(pl.duration_seconds)}` : ''}</p>
@@ -265,7 +301,7 @@
 						<div class="py-2">
 							{#if isRenaming}
 								<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
-									<label class="text-[10px] text-text-muted uppercase tracking-wider" for="rename-input-{pl.id}">{t('library.playlist_rename')}</label>
+									<label class="text-2xs text-text-muted uppercase tracking-wider" for="rename-input-{pl.id}">{t('library.playlist_rename')}</label>
 									<input
 										id="rename-input-{pl.id}"
 										bind:this={renameInput}
@@ -274,42 +310,70 @@
 										type="text"
 										maxlength="100"
 										placeholder={t('content.playlist_name')}
-										class="px-3 py-2 bg-surface-light border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary"
+										aria-invalid={renameError ? 'true' : undefined}
+										aria-describedby={renameError ? `rename-error-${pl.id}` : undefined}
+										class="min-h-11 px-3 py-2 bg-surface-light border rounded-lg text-text text-sm focus:outline-none focus:border-primary {renameError ? 'border-red-500/60' : 'border-surface-lighter'}"
 									/>
+									<InlineError message={renameError} id="rename-error-{pl.id}" />
 									<div class="flex gap-2 justify-end">
-										<button onclick={cancelRename} class="min-h-11 px-3 text-sm text-text-muted">{t('general.cancel')}</button>
-										<button onclick={() => requireAuth(() => submitRename(pl))} disabled={!renameValue.trim()} class="min-h-11 px-4 bg-primary disabled:opacity-30 text-white rounded-lg text-sm">{t('general.save')}</button>
+										<Button variant="ghost" onclick={cancelRename}>{t('general.cancel')}</Button>
+										<Button
+											onclick={() => requireAuth(() => submitRename(pl))}
+											disabled={!renameValue.trim()}
+										>
+											{t('general.save')}
+										</Button>
 									</div>
 								</div>
 							{:else}
-								<button onclick={() => requireAuth(() => startRename(pl))} class="flex items-center gap-1.5 text-xs text-text-muted hover:text-text min-h-11">
+								<Button variant="ghost" size="sm" onclick={() => requireAuth(() => startRename(pl))}>
 									<Icon name="edit" size={14} />
 									{t('library.playlist_rename')}
-								</button>
+								</Button>
 							{/if}
 						</div>
 						<div class="py-2">
 							{#if showAddItem}
 								<div class="flex flex-col gap-2 p-2 bg-surface rounded-lg">
 									{#if folders.length > 0}
-										<p class="text-[10px] text-text-muted uppercase tracking-wider">{t('library.select_folder')}</p>
+										<p class="text-2xs text-text-muted uppercase tracking-wider">{t('library.select_folder')}</p>
 										<div class="flex flex-wrap gap-1">
 											{#each folders as f}
-												<button onclick={() => { newItemPath = f.path; newItemTitle = f.name; }}
+												<!-- A pill with a selected state, which Button
+											     deliberately does not cover (see its note). -->
+											<button onclick={() => { newItemPath = f.path; newItemTitle = f.name; }}
 													class="px-2 py-1 rounded text-xs transition-colors {newItemPath === f.path ? 'bg-primary text-white' : 'bg-surface-lighter text-text-muted hover:text-text'}"
 												>{f.name}</button>
 											{/each}
 										</div>
 									{/if}
-									<input type="text" bind:value={newItemPath} placeholder={t('library.manual_path')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
-									<input type="text" bind:value={newItemTitle} placeholder={t('library.display_name_placeholder')} class="px-2 py-1.5 bg-surface-light border border-surface-lighter rounded text-text text-xs focus:outline-none focus:border-primary" />
+									<TextField
+										id="playlist-item-path-{pl.id}"
+										label={t('library.manual_path')}
+										bind:value={newItemPath}
+									/>
+									<TextField
+										id="playlist-item-title-{pl.id}"
+										label={t('library.display_name_placeholder')}
+										bind:value={newItemTitle}
+									/>
 									<div class="flex gap-2 justify-end">
-										<button onclick={() => (showAddItem = false)} class="text-xs text-text-muted">{t('general.cancel')}</button>
-										<button onclick={() => requireAuth(addPlaylistItem)} disabled={!newItemPath.trim()} class="px-3 py-1 bg-primary disabled:opacity-30 text-white rounded text-xs">{t('general.save')}</button>
+										<Button variant="ghost" size="sm" onclick={() => (showAddItem = false)}>
+											{t('general.cancel')}
+										</Button>
+										<Button
+											size="sm"
+											onclick={() => requireAuth(addPlaylistItem)}
+											disabled={!newItemPath.trim()}
+										>
+											{t('general.save')}
+										</Button>
 									</div>
 								</div>
 							{:else}
-								<button onclick={() => requireAuth(() => { showAddItem = true; })} class="text-xs text-primary font-medium">{t('library.add_entry')}</button>
+								<Button variant="link" size="sm" onclick={() => requireAuth(() => { showAddItem = true; })}>
+									{t('library.add_entry')}
+								</Button>
 							{/if}
 						</div>
 						{#if expandedPlaylist && expandedPlaylist.items.length > 0}
@@ -329,13 +393,18 @@
 										: (item.content_type === 'stream' || item.content_type === 'podcast')
 											? (item.thumbnail_url ?? undefined)
 											: undefined}
-									<div class="flex items-center gap-2 py-1.5 text-xs {i > 0 ? 'border-t border-surface-lighter/50' : ''}">
+									<!-- Kein py hier: der Loesch-Knopf in der Zeile bringt
+									     schon 44 px mit, mit Innenabstand waere die Zeile 60 px
+									     hoch und damit hoeher als jede andere Zeile. -->
+									<div class="flex items-center gap-2 min-h-11 text-xs {i > 0 ? 'border-t border-surface-lighter/50' : ''}">
 										<span class="w-5 text-text-muted text-right tabular-nums">{item.position}</span>
 										<div class="w-8 h-8 flex-shrink-0">
 											<CoverArt src={coverSrc} title={itemTitle} size="sm" />
 										</div>
 										<span class="flex-1 text-text truncate">{itemTitle}</span>
 										{#if item.duration_seconds}<span class="text-text-muted tabular-nums shrink-0">{formatDuration(item.duration_seconds)}</span>{/if}
+										<!-- Icon-only control inside a row: Button's padding
+										     would make it narrower than the 44 px it has now. -->
 										<button onclick={() => requireAuth(() => removePlaylistItem(item.id))} class="p-0.5 text-text-muted/40 hover:text-red-400 min-h-11 min-w-[44px] flex items-center justify-center">
 											<Icon name="x" size={14} />
 										</button>
@@ -346,7 +415,13 @@
 							<p class="text-xs text-text-muted py-1">{t('library.no_entries')}</p>
 						{/if}
 						<div class="mt-2 pt-2 border-t border-surface-lighter">
-							<button onclick={() => requireAuth(() => removePlaylist(pl.id, pl.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_playlist')}</button>
+							<Button
+								variant="ghost-danger"
+								size="sm"
+								onclick={() => requireAuth(() => removePlaylist(pl.id, pl.name))}
+							>
+								{t('library.delete_playlist')}
+							</Button>
 						</div>
 					</div>
 				{/if}

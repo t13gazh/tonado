@@ -34,6 +34,7 @@
 	 *    prop now would only be an unused one.
 	 *  - A `class` prop, matching Button: placement is the caller's job.
 	 */
+	import { getContext } from 'svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 
 	let {
@@ -47,6 +48,15 @@
 		/** The main action on the right; full width when there is no `back`. */
 		primary?: WizardAction;
 	} = $props();
+
+	// Leaving the whole wizard is the same row on every step, so the page hands it over once
+	// (context) instead of 16 footer calls repeating it. Null = nothing to leave right now.
+	// `hidden` keeps the row's space: the footer must not change height while a scan starts or the
+	// box finishes, or the main buttons would slide away under the finger.
+	const getCancel = getContext<(() => (WizardAction & { hidden?: boolean }) | null) | undefined>(
+		'wizard-cancel',
+	);
+	const cancel = $derived(getCancel?.() ?? null);
 </script>
 
 <div class="shrink-0 px-4 py-3 border-t border-surface-lighter bg-surface">
@@ -83,6 +93,13 @@
 						>
 					</div>
 				{/if}
+			</div>
+		{/if}
+		{#if cancel}
+			<div inert={cancel.hidden} aria-hidden={cancel.hidden} class={cancel.hidden ? 'invisible' : ''}>
+				<Button variant="ghost" size="md" full disabled={cancel.disabled} onclick={cancel.onclick}
+					>{cancel.label}</Button
+				>
 			</div>
 		{/if}
 	</div>

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { askConfirm } from '$lib/stores/confirm.svelte';
 	import { t } from '$lib/i18n';
+	import Button from '$lib/components/ui/Button.svelte';
+	import TextField from '$lib/components/ui/TextField.svelte';
 	import SortSelect from '$lib/components/ui/SortSelect.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { streams, player, type RadioStation } from '$lib/api';
@@ -79,6 +81,7 @@
 	let showAddStation = $state(false);
 	let newStationName = $state('');
 	let newStationUrl = $state('');
+	let nameError = $state('');
 	let urlError = $state('');
 	let expandedRadio = $state<number | null>(null);
 
@@ -128,15 +131,22 @@
 		catch { return false; }
 	}
 
+	// Blocking form errors sit at the field they belong to, not in the page's
+	// notice band: the band scrolls away and says nothing about which field.
 	async function addStation() {
+		nameError = '';
 		urlError = '';
-		if (!newStationName.trim() || !newStationUrl.trim()) return;
-		if (!isValidUrl(newStationUrl)) { urlError = t('content.radio_url_invalid'); return; }
+		if (!newStationName.trim()) nameError = t('content.name_required');
+		if (!newStationUrl.trim()) urlError = t('content.url_required');
+		else if (!isValidUrl(newStationUrl)) urlError = t('content.radio_url_invalid');
+		if (nameError || urlError) return;
 		try {
 			await streams.addRadio(newStationName.trim(), newStationUrl.trim());
-			newStationName = ''; newStationUrl = ''; showAddStation = false;
+			newStationName = ''; newStationUrl = ''; nameError = ''; showAddStation = false;
 			await onReloadRadio();
-		} catch { onError(t('error.create_failed')); }
+			// Auch der Fehlschlag der Box bleibt am Formular: es steht offen und
+			// wartet, und das Hinweisband oben loescht sich nach fuenf Sekunden.
+		} catch { nameError = t('error.create_failed'); }
 	}
 
 	async function removeStation(id: number, name: string) {
@@ -157,9 +167,13 @@
 
 <div class="flex items-center justify-between gap-2 mb-3">
 	{#if showAddStation}
-		<button onclick={() => { showAddStation = false; urlError = ''; }} class="text-sm text-text-muted">{t('content.close_form')}</button>
+		<Button variant="ghost" onclick={() => { showAddStation = false; nameError = ''; urlError = ''; }}>
+			{t('content.close_form')}
+		</Button>
 	{:else}
-		<button onclick={() => requireAuth(() => { showAddStation = true; })} class="text-sm text-primary font-medium">+ {t('content.radio_add')}</button>
+		<Button variant="link" onclick={() => requireAuth(() => { showAddStation = true; })}>
+			+ {t('content.radio_add')}
+		</Button>
 	{/if}
 	<SortSelect
 		label={t('library.sort_label')}
@@ -170,10 +184,23 @@
 </div>
 {#if showAddStation}
 	<div class="flex flex-col gap-2 mb-4 p-3 bg-surface-light rounded-xl">
-		<input type="text" bind:value={newStationName} placeholder={t('content.radio_name')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary" />
-		<input type="url" bind:value={newStationUrl} placeholder={t('content.radio_url')} class="px-3 py-2 bg-surface border border-surface-lighter rounded-lg text-text text-sm focus:outline-none focus:border-primary {urlError ? 'border-red-500' : ''}" />
-		{#if urlError}<p class="text-xs text-red-400">{urlError}</p>{/if}
-		<button onclick={() => requireAuth(addStation)} class="px-4 py-2 bg-primary text-white rounded-lg text-sm self-end">{t('general.save')}</button>
+		<TextField
+			id="radio-name"
+			label={t('content.radio_name')}
+			bind:value={newStationName}
+			error={nameError || null}
+		/>
+		<TextField
+			id="radio-url"
+			type="url"
+			label={t('content.radio_url')}
+			hint={t('content.address_hint')}
+			bind:value={newStationUrl}
+			error={urlError || null}
+		/>
+		<div class="self-end">
+			<Button onclick={() => requireAuth(addStation)}>{t('general.save')}</Button>
+		</div>
 	</div>
 {/if}
 {#if stations.length === 0}
@@ -187,7 +214,7 @@
 		{#each sortedStations as station (station.id)}
 			{@const expanded = expandedRadio === station.id}
 			<div class="bg-surface-light rounded-xl overflow-hidden">
-				<div class="flex items-center gap-2.5 p-3">
+				<div class="flex items-center gap-2 p-3 transition-colors hover:bg-surface-lighter/40">
 					{@render playCircle(() => playContent(station.url), false, isNowPlaying(station.url))}
 					<!--
 					  Radio station logo: `logo_url` is populated for preset stations
@@ -198,6 +225,7 @@
 					<div class="w-10 h-10 flex-shrink-0">
 						<CoverArt src={station.logo_url ?? undefined} title={station.name} size="sm" />
 					</div>
+					<!-- A clickable row, not a button: see the note in Button.svelte. -->
 					<button onclick={() => (expandedRadio = expanded ? null : station.id)} class="flex-1 min-w-0 text-left">
 						<p class="text-sm font-medium text-text truncate">{station.name}</p>
 						<p class="text-xs text-text-muted">{station.category === 'kinder' ? t('library.station_kinder') : station.category === 'allgemein' ? t('library.station_general') : t('library.station_custom')}</p>
@@ -206,8 +234,14 @@
 				</div>
 				{#if expanded}
 					<div class="px-3 pb-3 border-t border-surface-lighter">
-						<p class="text-[10px] text-text-muted font-mono py-2 truncate">{station.url}</p>
-						<button onclick={() => requireAuth(() => removeStation(station.id, station.name))} class="text-xs text-red-400 hover:text-red-300">{t('library.delete_station')}</button>
+						<p class="text-2xs text-text-muted font-mono py-2 truncate">{station.url}</p>
+							<Button
+							variant="ghost-danger"
+							size="sm"
+							onclick={() => requireAuth(() => removeStation(station.id, station.name))}
+						>
+							{t('library.delete_station')}
+						</Button>
 					</div>
 				{/if}
 			</div>

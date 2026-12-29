@@ -53,6 +53,20 @@ ab, bevor er zur Bibliothek weitergeht — also eine frische Wegwerf-Datenbank j
 ```bash
 TONADO_DB_PATH=/tmp/blatt.db .venv/Scripts/uvicorn core.main:app --port 8080
 TONADO_APP=http://localhost:5204 node tools/journeys/sheet.mjs
+`audio-test-tone.mjs` prüft die Tonprobe im Audio-Schritt und braucht dieselbe **frische**
+Wegwerf-Datenbank je Lauf, aus demselben Grund: Ein zweiter Lauf startet sonst hinter dem
+Audio-Schritt und meldet „nicht erreichbar", obwohl nichts kaputt ist. Die Antwort der Box wird im
+Browser abgefangen (`page.route`) — „Soundkarte belegt" lässt sich auf einem Entwicklungsrechner
+nicht herstellen, geprüft wird die Oberfläche: dass der Satz der Box ankommt statt einer
+Pauschalmeldung, dass er in einer Live-Region steht, dass er **stehen bleibt** (er verlangt eine
+Handlung), dass die Erfolgsmeldung von selbst geht und dass der Ausblend-Timer des ersten Versuchs
+die Meldung des zweiten nicht wegwischt.
+
+```bash
+TONADO_DB_PATH=/tmp/ton.db .venv/Scripts/uvicorn core.main:app --port 8080
+node tools/journeys/audio-test-tone.mjs
+```
+
 `wizard-footer.mjs` klickt sich durch die Ersteinrichtung und braucht dafuer eine **frische**
 Wegwerf-Datenbank je Lauf: Der Assistent merkt sich seinen Schritt, ein zweiter Lauf startet also
 mitten drin und misst die ersten Schritte nicht mehr.
@@ -78,6 +92,9 @@ Ein Ordner als erstes Argument lässt die Wege zusätzlich ein Bildschirmfoto ab
 | `busy.mjs` | Neustart, Box kommt nicht zurück | Vollbild erklärt den Abbruch, Seite dahinter gesperrt, Rückkehr lädt neu |
 | `library-tabs.mjs` | Reiter der Bibliothek wählen, mit Maus und Tastatur | Die Reiter sind eine Wahlgruppe, jeder mindestens 44 px, Pfeiltasten wechseln, Trefferzahl bleibt sichtbar |
 | `hover-focus.mjs` | Tastaturfokus auf runder Fläche, Zeiger auf gesperrtem Knopf | Die Form bleibt rund, und ein gesperrter Knopf reagiert nicht auf die Maus (ein bedienbarer schon) |
+| `pin-input.mjs` | PIN im Assistenten tippen, dann in den Einstellungen nachsehen — **braucht eine noch nicht eingerichtete Box** (frische Wegwerf-DB) | Die Ziffern verteilen sich von selbst, der Cursor springt in die Wiederholung, die Box hat die PIN hinterher wirklich gespeichert, und beide Stellen zeigen dieselben vier Kästchen |
+| `restore-busy.mjs` | Sicherung einspielen, Box antwortet langsam, dann mit einer Absage — **braucht TONADO_PIN** | Das Vollbild erscheint, sperrt die Seite dahinter und verhindert den zweiten Klick; ein Fehlschlag bleibt stehen, nennt den Grund der Box und hat einen Weg heraus |
+| `recovery-password-copy.mjs` | Notfall-Passwort kopieren, einmal mit und einmal ohne sicheren Kontext — **braucht eine noch nicht eingerichtete Box** | Der Knopf legt das Passwort wirklich in die Zwischenablage (nachgelesen), und auch über einfaches HTTP, wo es `navigator.clipboard` nicht gibt |
 | `health-race.mjs` | Box weg, Abfrage hängt, Eltern tippen „Erneut versuchen“ | Die spät scheiternde alte Abfrage kippt die Anzeige nicht zurück auf „offline“ |
 
 ## Grenze des Aufbaus
@@ -87,3 +104,5 @@ stellt diesen Fall deshalb über ein ausgelöstes Ereignis nach: Das belegt, das
 reagiert, nicht dass der Browser es meldet.
 
 Keiner dieser Wege lief je auf echter Hardware.
+
+`hardware-cancel.mjs` meldet sich selbst an (Experten-PIN `9999`, Eltern-PIN `4711`, Box eingerichtet), öffnet "Hardware neu einrichten" und prüft auf jedem Schritt die Zeile "Einrichtung abbrechen" (Höhe, Lage, Kontrast, unter allen anderen Knöpfen), dazu einen scheiternden Abbruch (Meldung muss stehen) und den echten. Er legt Bilder in `TONADO_SHOTS` ab: **die muss jemand ansehen**, die Zahlen allein hatten den unsichtbaren Knopf nicht gefunden.

@@ -34,6 +34,15 @@
 	};
 </script>
 
+<!--
+  No role here on purpose. The banner strip in the root layout is already a
+  live region, and a role on every banner inside it nests one live region in
+  another, which can read the same sentence twice -- the same mistake the
+  toasts documented and removed (ToastContainer.svelte). Whoever shows a
+  banner outside that strip wraps it in their own region, and that region
+  stays in the DOM so a banner appearing inside it is actually announced
+  (a region inserted together with its text often is not).
+-->
 <div class="health-banner flex items-start gap-2.5 px-3 py-2.5 rounded-xl border text-sm {colors[type]}">
 	<svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
 		<path stroke-linecap="round" stroke-linejoin="round" d={icons[type]} />

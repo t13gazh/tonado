@@ -58,15 +58,18 @@ def test_the_installer_puts_the_configuration_next_to_the_program() -> None:
 
 
 def test_installer_and_unit_hand_the_app_the_same_database() -> None:
+    """Both, because the installer no longer writes a unit of its own: it
+    installs ``system/tonado.service`` and substitutes the service user. The
+    database path therefore comes from that file, and the installer's own
+    CONFIG_DIR has to agree with it — it is the directory the installer
+    creates, moves an old database into and sets the mode on.
+    """
     installer = INSTALL_SH.read_text(encoding="utf-8")
-    db_line = re.search(
-        r"^Environment=TONADO_DB_PATH=(.*)$", installer, re.MULTILINE
+    assert _shell_var(installer, "CONFIG_DIR") == CONFIG_DIR
+    assert "<<SERVICE" not in installer, (
+        "install.sh writes a second unit again — it can name another database"
     )
-    assert db_line, "install.sh no longer sets TONADO_DB_PATH"
-    expanded = db_line.group(1).replace(
-        "$CONFIG_DIR", _shell_var(installer, "CONFIG_DIR")
-    )
-    assert expanded == DB_PATH
+    assert '"$TONADO_DIR/system/tonado.service"' in installer
 
     unit = UNIT.read_text(encoding="utf-8")
     assert f"Environment=TONADO_DB_PATH={DB_PATH}" in unit

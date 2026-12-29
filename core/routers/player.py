@@ -80,7 +80,8 @@ async def previous_track(player: PlayerService = Depends(get_player)) -> dict:
 @router.post("/volume")
 async def set_volume(req: VolumeRequest, player: PlayerService = Depends(get_player)) -> dict:
     await player.set_volume(req.volume)
-    return {"status": "ok", "volume": req.volume}
+    # What is now set, not what was asked for: the maximum volume may have lowered it.
+    return {"status": "ok", "volume": player.state.volume}
 
 
 @router.post("/seek")

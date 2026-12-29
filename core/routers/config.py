@@ -61,6 +61,12 @@ async def set_value(
         logger.warning("Rejected config %s=%r: %s", req.key, req.value, e)
         raise HTTPException(400, "Diese Einstellung konnte nicht gespeichert werden.")
     await svc.set(req.key, normalised)
+    if req.key == "player.max_volume":
+        # A start volume above the limit would be clamped on every boot anyway;
+        # store what actually happens so the app and the box agree.
+        startup = await svc.get("player.startup_volume")
+        if startup is not None and startup > normalised:
+            await svc.set("player.startup_volume", normalised)
     return {"status": "ok", "key": req.key, "value": normalised}
 
 

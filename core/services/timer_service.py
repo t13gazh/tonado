@@ -384,6 +384,8 @@ class TimerService(BaseService):
         """Invalidate cached config values when config changes."""
         if not key or key == "player.max_volume":
             self._max_volume_loaded = False
+            # The player enforces the limit itself, before MPD is told (see PlayerService).
+            await self._player.set_volume_limit(await self._config.get("player.max_volume"))
 
     async def _on_activity(self, **_) -> None:
         self._last_activity = time.monotonic()

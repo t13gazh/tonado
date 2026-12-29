@@ -274,13 +274,19 @@ class SetupWizard(BaseService):
         outputs = profile.audio_outputs or []
         target_mode = self._resolve_audio_mode(device, outputs)
         if target_mode is None:
-            # HDMI/USB/unknown — no config.txt overlay involved.
+            # HDMI/USB/unknown — no config.txt overlay involved. An earlier
+            # pick in this run may still have rewritten it: undo that.
+            await self._revert_pending_overlay(outputs)
             return False
 
         # detect_audio only surfaces a card whose overlay is already live, so
         # if a card of the target mode is present, that mode is already active.
         already_active = any(a.type == target_mode for a in outputs)
         if already_active:
+            # Back on what is live: an earlier pick in this run may have
+            # rewritten config.txt and flagged a reboot. Undo both, or the box
+            # restarts for a change that no longer exists.
+            await self._revert_pending_overlay(outputs)
             return False
 
         rc, _, stderr = await async_run(
@@ -298,6 +304,27 @@ class SetupWizard(BaseService):
         await self._config.set("audio.reboot_pending", True)
         logger.info("Audio overlay activated (%s) — reboot pending", target_mode)
         return True
+
+    async def _revert_pending_overlay(self, outputs: list) -> None:
+        """Write config.txt back to what is live and drop the reboot flag.
+
+        Only acts when an earlier pick of this run left a reboot pending. The
+        live mode is the truth: a card of type i2s means the DAC overlay is
+        active, anything else means onboard audio. The helper is idempotent.
+        On failure the flag stays, because config.txt then still differs.
+        """
+        if not await self._config.get("audio.reboot_pending"):
+            return
+        live_mode = "i2s" if any(a.type == "i2s" for a in outputs) else "analog"
+        rc, _, stderr = await async_run(["sudo", "-n", AUDIO_OVERLAY_SCRIPT, live_mode])
+        if rc != 0:
+            logger.warning(
+                "apply-audio-overlay.sh %s (revert) failed (rc=%s): %s",
+                live_mode, rc, stderr.strip(),
+            )
+            return
+        await self._config.set("audio.reboot_pending", False)
+        logger.info("Audio overlay change reverted (%s) — no reboot needed", live_mode)
 
     @staticmethod
     def _resolve_audio_mode(device: str, outputs: list) -> str | None:
@@ -384,8 +411,32 @@ class SetupWizard(BaseService):
         logger.info("Setup wizard completed")
         return {"success": True}
 
+    async def cancel_hardware(self) -> None:
+        """Leave the short hardware flow without changing anything.
+
+        Puts back what the run may have touched: the audio output and, via the
+        live profile, config.txt and the reboot flag. Then the box counts as
+        set up again. Nothing here reboots.
+        """
+        if self._mode is not SetupMode.HARDWARE:
+            raise ValueError("not in hardware mode")
+        self._hardware = None
+        await self._revert_pending_overlay(self._get_profile().audio_outputs or [])
+        before = await self._config.get("setup.audio_device_before")
+        if before:
+            await self._config.set("audio.device", before)
+        await self._save_step(SetupStep.COMPLETED)
+        self._mode = SetupMode.FULL
+        await self._config.set("setup.mode", SetupMode.FULL.value)
+        logger.info("Hardware setup cancelled")
+
     async def reset(self, mode: SetupMode = SetupMode.FULL) -> None:
         """Reset setup to start over, in the given mode."""
+        if mode is SetupMode.HARDWARE:
+            # Cancelling has to restore this; the wizard overwrites it per pick.
+            await self._config.set(
+                "setup.audio_device_before", await self._config.get("audio.device") or ""
+            )
         self._mode = mode
         await self._config.set("setup.mode", mode.value)
         await self._save_step(SetupStep.NOT_STARTED)

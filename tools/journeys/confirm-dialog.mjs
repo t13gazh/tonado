@@ -87,7 +87,7 @@ await page.goto(APP + '/settings', { waitUntil: 'load' });
 await warte(1800);
 const pinFeld = page.locator('input[type="password"], input[inputmode="numeric"]').first();
 if (await pinFeld.count()) {
-	await pinFeld.fill('4711');
+	await pinFeld.pressSequentially('4711');
 	await page.getByRole('button', { name: /Anmelden/ }).first().click().catch(() => {});
 	await warte(2500);
 }

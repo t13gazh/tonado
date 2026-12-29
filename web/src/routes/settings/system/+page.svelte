@@ -11,6 +11,8 @@
 	import BusyOverlay from '$lib/components/BusyOverlay.svelte';
 	import { getAuthTier, touchSession } from '$lib/stores/auth.svelte';
 	import { addToast } from '$lib/stores/toast.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 
 	const isExpert = $derived(getAuthTier() === 'expert');
 
@@ -33,10 +35,20 @@
 	let checking = $state(false);
 	let loading = $state(true);
 	let message = $state('');
-	let confirmShutdown = $state(false);
+	// The line carried failures in the same calm blue as a success. Colour is
+	// not the only difference either: the banner brings its own icon and, for
+	// an error, an assertive live region.
+	let messageKind = $state<'info' | 'error'>('info');
+	function setMessage(text: string, kind: 'info' | 'error' = 'info') {
+		message = text;
+		messageKind = kind;
+	}
 	let powerAction = $state<'restart' | 'reboot' | 'shutdown' | null>(null);
 	let showGyroCalibration = $state(false);
 	let gyroCalibrated = $state(false);
+	// The hidden input behind the "Sicherung einspielen" button.
+	let backupFileInput = $state<HTMLInputElement | null>(null);
+	let importing = $state(false);
 
 	// Guard against state updates after the component has unmounted. The update
 	// flow polls asynchronously for several minutes — navigating away should
@@ -88,6 +100,18 @@
 	// is usable; anything else covers it, because the box is on its way out.
 	let busy = $state<{ title: string; hint: string; tone: 'busy' | 'done' | 'error'; action?: () => void; actionLabel?: string } | null>(null);
 
+	// The old in-place "Really?" swap had no way back: two quick taps shut the box
+	// down, and a stray one left the red button standing (UX review Z-03).
+	async function confirmAndShutdown() {
+		const ok = await askConfirm({
+			title: t('system.confirm_shutdown'),
+			confirmLabel: t('system.shutdown'),
+			cancelLabel: t('general.cancel'),
+			destructive: true,
+		});
+		if (ok) await doPowerAction('shutdown');
+	}
+
 	async function doPowerAction(action: 'restart' | 'reboot' | 'shutdown') {
 		powerAction = action;
 		busy = action === 'shutdown'
@@ -96,13 +120,13 @@
 		try {
 			if (action === 'restart') {
 				await systemApi.restart();
-				message = t('system.restart_ok');
+				setMessage(t('system.restart_ok'));
 			} else if (action === 'reboot') {
 				await systemApi.reboot();
-				message = t('system.reboot_ok');
+				setMessage(t('system.reboot_ok'));
 			} else {
 				await systemApi.shutdown();
-				message = t('system.shutdown_ok');
+				setMessage(t('system.shutdown_ok'));
 				// Nothing comes back from a shutdown, so the screen stays on its
 				// closing words instead of waiting for an answer that never comes.
 				return;
@@ -112,11 +136,11 @@
 			if (e instanceof ApiError && e.status >= 400 && e.status < 502 && e.status !== 408) {
 				busy = null;
 				powerAction = null;
-				message = e.userMessage;
+				setMessage(e.userMessage, 'error');
 				return;
 			}
 			// Request may fail if server dies before response — that's expected
-			message = action === 'restart' ? t('system.restart_ok') : t('system.reboot_ok');
+			setMessage(action === 'restart' ? t('system.restart_ok') : t('system.reboot_ok'));
 		}
 		// Wait for server to come back, then reload
 		const ok = await waitForServer();
@@ -124,7 +148,7 @@
 			busy = { title: t('system.busy_back_title'), hint: '', tone: 'done' };
 			window.location.reload();
 		} else {
-			message = t('system.connection_lost');
+			setMessage(t('system.connection_lost'), 'error');
 			powerAction = null;
 			busy = {
 				title: t('system.busy_lost_title'),
@@ -257,7 +281,7 @@
 		updating = true;
 		updatePhase = 'applying';
 		updatePhaseError = '';
-		message = '';
+		setMessage('');
 		const expectedVersion = updateStatus?.remote_version ?? '';
 		touchSession();
 		try {
@@ -367,9 +391,9 @@
 			// 403 = kein Experten-Tier — User braucht eine explizite Anleitung,
 			// nicht die generische Fehlermeldung.
 			if (e instanceof ApiError && e.status === 403) {
-				message = t('system.setup_wizard_needs_expert');
+				setMessage(t('system.setup_wizard_needs_expert'), 'error');
 			} else {
-				message = t('system.setup_wizard_error');
+				setMessage(t('system.setup_wizard_error'), 'error');
 			}
 		}
 	}
@@ -378,9 +402,10 @@
 		const input = e.target as HTMLInputElement;
 		const file = input.files?.[0];
 		// Clear the picker either way, so picking the same file again still
-		// fires a change event after a cancel or a failure.
+		// fires a change event after a cancel or a failure. Before the
+		// in-flight guard below, which would otherwise skip the clearing.
 		input.value = '';
-		if (!file) return;
+		if (!file || importing) return;
 
 		// Restoring overwrites every figure assignment and setting there is.
 		// It used to happen the instant a file was picked, with no way back.
@@ -393,26 +418,57 @@
 		});
 		if (!ok) return;
 
+		// The same waiting state as restart and shut down (UI-GUIDELINES, the
+		// BusyOverlay row): restoring rewrites every figure and every setting,
+		// and the page behind it must not be touched while it runs. It also
+		// closes the hole that a second click opened -- the button stayed live,
+		// and picking the same file again restored twice.
+		importing = true;
+		busy = { title: t('system.busy_restore_title'), hint: t('system.busy_restore_hint'), tone: 'busy' };
+		let failure = '';
+		let done = '';
 		try {
 			const result = await systemApi.importBackup(file);
 			if (result.imported) {
-				message = t('system.backup_done', {
+				done = t('system.backup_done', {
 					cards: result.imported.cards,
 					config: result.imported.config,
 				});
+				setMessage(done);
 			} else {
 				// A reply without `imported` means the server refused the file.
-				message = t('system.backup_import_failed');
+				failure = t('system.backup_import_failed');
 			}
 		} catch (err) {
-			// Without this the whole thing failed silently: no message, no hint,
-			// and the parent has no idea whether their figures survived.
-			// userMessage, nicht message: bei 400 sind beide der deutsche Satz der Box,
-			// sonst ist message der rohe Text.
-			message =
+			// userMessage, not message: on 400 both are the box's German
+			// sentence, otherwise message is the raw text.
+			failure =
 				err instanceof ApiError && err.userMessage
 					? err.userMessage
 					: t('system.backup_import_failed');
+		} finally {
+			importing = false;
+			// Success and failure both keep the full screen until the parent closes
+			// it. A restore takes under a second, and the banner sits at the top of a
+			// page they have scrolled past.
+			if (failure) {
+				setMessage(failure, 'error');
+				busy = {
+					title: t('system.busy_restore_failed'),
+					hint: failure,
+					tone: 'error',
+					actionLabel: t('general.close'),
+					action: () => (busy = null),
+				};
+			} else {
+				busy = {
+					title: t('system.busy_restore_done'),
+					hint: done,
+					tone: 'done',
+					actionLabel: t('general.close'),
+					action: () => (busy = null),
+				};
+			}
 		}
 	}
 </script>
@@ -427,9 +483,15 @@
 		<h1 class="text-xl font-bold">{t('system.title')}</h1>
 	</div>
 
-	{#if message}
-		<div class="mb-3 px-3 py-2 bg-primary/10 border border-primary/20 rounded-lg text-primary text-sm">{message}</div>
-	{/if}
+	<!-- Always in the page, like the band in the library: a live region that is
+	     inserted together with its text is often not announced. Polite, because
+	     the message follows an action the parent just triggered; that it failed
+	     is carried by the colour and the icon. -->
+	<div role="status" class="mb-3 empty:hidden empty:mb-0">
+		{#if message}
+			<HealthBanner type={messageKind} message={message} />
+		{/if}
+	</div>
 
 	{#if loading}
 		<div class="flex justify-center py-12">
@@ -438,37 +500,38 @@
 	{:else if info}
 		<div class="flex flex-col gap-4">
 			<!-- System info -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.info')}</h2>
-				<div class="grid grid-cols-2 gap-y-2 text-sm">
+			<Card title={t('system.info')}>
+				<!-- gap-x-4 and right-aligned values: the Hardware card right below puts
+				     its values on the right edge, and two tables under each other with
+				     different alignment read as two unrelated things. -->
+				<div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
 					<span class="text-text-muted">{t('system.version')}</span>
-					<span>{info.tonado_version}</span>
+					<span class="text-right">{info.tonado_version}</span>
 					<span class="text-text-muted">{t('system.hostname')}</span>
-					<span>{info.hostname || '—'}</span>
+					<span class="text-right">{info.hostname || '—'}</span>
 					<span class="text-text-muted">{t('system.model')}</span>
-					<span>{info.pi_model || '—'}</span>
+					<span class="text-right">{info.pi_model || '—'}</span>
 					<span class="text-text-muted">{t('system.ip')}</span>
-					<span>{info.ip_address || '—'}</span>
+					<span class="text-right">{info.ip_address || '—'}</span>
 					<span class="text-text-muted">{t('system.uptime')}</span>
-					<span>{info.uptime_seconds ? formatUptime(info.uptime_seconds) : '—'}</span>
+					<span class="text-right">{info.uptime_seconds ? formatUptime(info.uptime_seconds) : '—'}</span>
 					<span class="text-text-muted">{t('system.cpu_temp')}</span>
-					<span>{info.cpu_temp ? `${info.cpu_temp.toFixed(1)} °C` : '—'}</span>
+					<span class="text-right">{info.cpu_temp ? `${info.cpu_temp.toFixed(1)} °C` : '—'}</span>
 					<span class="text-text-muted">{t('system.ram')}</span>
-					<span>{info.ram_total_mb ? `${info.ram_used_mb} / ${info.ram_total_mb} MB` : '—'}</span>
+					<span class="text-right">{info.ram_total_mb ? `${info.ram_used_mb} / ${info.ram_total_mb} MB` : '—'}</span>
 					<span class="text-text-muted">{t('system.disk')}</span>
-					<span>{info.disk_total_gb ? `${info.disk_used_gb} / ${info.disk_total_gb} GB` : '—'}</span>
+					<span class="text-right">{info.disk_total_gb ? `${info.disk_used_gb} / ${info.disk_total_gb} GB` : '—'}</span>
 				</div>
-			</div>
+			</Card>
 
 			<!-- Health warnings -->
 			{#if healthData}
+				<!-- Music server and storage are shown by the banner in +layout.svelte on every
+				     page; repeating them here put the same red line twice on this one. -->
 				{@const warnings = [
-					...(healthData.mpd.status !== 'connected' ? [{ type: 'error' as const, msg: t('health.mpd_disconnected') }] : []),
 					...(healthData.audio.status === 'no_output' ? [{ type: 'warning' as const, msg: t('health.audio_no_output') }] : []),
 					...(healthData.rfid.status !== 'connected' ? [{ type: 'info' as const, msg: t('health.rfid_unavailable') }] : []),
 					...(healthData.gyro.status !== 'connected' ? [{ type: 'info' as const, msg: t('health.gyro_unavailable') }] : []),
-					...(healthData.storage.status === 'critical' ? [{ type: 'error' as const, msg: t('health.storage_critical') }] : []),
-					...(healthData.storage.status === 'low' ? [{ type: 'warning' as const, msg: t('health.storage_low', { free_mb: healthData.storage.free_mb ?? 0 }) }] : []),
 				]}
 				{#if warnings.length > 0}
 					<div class="flex flex-col gap-2">
@@ -481,9 +544,8 @@
 
 			<!-- Hardware -->
 			{#if hardware}
-				<div class="bg-surface-light rounded-xl p-4">
-					<h2 class="text-sm font-semibold mb-3">{t('system.hardware')}</h2>
-					<div class="flex flex-col gap-2.5 text-sm">
+				<Card title={t('system.hardware')}>
+					<div class="flex flex-col gap-2 text-sm">
 						{#if hardware.pi.model !== 'unknown'}
 							<div class="flex items-center justify-between">
 								<span class="text-text-muted">{t('system.model')}</span>
@@ -560,12 +622,11 @@
 							<div class="text-xs text-text-muted/60 mt-1">{t('system.mock_hardware')}</div>
 						{/if}
 					</div>
-				</div>
+				</Card>
 			{/if}
 
 			<!-- Update -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.update')}</h2>
+			<Card title={t('system.update')}>
 				{#if updatePhase === 'no_changes'}
 					<div role="status" aria-live="polite" aria-atomic="true">
 						<div class="min-h-[7rem] flex flex-col items-center justify-center gap-2 py-3">
@@ -581,9 +642,9 @@
 				{:else if updateStatus}
 					{#if updateStatus.error}
 						<p class="text-sm text-text-muted">{updateStatus.error}</p>
-						<button onclick={() => { updateStatus = null; }} class="mt-2 w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors">
-							{t('system.update_check')}
-						</button>
+						<div class="mt-2">
+							<Button full onclick={() => { updateStatus = null; }}>{t('system.update_check')}</Button>
+						</div>
 					{:else if updateStatus.available}
 						<div class="space-y-3">
 							<p class="text-sm text-accent">
@@ -618,69 +679,70 @@
 									{/each}
 								</div>
 							{/if}
-							<button
-								onclick={applyUpdate}
-								disabled={updating}
-								class="w-full px-4 py-2.5 bg-accent hover:bg-accent/80 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-							>
+							<Button variant="accent" full onclick={applyUpdate} disabled={updating}>
 								{t('system.update_apply')}
-							</button>
+							</Button>
 						</div>
 					{:else}
 						<p class="text-sm text-text-muted">{t('system.update_none')}</p>
 					{/if}
 				{:else}
-					<button onclick={checkUpdate} disabled={checking} class="w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+					<Button full onclick={checkUpdate} disabled={checking}>
 						{#if checking}
 							<Spinner size="sm" variant="light" />
 							{t('system.update_checking')}
 						{:else}
 							{t('system.update_check')}
 						{/if}
-					</button>
+					</Button>
 				{/if}
-			</div>
+			</Card>
 
 			<!-- Backup -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.backup')}</h2>
+			<Card title={t('system.backup')}>
 				<div class="flex gap-2">
-					<button
-						onclick={() => systemApi.exportBackup()}
-						class="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm text-center font-medium transition-colors"
-					>
-						{t('system.backup_export')}
-					</button>
-					<label class="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm text-center font-medium transition-colors cursor-pointer">
-						{t('system.backup_import')}
-						<input type="file" accept=".json" class="hidden" onchange={handleBackupImport} />
-					</label>
+					<div class="flex-1">
+						<Button full onclick={() => systemApi.exportBackup()}>{t('system.backup_export')}</Button>
+					</div>
+					<!-- A file input cannot be a button, and a Button inside a <label>
+					     swallows the click that would open the file dialog. So the input
+					     stays hidden and the button opens it; that keeps both halves of
+					     this pair the same button instead of one shared component and
+					     one hand-written twin. -->
+					<div class="flex-1">
+						<Button full disabled={importing} onclick={() => backupFileInput?.click()}>
+							{t('system.backup_import')}
+						</Button>
+					</div>
+					<input
+						bind:this={backupFileInput}
+						type="file"
+						accept=".json"
+						class="hidden"
+						aria-hidden="true"
+						tabindex="-1"
+						onchange={handleBackupImport}
+					/>
 				</div>
-			</div>
+			</Card>
 
 			<!-- Setup Wizard -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.setup_wizard')}</h2>
-				<p class="text-xs text-text-muted mb-3">{t('system.setup_wizard_desc')}</p>
+			<Card title={t('system.setup_wizard')} description={t('system.setup_wizard_desc')}>
 				{#if isExpert}
-					<button onclick={restartWizard} class="w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors">
-						{t('system.setup_wizard_restart')}
-					</button>
+					<Button full onclick={restartWizard}>{t('system.setup_wizard_restart')}</Button>
 				{:else}
 					<div class="text-xs text-amber-500 mb-2">{t('system.setup_wizard_needs_expert')}</div>
-					<a href="/settings" class="block w-full px-4 py-2.5 bg-surface hover:bg-surface-lighter text-text text-sm font-medium rounded-lg text-center transition-colors">
-						{t('system.setup_wizard_login_hint')}
-					</a>
+					<Button variant="secondary" full href="/settings">{t('system.setup_wizard_login_hint')}</Button>
 				{/if}
-			</div>
+			</Card>
 
 
 			<!-- Gyro Calibration -->
 			{#if healthData?.gyro?.status === 'connected'}
-				<div class="bg-surface-light rounded-xl p-4">
+				<Card>
 					{#if showGyroCalibration}
 						<GyroCalibration
-							onDone={() => { showGyroCalibration = false; gyroCalibrated = true; message = t('gyro.calibrated'); }}
+							onDone={() => { showGyroCalibration = false; gyroCalibrated = true; setMessage(t('gyro.calibrated')); }}
 							onCancel={() => { showGyroCalibration = false; }}
 						/>
 					{:else}
@@ -693,51 +755,43 @@
 								{gyroCalibrated ? t('gyro.calibrated') : t('gyro.not_calibrated')}
 							</span>
 						</div>
-						<button
-							onclick={() => { showGyroCalibration = true; }}
-							class="mt-3 w-full px-4 py-2.5 bg-primary hover:bg-primary-light text-white rounded-lg text-sm font-medium transition-colors"
-						>
-							{t('gyro.start_button')}
-						</button>
+						<div class="mt-3">
+							<Button full onclick={() => { showGyroCalibration = true; }}>
+								{t('gyro.start_button')}
+							</Button>
+						</div>
 					{/if}
-				</div>
+				</Card>
 			{/if}
 
 			<!-- Power -->
-			<div class="bg-surface-light rounded-xl p-4">
-				<h2 class="text-sm font-semibold mb-3">{t('system.power')}</h2>
+			<Card title={t('system.power')}>
 				<div class="flex flex-col gap-2">
-					<button onclick={() => doPowerAction('restart')} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-surface hover:bg-surface-lighter rounded-lg text-text-muted text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+					<Button variant="secondary" full onclick={() => doPowerAction('restart')} disabled={!!powerAction}>
 						{#if powerAction === 'restart'}
-							<span class="flex items-center justify-center gap-2"><Spinner size="sm" /> {t('system.restart_ok')}</span>
+							<Spinner size="sm" /> {t('system.restart_ok')}
 						{:else}
 							{t('system.restart')}
 						{/if}
-					</button>
-					<button onclick={() => doPowerAction('reboot')} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-surface hover:bg-surface-lighter rounded-lg text-text-muted text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+					</Button>
+					<Button variant="secondary" full onclick={() => doPowerAction('reboot')} disabled={!!powerAction}>
 						{#if powerAction === 'reboot'}
-							<span class="flex items-center justify-center gap-2"><Spinner size="sm" /> {t('system.reboot_ok')}</span>
+							<Spinner size="sm" /> {t('system.reboot_ok')}
 						{:else}
 							{t('system.reboot')}
 						{/if}
-					</button>
+					</Button>
 				</div>
 				<div class="mt-4 pt-4 border-t border-surface-lighter">
-					{#if confirmShutdown}
-						<button onclick={() => { doPowerAction('shutdown'); confirmShutdown = false; }} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-lg text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-							{#if powerAction === 'shutdown'}
-								<span class="flex items-center justify-center gap-2"><Spinner size="sm" variant="light" /> {t('system.shutdown_ok')}</span>
-							{:else}
-								{t('system.confirm_shutdown')}
-							{/if}
-						</button>
-					{:else}
-						<button onclick={() => (confirmShutdown = true)} disabled={!!powerAction} class="w-full px-4 py-2.5 bg-red-500/20 rounded-lg text-red-400 text-sm font-medium hover:bg-red-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+					<Button variant="danger-soft" full onclick={confirmAndShutdown} disabled={!!powerAction}>
+						{#if powerAction === 'shutdown'}
+							<Spinner size="sm" /> {t('system.shutdown_ok')}
+						{:else}
 							{t('system.shutdown')}
-						</button>
-					{/if}
+						{/if}
+					</Button>
 				</div>
-			</div>
+			</Card>
 		</div>
 	{/if}
 </div>
